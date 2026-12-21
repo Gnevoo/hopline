@@ -45,21 +45,21 @@ The Europe relay is donated by [Jesús Rodríguez (@Jelosus2)](https://github.co
 - **Non-premium friends can join**: each player name keeps its own identity (and inventory), even when the world switches between online and offline mode.
 - **Skins**: `/skin <name>`, `/skin url <https link> [slim|classic]` and `/skin reset`; premium skins load automatically.
 - **Optional passwords**: off in Hopline alone; hosts enable player passwords from PermaLAN's world settings screen.
-- **Fabric and NeoForge**.
+- **Fabric and NeoForge, plus Forge on 1.20.1**.
 
 ## Supported versions
 
-| Minecraft | Fabric | NeoForge |
-|---|---|---|
-| 1.20.1 | Yes | — |
-| 1.21.1 | Yes | Yes |
-| 1.21.11 | Yes | Yes |
-| 26.1.2 | Yes | Yes |
-| 26.2 | Yes | Yes |
-| 26.3 | Yes | Yes |
-| 26.4.1 | Yes | — |
+| Minecraft | Fabric | NeoForge | Forge |
+|---|---|---|---|
+| 1.20.1 | Yes | — | Yes |
+| 1.21.1 | Yes | Yes | — |
+| 1.21.11 | Yes | Yes | — |
+| 26.1.2 | Yes | Yes | — |
+| 26.2 | Yes | Yes | — |
+| 26.3 | Yes | Yes | — |
+| 26.4.1 | Yes | — | — |
 
-- **Requirements**: Fabric API and Fabric Language Kotlin on Fabric; Kotlin for Forge on NeoForge.
+- **Requirements**: Fabric API and Fabric Language Kotlin on Fabric; Kotlin for Forge on NeoForge and Forge.
 - **Client-side only**: only the players need the mod; it works with the vanilla integrated server.
 
 ## Privacy & security
