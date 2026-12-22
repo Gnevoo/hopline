@@ -1,0 +1,144 @@
+# Manual release helper. It never runs on its own: creating a tag or a GitHub release does
+# NOT publish anything.
+#
+# Run it from Actions → Release → Run workflow, with:
+#   tag                 an existing tag, e.g. v1.1.1
+#   publish_modrinth    upload every jar to Modrinth   (secret MODRINTH_TOKEN)
+#   publish_curseforge  upload every jar to CurseForge (secret CURSEFORGE_TOKEN)
+#   github_release      create the GitHub release with all jars and SHA256SUMS
+# With every switch off it builds, tests and does a dry run of the upload, and keeps the jars as a
+# workflow artifact. The changelog is the text of the tag's GitHub release if there is one, or else
+# the tag message.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. v1.1.1 (must match mod.version)"
+        required: true
+        type: string
+      publish_modrinth:
+        description: "Upload to Modrinth"
+        required: true
+        default: false
+        type: boolean
+      publish_curseforge:
+        description: "Upload to CurseForge"
+        required: true
+        default: false
+        type: boolean
+      github_release:
+        description: "Create the GitHub release"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Check the tag matches mod.version
+        run: |
+          expected="v$(sed -n 's/^mod.version = "\(.*\)"/\1/p' stonecutter.properties.toml)"
+          if [ "$expected" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match mod.version ($expected)"; exit 1
+          fi
+
+      - name: Check the store tokens are set
+        if: inputs.publish_modrinth || inputs.publish_curseforge
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          # Without both, Gradle would silently do a dry run instead of uploading.
+          for name in MODRINTH_TOKEN CURSEFORGE_TOKEN; do
+            if [ -z "${!name}" ]; then echo "::error::The secret $name is not set"; exit 1; fi
+          done
+
+      # Modrinth accepts the same version number twice, so look first. A project still under review
+      # is not public and cannot be checked.
+      - name: Check the version is not on Modrinth yet
+        if: inputs.publish_modrinth
+        run: |
+          code=$(curl -sS -o versions.json -w '%{http_code}' -A "Gnevoo/hopline release workflow" \
+            "https://api.modrinth.com/v2/project/ToHMhDX0/version")
+          if [ "$code" != 200 ]; then
+            echo "::warning::Could not list the Modrinth versions (HTTP $code); duplicates were not checked"
+          elif jq -e --arg v "${TAG#v}+" 'any(.[]; .version_number | startswith($v))' versions.json > /dev/null; then
+            echo "::error::Modrinth already has files for ${TAG#v}"; exit 1
+          fi
+          rm -f versions.json
+
+      - name: Changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          notes="$RUNNER_TEMP/notes.md"
+          if ! gh release view "$TAG" --json body --jq .body > "$notes" 2> /dev/null || ! grep -q '[^[:space:]]' "$notes"; then
+            git tag -l --format='%(contents)' "$TAG" | sed '/-----BEGIN/,$d' > "$notes"
+          fi
+          delimiter="CHANGELOG_$(openssl rand -hex 8)"
+          { echo "CHANGELOG<<$delimiter"; cat "$notes"; echo; echo "$delimiter"; } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build and test all versions
+        run: bash gradlew build buildAndCollect --stacktrace
+
+      - name: Dry run of the upload
+        if: ${{ !inputs.publish_modrinth && !inputs.publish_curseforge }}
+        run: bash gradlew publishMods --stacktrace
+
+      - name: Upload to Modrinth
+        if: inputs.publish_modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: bash gradlew publishModrinth --stacktrace
+
+      - name: Upload to CurseForge
+        if: inputs.publish_curseforge
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: bash gradlew publishCurseforge --stacktrace
+
+      - name: Collect the jars
+        run: |
+          mkdir dist
+          cp build/libs/"${TAG#v}"/*.jar dist/
+          (cd dist && sha256sum *.jar | tee SHA256SUMS)
+
+      - name: GitHub release
+        if: inputs.github_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" dist/* --verify-tag --title "Hopline ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jars
+          path: dist/*
