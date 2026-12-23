@@ -56,6 +56,7 @@ public class HoplineVoicechatPlugin implements VoicechatPlugin {
             HostVoiceSocket socket = HostVoiceSocket.create();
             if (socket != null) event.setSocketImplementation(new HostAdapter(socket));
         });
+        HostVoiceSocket.willOpen();
         registration.registerEvent(VoiceHostEvent.class, event -> {
             String host = VoicePlayers.voiceHost(event.getPlayer().getPlayer());
             if (host != null) event.setVoiceHost(host);

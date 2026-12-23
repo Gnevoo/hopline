@@ -27,6 +27,11 @@ repositories {
         forRepository { maven("https://maven.maxhenkel.de/repository/public") { name = "henkelmax" } }
         filter { includeGroup("de.maxhenkel.voicechat") }
     }
+    // Plasmo Voice's API, also compile only.
+    exclusiveContent {
+        forRepository { maven("https://repo.plasmoverse.com/releases") { name = "plasmoverse" } }
+        filter { includeGroup("su.plo.voice.api") }
+    }
 }
 
 dependencies {
@@ -38,9 +43,11 @@ dependencies {
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
 
     compileOnly(libs.voicechat.api)
+    compileOnly(libs.bundles.plasmo.api) { isTransitive = false }
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.voicechat.api)
+    testImplementation(libs.bundles.plasmo.api) { isTransitive = false }
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
     testImplementation(libs.kotlin.test.junit5)

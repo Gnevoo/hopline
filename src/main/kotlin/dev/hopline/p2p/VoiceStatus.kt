@@ -48,7 +48,7 @@ internal object VoiceStatus {
                     .filter { it.key.first == ep.mod && it.value > 0 }
                     .sortedBy { it.key.second }
                     .joinToString("") { ", ${it.value} via ${routeName(it.key.second)}" }
-                parts.add(Text("hopline.status.voice.hosting", ep.mod.displayName, "${ep.port}$viaAddOns"))
+                parts.add(Text("hopline.status.voice.hosting", ep.mod.displayName, "${ep.mod.hostPort.actual(ep.port)}$viaAddOns"))
             }
         } else if (guest.isNotEmpty() || connectedAsGuest) {
             for (mod in VoiceMod.entries) {

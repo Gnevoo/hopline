@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import java.net.DatagramSocket
@@ -14,18 +15,23 @@ import java.util.concurrent.TimeUnit
 
 @Timeout(value = 30, unit = TimeUnit.SECONDS)
 class HostVoiceSocketTest {
+    @AfterEach
+    fun tearDown() = HostVoicePort.forgetOffers()
+
+    private val port = VoiceMod.SVC.hostPort
     private val loopback = InetAddress.getByName("127.0.0.1")
     private val lanGuest = InetSocketAddress(InetAddress.getByAddress(byteArrayOf(10, 0, 0, 2)), 50_000)
 
     @Test
     fun `a free port is used as asked and nobody is told anything`() {
-        val port = DatagramSocket(0).use { it.localPort }
+        val free = DatagramSocket(0).use { it.localPort }
         val socket = HostVoiceSocket()
-        socket.open(port, "")
-        assertEquals(port, socket.localPort)
-        assertEquals(port, HostVoicePort.actual(port))
-        assertNull(HostVoicePort.voiceHostFor(lanGuest))
-        assertNull(HostVoicePort.voiceHostFor(null))
+        socket.open(free, "")
+        assertEquals(free, socket.localPort)
+        assertEquals(free, port.actual(free))
+        assertEquals(free, port.offer(free))
+        assertNull(port.voiceHostFor(lanGuest))
+        assertNull(port.voiceHostFor(null))
         socket.close()
         assertTrue(socket.isClosed)
     }
@@ -37,15 +43,12 @@ class HostVoiceSocketTest {
             socket.open(sable.localPort, "")
             val actual = socket.localPort
             assertNotEquals(sable.localPort, actual)
-            assertEquals(actual, HostVoicePort.actual(sable.localPort))
-            assertEquals(1, HostVoicePort.actual(1), "other worlds are not affected")
-            assertEquals("127.0.0.1:$actual", HostVoicePort.voiceHostFor(null), "the host's own game")
-            assertEquals("$actual", HostVoicePort.voiceHostFor(lanGuest))
-            assertEquals(
-                "127.0.0.1:${sable.localPort}",
-                HostVoicePort.voiceHostFor(InetSocketAddress(loopback, 50_000)),
-                "tunnel guests keep the port of the offer and go through the bridge",
-            )
+            assertEquals(actual, port.actual(sable.localPort))
+            assertEquals(1, port.actual(1), "other worlds are not affected")
+            assertEquals("127.0.0.1:$actual", port.voiceHostFor(null), "the host's own game")
+            assertEquals("$actual", port.voiceHostFor(lanGuest))
+            assertEquals(actual, port.offer(sable.localPort), "add-on routes send straight to this port")
+            assertEquals("127.0.0.1:$actual", port.voiceHostFor(InetSocketAddress(loopback, 50_000)), "tunnel guests: the offered one")
 
             DatagramSocket(InetSocketAddress(loopback, 0)).use { guest ->
                 guest.send(java.net.DatagramPacket(byteArrayOf(5, 6), 2, loopback, actual))
@@ -57,7 +60,19 @@ class HostVoiceSocketTest {
                 assertEquals(1, p.length)
             }
             socket.close()
-            assertEquals(sable.localPort, HostVoicePort.actual(sable.localPort))
+            assertEquals(sable.localPort, port.actual(sable.localPort))
+        }
+    }
+
+    @Test
+    fun `a voice server that restarts comes back on the port its guests know`() {
+        DatagramSocket(0).use { sable ->
+            val first = HostVoiceSocket().apply { open(sable.localPort, "") }
+            val offered = port.offer(sable.localPort)
+            first.close()
+            val second = HostVoiceSocket().apply { open(sable.localPort, "") }
+            assertEquals(offered, second.localPort)
+            second.close()
         }
     }
 
@@ -67,7 +82,7 @@ class HostVoiceSocketTest {
             val old = HostVoiceSocket().apply { open(0, "") }
             val new = HostVoiceSocket().apply { open(sable.localPort, "") }
             old.close()
-            assertEquals(new.localPort, HostVoicePort.actual(sable.localPort))
+            assertEquals(new.localPort, port.actual(sable.localPort))
             new.close()
         }
     }
