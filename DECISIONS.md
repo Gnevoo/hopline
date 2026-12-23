@@ -192,6 +192,9 @@ dependency), so there are no mixins into it and nothing loads without it. The ho
 - **Plasmo Voice on the host** also wants the game's port. `PlasmoVoiceAddon` (Plasmo's own add-on API, compile only,
   loaded only with Plasmo Voice installed) wraps its UDP server and starts it on a free port when that one is taken.
   Plasmo tells its players the port it has. A port set in its config is never changed.
+  Plasmo only tells the new port to players whose voice was connected. A world that opens as soon as the host is in
+  (PermaLAN) would leave the host out, so 3 s after each start the add-on asks everyone who is not connected.
 
-On the guest, Plasmo Voice keeps the port bridge, so it can still find its port taken there. Worlds are now opened on a port between 20000
-and 32000 that is free over TCP and UDP (`GamePort`): systems hand out the ones above to any program.
+On the guest, Plasmo Voice keeps the port bridge, so it can still find its port taken there. Worlds are opened
+on a port between 20000 and 32000 that is free over TCP and UDP (`GamePort`): systems hand out the ones above to any
+program.

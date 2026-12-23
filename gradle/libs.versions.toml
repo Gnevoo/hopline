@@ -12,6 +12,7 @@ plasmo-api = "2.1.0"
 voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref = "voicechat-api" }
 plasmo-api-common = { module = "su.plo.voice.api:common", version.ref = "plasmo-api" }
 plasmo-api-server = { module = "su.plo.voice.api:server", version.ref = "plasmo-api" }
+plasmo-api-protocol = { module = "su.plo.voice:protocol", version.ref = "plasmo-api" }
 plasmo-api-server-proxy = { module = "su.plo.voice.api:server-proxy-common", version.ref = "plasmo-api" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
@@ -19,7 +20,7 @@ junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 kotlin-test-junit5 = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin" }
 
 [bundles]
-plasmo-api = ["plasmo-api-common", "plasmo-api-server", "plasmo-api-server-proxy"]
+plasmo-api = ["plasmo-api-common", "plasmo-api-server", "plasmo-api-server-proxy", "plasmo-api-protocol"]
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

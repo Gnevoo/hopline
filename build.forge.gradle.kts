@@ -30,7 +30,7 @@ repositories {
     // Plasmo Voice's API, also compile only.
     exclusiveContent {
         forRepository { maven("https://repo.plasmoverse.com/releases") { name = "plasmoverse" } }
-        filter { includeGroup("su.plo.voice.api") }
+        filter { includeGroupAndSubgroups("su.plo.voice") }
     }
 }
 
