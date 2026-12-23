@@ -132,7 +132,12 @@ class HostTransports(
     private fun mapVoicePort(gateway: UpnpGateway) {
         // Usually the same number as the game's TCP port, but UDP needs its own mapping.
         for (endpoint in dev.hopline.p2p.VoiceMods.hostEndpoints(port)) {
-            val voicePort = endpoint.port
+            // Guests that come this way are told the port the voice server really uses.
+            val voicePort = if (endpoint.mod == dev.hopline.p2p.VoiceMod.SVC) {
+                dev.hopline.p2p.HostVoicePort.actual(endpoint.port)
+            } else {
+                endpoint.port
+            }
             val mapping = try {
                 UpnpClient.map(gateway, voicePort, "Hopline voice $voicePort", protocol = "UDP")
             } catch (e: Exception) {

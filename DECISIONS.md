@@ -164,3 +164,24 @@ lives in the separate "Hopline Steam" add-on repo; Hopline itself has no Steam c
   "Don't show again" is per route type (`/hopline hint off <type>`, `<gameDir>/hopline/settings.json`).
 - **Status.** Each route gets a line in the status screen's invite section (ready, waiting,
   unavailable or its own `detail`), and its tunnel's `summary` goes to chat after joining.
+
+## Voice chat without a fixed port (1.1.2, 2026-12-23)
+
+Simple Voice Chat moves its server to the game's port number (UDP) when a world is opened to LAN. Two things broke that:
+
+- **On the host**, Sable (part of Create Aeronautics) binds that same UDP port first, every time. Simple Voice Chat
+  then stayed on its old port, which only the host's own game knew. `HostVoiceSocket` takes a free port instead and
+  `HostVoicePort` remembers it: tunnel guests are told the usual number and `HostVoiceBridge` sends their packets
+  to the real one; LAN and UPnP guests, and the host's own game, are told the real one (`VoiceHostEvent`).
+- **On the guest**, any program could hold the host's port number. `GuestVoiceLink` needs no local port: Hopline is the
+  socket of the voice client (`ClientVoicechatInitializationEvent`). Only packets for the host's port on loopback go
+  into the session; the rest are plain UDP, as before.
+
+Both go through Simple Voice Chat's own plugin API (`dev.hopline.voicechat.HoplineVoicechatPlugin`, compile-only
+dependency), so there are no mixins into it and nothing loads without it. The host part needs Simple Voice Chat 2.6.13
+(`VoiceHostEvent.getPlayer`); with an older one the host behaves as in 1.1.1. Hosts and guests with 1.1.1 and 1.1.2 mix.
+
+Plasmo Voice keeps the port bridge, so it can still find its port taken. Worlds are now opened on a port between 20000
+and 32000 that is free over TCP and UDP (`GamePort`): systems hand out the ones above to any program.
+
+Hopline Steam forwards the port of `HoplineVoice.hostEndpoints`, so with Sable on the host its voice still fails.

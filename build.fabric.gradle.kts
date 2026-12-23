@@ -22,6 +22,14 @@ sourceSets.main {
     java.exclude("dev/hopline/forge/**")
 }
 
+repositories {
+    // Simple Voice Chat's API: compile only, its plugin class is loaded by Simple Voice Chat itself.
+    exclusiveContent {
+        forRepository { maven("https://maven.maxhenkel.de/repository/public") { name = "henkelmax" } }
+        filter { includeGroup("de.maxhenkel.voicechat") }
+    }
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:${sc.current.version}")
     // Applies Mojang Mappings on obfuscated versions
@@ -32,8 +40,10 @@ dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
     modImplementation("net.fabricmc:fabric-language-kotlin:${sc.properties["deps.flk"]}")
 
+    compileOnly(libs.voicechat.api)
 
     testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.voicechat.api)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
     testImplementation(libs.kotlin.test.junit5)

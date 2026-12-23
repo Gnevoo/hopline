@@ -1,8 +1,8 @@
 package dev.hopline.p2p
 
+import dev.hopline.api.transport.Text
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -98,18 +98,21 @@ class VoiceModsTest {
 
     @Test
     fun `status line covers none, hosting and guest`() {
-        assertEquals("hopline.status.voice.none", VoiceStatus.line { false }!!.key)
+        assertEquals(listOf(Text("hopline.status.voice.none")), VoiceStatus.texts { false })
         VoiceStatus.hosting = listOf(VoiceEndpointInternal(VoiceMod.SVC, 24454), VoiceEndpointInternal(VoiceMod.PLASMO, 25565))
-        val host = VoiceStatus.line { true }!!
-        assertEquals("hopline.status.voice.list", host.key)
-        assertEquals(listOf("Simple Voice Chat (UDP 24454), Plasmo Voice (UDP 25565)"), host.args)
+        assertEquals(
+            listOf(
+                Text("hopline.status.voice.hosting", "Simple Voice Chat", 24454),
+                Text("hopline.status.voice.hosting", "Plasmo Voice", 25565),
+            ),
+            VoiceStatus.texts { true },
+        )
         VoiceStatus.hosting = emptyList()
         VoiceStatus.guestBridges = listOf(VoiceEndpointInternal(VoiceMod.SVC, 24454))
         assertEquals(
-            listOf("Simple Voice Chat \u2714, Plasmo Voice: host has none"),
-            VoiceStatus.line { true }!!.args,
+            listOf(Text("hopline.status.voice.ok", "Simple Voice Chat"), Text("hopline.status.voice.host_none", "Plasmo Voice")),
+            VoiceStatus.texts { true },
         )
-        assertNotNull(VoiceStatus.line { true })
     }
 
     @Test
@@ -117,17 +120,18 @@ class VoiceModsTest {
         VoiceStatus.connectedAsGuest = true
         VoiceStatus.guestFailed = listOf(VoiceEndpointInternal(VoiceMod.PLASMO, 25565))
         VoiceStatus.guestNoticePending = true
-        val notice = VoiceStatus.takeGuestNotice { it == VoiceMod.PLASMO }
-        assertNotNull(notice)
-        assertEquals(listOf("Plasmo Voice: UDP 25565 busy here"), notice!!.args)
-        assertEquals(null, VoiceStatus.takeGuestNotice { it == VoiceMod.PLASMO })
+        assertEquals(
+            listOf(Text("hopline.status.voice.port_busy", "Plasmo Voice", 25565)),
+            VoiceStatus.takeGuestNotice { it == VoiceMod.PLASMO },
+        )
+        assertEquals(emptyList<Text>(), VoiceStatus.takeGuestNotice { it == VoiceMod.PLASMO })
     }
 
     @Test
     fun `no guest notice without a voice mod installed here`() {
         VoiceStatus.connectedAsGuest = true
         VoiceStatus.guestNoticePending = true
-        assertEquals(null, VoiceStatus.takeGuestNotice { false })
+        assertEquals(emptyList<Text>(), VoiceStatus.takeGuestNotice { false })
         assertEquals(false, VoiceStatus.guestNoticePending)
     }
 
@@ -136,10 +140,10 @@ class VoiceModsTest {
         VoiceStatus.hosting = listOf(VoiceEndpointInternal(VoiceMod.SVC, 24454))
         VoiceStatus.reportHostBridge(VoiceMod.SVC, "steam-test", true)
         VoiceStatus.reportHostBridge(VoiceMod.SVC, "steam-test", true)
-        assertEquals(listOf("Simple Voice Chat (UDP 24454, 2 via steam-test)"), VoiceStatus.line { true }!!.args)
+        assertEquals(listOf(Text("hopline.status.voice.hosting", "Simple Voice Chat", "24454, 2 via steam-test")), VoiceStatus.texts { true })
         VoiceStatus.reportHostBridge(VoiceMod.SVC, "steam-test", false)
         VoiceStatus.reportHostBridge(VoiceMod.SVC, "steam-test", false)
         VoiceStatus.reportHostBridge(VoiceMod.SVC, "steam-test", false)
-        assertEquals(listOf("Simple Voice Chat (UDP 24454)"), VoiceStatus.line { true }!!.args)
+        assertEquals(listOf(Text("hopline.status.voice.hosting", "Simple Voice Chat", 24454)), VoiceStatus.texts { true })
     }
 }

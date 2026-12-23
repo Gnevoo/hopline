@@ -22,6 +22,11 @@ sourceSets.main {
 
 repositories {
     maven("https://thedarkcolour.github.io/KotlinForForge/") { name = "KotlinForForge" }
+    // Simple Voice Chat's API: compile only, its plugin class is loaded by Simple Voice Chat itself.
+    exclusiveContent {
+        forRepository { maven("https://maven.maxhenkel.de/repository/public") { name = "henkelmax" } }
+        filter { includeGroup("de.maxhenkel.voicechat") }
+    }
 }
 
 dependencies {
@@ -32,7 +37,10 @@ dependencies {
     // that the `mixin` extension below wires into compilation and the jar.
     annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
 
+    compileOnly(libs.voicechat.api)
+
     testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.voicechat.api)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
     testImplementation(libs.kotlin.test.junit5)

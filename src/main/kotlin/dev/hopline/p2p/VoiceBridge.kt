@@ -140,7 +140,8 @@ internal class HostVoiceBridge(private val engine: P2pEngine, private val voiceP
         val socket = sockets[sessionId] ?: open(sessionId) ?: return
         lastUse[sessionId] = System.currentTimeMillis()
         try {
-            socket.send(DatagramPacket(data, data.size, VoiceChat.LOOPBACK, voicePort))
+            val port = if (channel == VoiceMod.SVC.channel) HostVoicePort.actual(voicePort) else voicePort
+            socket.send(DatagramPacket(data, data.size, VoiceChat.LOOPBACK, port))
         } catch (_: IOException) {
         }
     }

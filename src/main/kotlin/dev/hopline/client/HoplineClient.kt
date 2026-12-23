@@ -25,7 +25,6 @@ import dev.hopline.update.UpdateChecker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.server.IntegratedServer
 import net.minecraft.network.chat.Component
-import net.minecraft.util.HttpUtil
 import net.minecraft.world.level.storage.LevelResource
 import java.nio.file.Files
 
@@ -95,6 +94,7 @@ object HoplineClient {
 
     @JvmStatic
     fun init() {
+        dev.hopline.p2p.HostVoiceSocket.enabled = true
         ConnectLogMask.install()
         InviteSchemes.register(HopScheme)
         UpdateChecker.register("hopline", "Hopline", "Gnevoo/hopline", "hopline")
@@ -128,8 +128,10 @@ object HoplineClient {
             }
         }
         if (mc.player != null) {
-            dev.hopline.p2p.VoiceStatus.takeGuestNotice()?.let { t ->
-                val value = net.minecraft.network.chat.Component.translatable(t.key, *t.args.toTypedArray())
+            dev.hopline.p2p.VoiceStatus.takeGuestNotice().takeIf { it.isNotEmpty() }?.let { texts ->
+                val value = texts.joinToString(", ") {
+                    net.minecraft.network.chat.Component.translatable(it.key, *it.args.toTypedArray()).string
+                }
                 mc.chatMessage(
                     net.minecraft.network.chat.Component.translatable("hopline.voice.guest_notice", value)
                         .withStyle(net.minecraft.ChatFormatting.GRAY),
@@ -199,7 +201,7 @@ object HoplineClient {
         if (!server.isPublished) {
             HoplineHooks.openingLanForInvite = true
             val ok = try {
-                publishLan(server, server.defaultGameType, false, HttpUtil.getAvailablePort())
+                publishLan(server, server.defaultGameType, false, dev.hopline.util.GamePort.free())
             } catch (e: Exception) {
                 Hopline.LOG.warn("Hopline: could not open the world to LAN: {}", e.message)
                 false

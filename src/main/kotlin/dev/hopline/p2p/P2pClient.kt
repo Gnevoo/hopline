@@ -455,13 +455,17 @@ class P2pClient(
         P2pDiagnostics.lastResult = "connected"
         val specs = session.host.offer.vc
             ?: session.host.offer.voice?.let { listOf(VoiceSpec(VoiceMod.SVC.id, it, VoiceMod.SVC.channel)) }.orEmpty()
-        val started = ArrayList<GuestVoiceBridge>()
+        val started = ArrayList<AutoCloseable>()
         val active = ArrayList<VoiceEndpointInternal>()
         val failed = ArrayList<VoiceEndpointInternal>()
         for (spec in specs) {
             val mod = VoiceMod.byId(spec.mod) ?: continue
             if (!VoiceMods.installed(mod)) continue
-            val bridge = GuestVoiceBridge.start(eng, sessionId, spec.port, spec.ch)
+            val bridge = if (mod == VoiceMod.SVC && GuestVoiceLink.available) {
+                GuestVoiceLink.start(eng, sessionId, spec.port, spec.ch)
+            } else {
+                GuestVoiceBridge.start(eng, sessionId, spec.port, spec.ch)
+            }
             if (bridge == null) {
                 failed.add(VoiceEndpointInternal(mod, spec.port))
                 continue
@@ -519,7 +523,7 @@ class P2pClient(
     }
 
     @Volatile
-    private var voiceBridges: List<GuestVoiceBridge> = emptyList()
+    private var voiceBridges: List<AutoCloseable> = emptyList()
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
