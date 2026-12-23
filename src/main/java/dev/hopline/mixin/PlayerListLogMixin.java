@@ -5,10 +5,12 @@ import dev.hopline.util.LogSafe;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 //?}
+import net.minecraft.network.Connection;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import java.net.SocketAddress;
 
@@ -24,11 +26,13 @@ public abstract class PlayerListLogMixin {
     //? if <1.20.2 && forge {
     /*// Forge 1.20.1 does not bundle MixinExtras, and Forge's patched placeNewPlayer builds the
     // address string via DualStackUtils.getAddressString (vanilla's getRemoteAddress().toString()
-    // call is gone there), so redirect that call instead and mask the result.
-    @Redirect(method = "placeNewPlayer", at = @At(value = "INVOKE",
-        target = "Lnet/minecraftforge/network/DualStackUtils;getAddressString(Ljava/net/SocketAddress;)Ljava/lang/String;"))
-    private String hopline$maskJoinAddress(SocketAddress address) {
-        return LogSafe.addr(address);
+    // call is gone there). Replace the stored result: a @Redirect of that call would stop the game
+    // when another mod redirects it too.
+    @ModifyVariable(method = "placeNewPlayer", at = @At(value = "INVOKE_ASSIGN",
+        target = "Lnet/minecraftforge/network/DualStackUtils;getAddressString(Ljava/net/SocketAddress;)Ljava/lang/String;"),
+        ordinal = 1)
+    private String hopline$maskJoinAddress(String address, Connection connection, ServerPlayer player) {
+        return LogSafe.addr(connection.getRemoteAddress());
     }
     *///?}
 

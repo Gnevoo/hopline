@@ -96,6 +96,8 @@ rely on injection order; PermaLAN changes Hopline's behaviour only through Hopli
 
 Shared vanilla targets were checked: `IntegratedServer.<init>` TAIL (both: PermaLAN activates its cloud identities; Hopline returns early when `inviteHandledElsewhere` says the world is PermaLAN's, and that check reads PermaLAN's binding store, not state set by PermaLAN's own hook, so order does not matter); `PauseScreen.init` TAIL (both add a button at the same place, but Hopline's "Invite friends" is hidden through `inviteHandledElsewhere` exactly when PermaLAN adds its status button); `PlayerList` (Hopline `placeNewPlayer` TAIL vs PermaLAN `loadPlayerData`/`load` ModifyExpressionValue: different points); `Minecraft` (`tick` TAIL in both, independent; PermaLAN `stop` HEAD, Hopline `disconnect`/`setScreen` HEAD: different methods); `MinecraftServer` (accessors only, with distinct names, plus PermaLAN's stop/save hooks). No behaviour depends on injection order, so no mixin `priority` is set; PermaLAN changes Hopline's behaviour only through Hopline hooks.
 
+Hopline's mixins use no `@Redirect`: only one mod can redirect a call, and the second one (with its usual `require` of 1) stops the game at startup, as happened with Moonrise and the keep-alive check. Use `@Inject`, `@ModifyVariable` or, where MixinExtras is bundled (Fabric and NeoForge, not Forge 1.20.1), `@WrapOperation`.
+
 ## 7. How iroh-relay 1.7.0 denies a rejected token
 
 Observed against the local iroh-relay 1.7.0 (token `localtest123`), probing a wrong token and no
