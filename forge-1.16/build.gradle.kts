@@ -1,0 +1,115 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import net.fabricmc.loom.task.RemapJarTask
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.architectury.loom)
+    alias(libs.plugins.kotlin.jvm)
+    // Only its ShadowJar task class is used
+    alias(libs.plugins.shadow) apply false
+}
+
+// Everything version-specific comes from the main build (build.forge16.gradle.kts).
+fun fromMain(name: String): String = providers.gradleProperty("hopline.$name").get()
+val generated = file(fromMain("sources"))
+
+version = fromMain("mod_version")
+base.archivesName = "hopline-forge-1.16.5"
+layout.buildDirectory = file(fromMain("build"))
+
+val shade: Configuration by configurations.creating { isTransitive = false }
+
+repositories {
+    mavenCentral()
+    maven("https://maven.minecraftforge.net/") { name = "MinecraftForge" }
+}
+
+sourceSets {
+    main {
+        java.setSrcDirs(listOf(generated.resolve("main/java")))
+        java.exclude("dev/hopline/fabric/**", "dev/hopline/neoforge/**")
+        resources.setSrcDirs(listOf(generated.resolve("main/resources")))
+    }
+    test {
+        java.setSrcDirs(emptyList<File>())
+        resources.setSrcDirs(listOf(generated.resolve("test/resources")))
+    }
+}
+kotlin.sourceSets {
+    main { kotlin.setSrcDirs(listOf(generated.resolve("main/kotlin"), generated.resolve("main/java"))) }
+    test { kotlin.setSrcDirs(listOf(generated.resolve("test/kotlin"))) }
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:1.16.5")
+    mappings(loom.officialMojangMappings())
+    "forge"("net.minecraftforge:forge:${fromMain("forge")}")
+
+    // Kotlin for Forge is far behind the Kotlin this project uses, and Java 8 lacks the cryptography:
+    // the jar carries relocated copies of both, trimmed to what is used.
+    shade("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")
+    shade(libs.bouncycastle)
+    compileOnly(libs.bouncycastle)
+
+    testImplementation(libs.bouncycastle)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
+    testImplementation(libs.kotlin.test.junit5)
+}
+
+loom {
+    mixin {
+        useLegacyMixinAp = true
+        defaultRefmapName = "hopline.refmap.json"
+    }
+    forge {
+        mixinConfig("hopline.mixins.json", "hopline.forge.mixins.json")
+    }
+}
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(8) } }
+
+kotlin {
+    jvmToolchain(8)
+    compilerOptions { jvmTarget = JvmTarget.JVM_1_8 }
+}
+
+tasks {
+    test {
+        useJUnitPlatform()
+        systemProperty("hopline.relays", "off")
+    }
+
+    processResources {
+        val props = listOf(
+            "mod_id", "mod_name", "version", "description", "mod_author", "license", "credits",
+            "forge_range", "kotlin_dependency", "minecraft_version_range", "mixin_java", "pack_fields",
+        ).associateWith { providers.gradleProperty("hopline.res.$it").getOrElse("") }
+        inputs.properties(props)
+        filesMatching(listOf("META-INF/mods.toml", "*.mixins.json", "pack.mcmeta")) { expand(props) }
+        exclude("fabric.mod.json", "hopline.fabric.mixins.json", "META-INF/neoforge.mods.toml", "hopline.neoforge.mixins.json")
+    }
+
+    withType<Jar> {
+        from("../LICENSE") { rename { "${it}_Hopline" } }
+    }
+
+    val shadedJar = register<ShadowJar>("shadedJar") {
+        archiveClassifier = "shaded"
+        destinationDirectory = layout.buildDirectory.dir("devlibs")
+        configurations = listOf(shade)
+        addMultiReleaseAttribute = false
+        from(sourceSets.main.map { it.output })
+        relocate("kotlin", "dev.hopline.shadow.kotlin")
+        relocate("org.bouncycastle", "dev.hopline.shadow.bouncycastle")
+        exclude(
+            "META-INF/*.kotlin_module", "**/*.kotlin_builtins", "META-INF/versions/**", "META-INF/maven/**",
+            "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "org/bouncycastle/**/*.properties",
+        )
+        sourceSetsClassesDirs.from(sourceSets.main.map { it.output.classesDirs })
+        minimize()
+    }
+
+    named<RemapJarTask>("remapJar") { inputFile = shadedJar.flatMap { it.archiveFile } }
+}

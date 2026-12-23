@@ -42,8 +42,9 @@ public abstract class EditBoxMixin {
         target = "Ljava/util/function/BiFunction;apply(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
     private Object hopline$maskInvite(BiFunction<Object, Object, Object> formatter, Object text, Object firstIndex,
                                        Operation<Object> original) {
-        if (text instanceof String s && firstIndex instanceof Integer i && InviteFields.isInvite(value)) {
-            String masked = InviteFields.maskedInvite(s, i, value);
+        if (text instanceof String && firstIndex instanceof Integer && InviteFields.isInvite(value)) {
+            String s = (String) text;
+            String masked = InviteFields.maskedInvite(s, (Integer) firstIndex, value);
             if (!masked.equals(s)) return FormattedCharSequence.forward(masked, Style.EMPTY);
         }
         return original.call(formatter, text, firstIndex);
@@ -53,8 +54,9 @@ public abstract class EditBoxMixin {
     @Redirect(method = /^? if >=1.19.4 {^/"renderWidget"/^?} else {^//^"renderButton"^//^?}^/, at = @At(value = "INVOKE",
         target = "Ljava/util/function/BiFunction;apply(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
     private Object hopline$maskInvite(BiFunction<Object, Object, Object> formatter, Object text, Object firstIndex) {
-        if (text instanceof String s && firstIndex instanceof Integer i && InviteFields.isInvite(value)) {
-            String masked = InviteFields.maskedInvite(s, i, value);
+        if (text instanceof String && firstIndex instanceof Integer && InviteFields.isInvite(value)) {
+            String s = (String) text;
+            String masked = InviteFields.maskedInvite(s, (Integer) firstIndex, value);
             if (!masked.equals(s)) return FormattedCharSequence.forward(masked, Style.EMPTY);
         }
         return formatter.apply(text, firstIndex);

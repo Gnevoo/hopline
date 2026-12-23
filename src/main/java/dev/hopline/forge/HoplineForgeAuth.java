@@ -88,7 +88,7 @@ public final class HoplineForgeAuth {
 
     /** A frozen guest cannot defend themselves: nothing hurts them until they answer. */
     private static void onLivingAttack(LivingAttackEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && isPending(player)) event.setCanceled(true);
+        if (event.getEntity() instanceof ServerPlayer && isPending((ServerPlayer) event.getEntity())) event.setCanceled(true);
     }
 
     /** True while the guest has not answered the password challenge yet; the freeze mixin (in dev.hopline.forge.mixin, a separate package by Mixin's rules) gates on this. */
@@ -104,6 +104,13 @@ public final class HoplineForgeAuth {
         // The host's own memory connection is never challenged (challengeFor returns null for it).
         AuthChallengePayload challenge = AuthHost.INSTANCE.challengeFor(server, profile, server.isSingleplayerOwner(Compat.keyOf(profile)));
         if (challenge == null) return;
+        //? if <1.20 {
+        /*// Another loader, or no Hopline: the challenge would never be answered.
+        if (!HoplineForgeNet.isPresent(player)) {
+            player.connection.disconnect(Component.literal(Component.translatable("hopline.auth.required").getString()));
+            return;
+        }
+        *///?}
         HoplineForgeNet.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), challenge);
         UUID uuid = player.getUUID();
         // Each join gets its own timeout: a task left from an earlier join must not kick this one.

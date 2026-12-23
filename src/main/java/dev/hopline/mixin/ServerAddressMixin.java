@@ -16,12 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ServerAddressMixin {
     @Inject(method = "parseString", at = @At("HEAD"), cancellable = true)
     private static void hopline$noInviteParse(String text, CallbackInfoReturnable<ServerAddress> cir) {
-        if (InviteFields.isInvite(text)) cir.setReturnValue(dev.hopline.compat.Compat.serverAddress("hopline.invalid", 25565));
+        // Not the default port: 1.16 would look up its SRV record right here.
+        if (InviteFields.isInvite(text)) cir.setReturnValue(dev.hopline.compat.Compat.serverAddress("hopline.invalid", /*? if >=1.17 {*/25565/*?} else {*//*1*//*?}*/));
     }
 
+    //? if >=1.17 {
     /** Server-add screens of menu mods validate the address; an invite is a valid invite entry. */
     @Inject(method = "isValidAddress", at = @At("HEAD"), cancellable = true)
     private static void hopline$inviteIsValid(String text, CallbackInfoReturnable<Boolean> cir) {
         if (InviteFields.isInvite(text)) cir.setReturnValue(true);
     }
+    //?}
 }

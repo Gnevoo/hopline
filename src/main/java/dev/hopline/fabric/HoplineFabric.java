@@ -17,7 +17,7 @@ public class HoplineFabric implements ClientModInitializer {
     public void onInitializeClient() {
         Hopline.setModList(() -> FabricLoader.getInstance().getAllMods().stream()
             .map(mod -> mod.getMetadata().getId() + "@" + mod.getMetadata().getVersion().getFriendlyString())
-            .toList());
+            .collect(java.util.stream.Collectors.toList()));
         Hopline.init("fabric");
         HoplineFabricAuth.register();
         HoplineClient.init();

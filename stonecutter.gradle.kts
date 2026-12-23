@@ -78,6 +78,15 @@ stonecutter parameters {
         string(current.parsed < "1.20") {
             replace("import net.minecraft.client.gui.GuiGraphics\n", "import dev.hopline.compat.legacy.GuiGraphics\n")
         }
+        // Minecraft 1.16 runs on Java 8: no java.net.http there
+        string(current.parsed < "1.17") {
+            replace("import java.net.http.", "import dev.hopline.compat.java8.")
+            replace("net.minecraft.client.multiplayer.resolver.ServerAddress", "net.minecraft.client.multiplayer.ServerAddress")
+            replace("net.minecraftforge.network.", "net.minecraftforge.fml.network.")
+            // Java mixins only; Kotlin screens get addRenderableWidget from HoplineScreen
+            replace("addRenderableWidget(\n            Button", "addButton(\n            Button")
+            replace("this.addRenderableWidget(", "this.addButton(")
+        }
         string(current.parsed < "1.19.4") {
             replace("import net.minecraft.client.gui.components.Button\n", "import dev.hopline.compat.legacy.Button\n")
             replace("import net.minecraft.client.gui.components.Tooltip\n", "import dev.hopline.compat.legacy.Tooltip\n")

@@ -1,7 +1,7 @@
 package dev.hopline.players
 
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.Hopline
 import dev.hopline.skins.SkinService
 import dev.hopline.skins.SkinSettings
@@ -94,7 +94,7 @@ internal object HoplinePlayers {
             null
         } ?: return JoinPolicy()
         return try {
-            val root = JsonParser.parseString(String(bytes, Charsets.UTF_8)).asJsonObject
+            val root = parseJson(String(bytes, Charsets.UTF_8)).asJsonObject
             val defaults = JoinPolicy()
             fun bool(key: String, default: Boolean): Boolean =
                 root.get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: default

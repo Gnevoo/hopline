@@ -3,12 +3,15 @@ package dev.hopline.p2p.relay
 import dev.hopline.Hopline
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.KeyFactory
 import java.security.KeyPair
+//? if >=1.17 {
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
+//?} else
+/*import dev.hopline.compat.java8.Ed25519Keys*/
 
 /**
  * This install's Ed25519 identity on the relays: [endpointId] is the raw 32-byte public key that
@@ -24,17 +27,24 @@ internal class RelayIdentity(private val keyPair: KeyPair) {
     /** Signs the relay challenge exactly as iroh-relay expects. */
     fun signChallenge(challenge: ByteArray): ByteArray {
         val message = dev.hopline.util.Blake3.deriveKey(RelayFrames.CHALLENGE_CONTEXT, challenge)
+        //? if >=1.17 {
         return Signature.getInstance("Ed25519").run {
             initSign(keyPair.private)
             update(message)
             sign()
         }
+        //?} else
+        /*return Ed25519Keys.sign(keyPair.private, message)*/
     }
 
     override fun toString(): String = "RelayIdentity(${shortId(endpointId)})"
 
     companion object {
-        fun generate(): RelayIdentity = RelayIdentity(KeyPairGenerator.getInstance("Ed25519").generateKeyPair())
+        fun generate(): RelayIdentity =
+            //? if >=1.17 {
+            RelayIdentity(KeyPairGenerator.getInstance("Ed25519").generateKeyPair())
+            //?} else
+            /*RelayIdentity(Ed25519Keys.generate())*/
 
         /** Loads the identity from [file], or creates and saves a new one there. */
         fun loadOrCreate(file: Path): RelayIdentity {
@@ -42,9 +52,14 @@ internal class RelayIdentity(private val keyPair: KeyPair) {
                 if (Files.isRegularFile(file)) {
                     val lines = Files.readAllLines(file)
                     val decoder = java.util.Base64.getDecoder()
+                    //? if >=1.17 {
                     val factory = KeyFactory.getInstance("Ed25519")
                     val private = factory.generatePrivate(PKCS8EncodedKeySpec(decoder.decode(lines[0].trim())))
                     val public = factory.generatePublic(X509EncodedKeySpec(decoder.decode(lines[1].trim())))
+                    //?} else {
+                    /*val private = Ed25519Keys.decodePrivate(decoder.decode(lines[0].trim()))
+                    val public = Ed25519Keys.decodePublic(decoder.decode(lines[1].trim()))
+                    *///?}
                     return RelayIdentity(KeyPair(public, private))
                 }
             } catch (e: Exception) {

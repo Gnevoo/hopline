@@ -1,6 +1,7 @@
 package dev.hopline.auth
 
 import dev.hopline.compat.WireCompat
+//? if >=1.17 {
 import java.math.BigInteger
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
@@ -13,6 +14,8 @@ import java.security.spec.EdECPoint
 import java.security.spec.EdECPrivateKeySpec
 import java.security.spec.EdECPublicKeySpec
 import java.security.spec.NamedParameterSpec
+//?} else
+/*import dev.hopline.compat.java8.Ed25519Keys*/
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 
@@ -41,9 +44,12 @@ internal object AuthCore {
     @JvmStatic
     fun publicKey(seed: ByteArray): ByteArray {
         require(seed.size == SEED_LEN) { "seed must be 32 bytes" }
+        //? if >=1.17 {
         val generator = KeyPairGenerator.getInstance("Ed25519")
         generator.initialize(NamedParameterSpec.ED25519, FixedSecureRandom(seed))
         val raw = encodeRawPublicKey(generator.generateKeyPair().public)
+        //?} else
+        /*val raw = Ed25519Keys.publicOf(seed)*/
         val probe = ByteArray(0)
         if (!verify(raw, probe, sign(seed, probe))) {
             throw IllegalStateException("Derived public key does not verify against seed")
@@ -60,10 +66,13 @@ internal object AuthCore {
     @JvmStatic
     fun sign(seed: ByteArray, msg: ByteArray): ByteArray {
         require(seed.size == SEED_LEN) { "seed must be 32 bytes" }
+        //? if >=1.17 {
         val signature = Signature.getInstance("Ed25519")
         signature.initSign(privateKey(seed))
         signature.update(msg)
         return signature.sign()
+        //?} else
+        /*return Ed25519Keys.sign(seed, msg)*/
     }
 
     @JvmStatic
@@ -72,16 +81,20 @@ internal object AuthCore {
             if (publicKey.size != PUB_LEN || sig.size != SIG_LEN) {
                 false
             } else {
+                //? if >=1.17 {
                 val signature = Signature.getInstance("Ed25519")
                 signature.initVerify(decodeRawPublicKey(publicKey))
                 signature.update(msg)
                 signature.verify(sig)
+                //?} else
+                /*Ed25519Keys.verify(publicKey, msg, sig)*/
             }
         } catch (t: Throwable) {
             false
         }
     }
 
+    //? if >=1.17 {
     private fun privateKey(seed: ByteArray): PrivateKey =
         KeyFactory.getInstance("Ed25519")
             .generatePrivate(EdECPrivateKeySpec(NamedParameterSpec.ED25519, seed))
@@ -126,4 +139,5 @@ internal object AuthCore {
             }
         }
     }
+    //?}
 }

@@ -1,6 +1,6 @@
 package dev.hopline.p2p
 
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.DevFlags
 import dev.hopline.Hopline
 import dev.hopline.compat.WireCompat
@@ -192,7 +192,7 @@ object NtfySignal {
 
         private fun deliver(line: String) {
             try {
-                val parsed = JsonParser.parseString(line)
+                val parsed = parseJson(line)
                 if (!parsed.isJsonObject) return
                 val obj = parsed.asJsonObject
                 val event = obj.get("event")

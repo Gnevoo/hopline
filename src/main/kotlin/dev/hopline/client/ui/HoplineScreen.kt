@@ -31,6 +31,15 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
     }
     *///?}
 
+    //? if <1.17 {
+    /*protected fun <T : net.minecraft.client.gui.components.AbstractWidget> addRenderableWidget(widget: T): T = addButton(widget)
+
+    protected fun clearWidgets() {
+        buttons.clear()
+        children.clear()
+    }
+    *///?}
+
     //? if <1.19 {
     /*/^* Builds the widgets again, as after a resize (vanilla has it from 1.19 on). ^/
     protected fun rebuildWidgets() {

@@ -7,7 +7,10 @@ import dev.hopline.client.settings.HoplineSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
 import net.minecraftforge.api.distmarker.Dist;
+//? if >=1.17 {
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
+//?} else
+/*import net.minecraftforge.client.event.ClientChatEvent;*/
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.fml.ModList;
@@ -23,17 +26,41 @@ public class HoplineForge {
 
         Hopline.setModList(() -> ModList.get().getMods().stream()
             .map(mod -> mod.getModId() + "@" + mod.getVersion())
-            .toList());
+            .collect(java.util.stream.Collectors.toList()));
         Hopline.init("forge");
         HoplineForgeAuth.register();
         HoplineClient.init();
+        //? if >=1.17 {
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterClientCommands);
+        //?} else
+        /*MinecraftForge.EVENT_BUS.addListener(this::onClientChat);*/
         MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> {
             dev.hopline.commands.PingCommand.INSTANCE.register(event.getDispatcher());
             dev.hopline.skins.SkinCommand.INSTANCE.register(event.getDispatcher());
         });
     }
 
+    //? if <1.17 {
+    /*// Forge 1.16 has no client commands: /hopline is read from what the player sends.
+    private void onClientChat(ClientChatEvent event) {
+        String[] words = event.getOriginalMessage().trim().split("\\s+");
+        if (!words[0].equals("/hopline")) return;
+        event.setCanceled(true);
+        Minecraft mc = Minecraft.getInstance();
+        mc.gui.getChat().addRecentChat(event.getOriginalMessage());
+        if (words.length == 2 && words[1].equals("invite")) {
+            HoplineClient.openNextTick(() -> HoplineClient.invite(mc));
+        } else if (words.length == 2 && words[1].equals("settings")) {
+            HoplineClient.openNextTick(() -> HoplineSettings.open(null));
+        } else if (words.length == 4 && words[1].equals("hint") && words[2].equals("off")) {
+            dev.hopline.client.RouteHints.turnOff(mc, words[3]);
+        } else {
+            dev.hopline.compat.Compat.chatMessage(mc, net.minecraft.network.chat.Component.nullToEmpty("/hopline invite | settings | hint off <type>"));
+        }
+    }
+    *///?}
+
+    //? if >=1.17 {
     private void onRegisterClientCommands(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(
             Commands.literal("hopline")
@@ -54,4 +81,5 @@ public class HoplineForge {
                 }))))
         );
     }
+    //?}
 }

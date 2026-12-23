@@ -1,7 +1,7 @@
 package dev.hopline.skins
 
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.players.PlayerDataStore
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -99,7 +99,7 @@ internal class SkinStore(
 
     private fun parseIndex(bytes: ByteArray): Map<String, SkinChoice> {
         return try {
-            val root = JsonParser.parseString(String(bytes, StandardCharsets.UTF_8)).asJsonObject
+            val root = parseJson(String(bytes, StandardCharsets.UTF_8)).asJsonObject
             val players = root.get("players")?.takeIf { it.isJsonObject }?.asJsonObject ?: return emptyMap()
             val out = LinkedHashMap<String, SkinChoice>()
             for ((name, element) in players.entrySet()) {

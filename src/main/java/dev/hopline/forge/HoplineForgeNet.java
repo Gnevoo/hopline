@@ -24,8 +24,14 @@ public final class HoplineForgeNet {
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         dev.hopline.compat.Compat.resourceId(Hopline.MOD_ID, "main"),
         () -> VERSION,
+        //? if >=1.20 {
         VERSION::equals,
         VERSION::equals);
+        //?} else {
+        /*// A guest or host on another loader does not have this channel, and Forge would refuse them.
+        NetworkRegistry.acceptMissingOr(VERSION),
+        NetworkRegistry.acceptMissingOr(VERSION));
+        *///?}
 
     private HoplineForgeNet() {}
 
@@ -51,7 +57,24 @@ public final class HoplineForgeNet {
 
         // Compat.sendCustomPayload routes through here on Forge: raw custom payload packets are
         // not routed to mods. PayloadRoutes keeps this null-safe — no sender means nothing to route.
-        PayloadRoutes.register(SkinPayload.ID, (player, payload, write) ->
-            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), payload));
+        PayloadRoutes.register(SkinPayload.ID, (player, payload, write) -> {
+            //? if <1.20 {
+            /*// Hopline on Fabric reads the plain packet; a client without Hopline ignores it.
+            if (!isPresent(player)) {
+                net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+                write.invoke(buf);
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(SkinPayload.ID, buf));
+                return;
+            }
+            *///?}
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), payload);
+        });
     }
+
+    //? if <1.20 {
+    /*/^* True when the player's client has Hopline for Forge. ^/
+    static boolean isPresent(ServerPlayer player) {
+        return CHANNEL.isRemotePresent(player.connection.connection);
+    }
+    *///?}
 }

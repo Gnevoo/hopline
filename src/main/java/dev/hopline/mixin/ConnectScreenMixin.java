@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ConnectScreen.class)
 public abstract class ConnectScreenMixin {
+    //? if >=1.17 {
     @Inject(method = "startConnecting", at = @At("HEAD"), cancellable = true)
     private static void hopline$routeInvite(Screen parent, Minecraft mc, ServerAddress address, ServerData data,
                                              //? if >=1.20.5 {
@@ -33,4 +34,20 @@ public abstract class ConnectScreenMixin {
             ci.cancel();
         }
     }
+    //?} else {
+    /*@org.spongepowered.asm.mixin.Shadow
+    @org.spongepowered.asm.mixin.Final
+    private Screen parent;
+
+    // The constructor connects: stop it there, and open the join screen once this one is up.
+    @Inject(method = "connect(Ljava/lang/String;I)V", at = @At("HEAD"), cancellable = true)
+    private void hopline$routeInvite(String host, int port, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getInstance();
+        ServerData data = mc.getCurrentServer();
+        if (data != null && InviteFields.isInvite(data.ip)) {
+            dev.hopline.client.HoplineClient.openNextTick(() -> InviteFields.join(parent, data));
+            ci.cancel();
+        }
+    }
+    *///?}
 }

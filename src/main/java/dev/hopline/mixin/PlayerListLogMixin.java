@@ -35,8 +35,8 @@ public abstract class PlayerListLogMixin {
     //? if <1.20.2 && (fabric || neoforge) {
     /*@WrapOperation(method = "placeNewPlayer", at = @At(value = "INVOKE", target = "Ljava/lang/Object;toString()Ljava/lang/String;"))
     private String hopline$maskJoinAddress(Object address, Operation<String> original) {
-        if (address instanceof SocketAddress socketAddress) {
-            return LogSafe.addr(socketAddress);
+        if (address instanceof SocketAddress) {
+            return LogSafe.addr((SocketAddress) address);
         }
         return original.call(address);
     }

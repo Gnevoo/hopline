@@ -1,10 +1,11 @@
 package dev.hopline.client
 
+import dev.hopline.util.readUtf8
+import dev.hopline.util.writeUtf8
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.Hopline
 import net.minecraft.client.Minecraft
-import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -18,7 +19,7 @@ internal object ClientPrefs {
     private fun load(): JsonObject = synchronized(lock) {
         cache ?: runCatching {
             val f = file()
-            if (Files.isRegularFile(f)) JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).asJsonObject else JsonObject()
+            if (Files.isRegularFile(f)) parseJson(readUtf8(f)).asJsonObject else JsonObject()
         }.getOrElse {
             Hopline.LOG.warn("Hopline settings unreadable, using defaults: {}", it.toString())
             JsonObject()
@@ -29,7 +30,7 @@ internal object ClientPrefs {
         runCatching {
             val f = file()
             Files.createDirectories(f.parent)
-            Files.writeString(f, json.toString(), StandardCharsets.UTF_8)
+            writeUtf8(f, json.toString())
         }.onFailure { Hopline.LOG.warn("Could not save Hopline settings: {}", it.toString()) }
     }
 

@@ -8,6 +8,7 @@ import net.minecraft.SharedConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphics
+//? if >=1.17
 import net.minecraft.client.gui.components.CycleButton
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.MultiLineLabel
@@ -83,8 +84,12 @@ fun GuiGraphics.blitTexture(
     /*blit(net.minecraft.client.renderer.RenderType::guiTextured, id, x, y, u, v, w, h, regionW, regionH, texW, texH)
     *///?} else if >=1.20 {
     blit(id, x, y, w, h, u, v, regionW, regionH, texW, texH)
-    //?} else {
+    //?} else if >=1.17 {
     /*com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, id)
+    com.mojang.blaze3d.systems.RenderSystem.enableBlend()
+    net.minecraft.client.gui.GuiComponent.blit(pose(), x, y, w, h, u, v, regionW, regionH, texW, texH)
+    *///?} else {
+    /*Minecraft.getInstance().textureManager.bind(id)
     com.mojang.blaze3d.systems.RenderSystem.enableBlend()
     net.minecraft.client.gui.GuiComponent.blit(pose(), x, y, w, h, u, v, regionW, regionH, texW, texH)
     *///?}
@@ -122,11 +127,13 @@ fun colored(text: Component, rgb: Int): Component =
 
 // ---------------------------------------------------------------- widgets
 
+//? if >=1.17 {
 fun <T : Any> cycleBuilder(label: (T) -> Component, initial: T): CycleButton.Builder<T> =
     //? if >=1.21.11 {
     /*CycleButton.builder(label, initial)
     *///?} else
     CycleButton.builder(label).withInitialValue(initial)
+//?}
 
 fun EditBox.textFormatter(format: (String, Int) -> FormattedCharSequence) {
     //? if >=1.21.11 {
@@ -410,8 +417,10 @@ fun offlineUuid(name: String): java.util.UUID =
 fun lookupKey(server: MinecraftServer, name: String): PlayerKey? =
     //? if >=1.21.9 {
     /*server.services().nameToIdCache().get(name).orElse(null)
-    *///?} else
+    *///?} else if >=1.17 {
     server.profileCache?.get(name)?.orElse(null)
+    //?} else
+    /*server.profileCache?.get(name)*/
 
 fun whitelistEntry(key: PlayerKey): UserWhiteListEntry = UserWhiteListEntry(key)
 
@@ -556,8 +565,10 @@ fun suggestMatching(
 fun serverAddress(host: String, port: Int): net.minecraft.client.multiplayer.resolver.ServerAddress =
     //? if >=26.4 {
     /*net.minecraft.client.multiplayer.resolver.ServerAddress(host, port, net.minecraft.network.QueryProperties.EMPTY)
-    *///?} else
+    *///?} else if >=1.17 {
     net.minecraft.client.multiplayer.resolver.ServerAddress(host, port)
+    //?} else
+    /*net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(if (':' in host && !host.startsWith("[")) "[$host]:$port" else "$host:$port")*/
 
 /** Shows or hides a widget (the `visible` field became protected in 26.4). */
 fun net.minecraft.client.gui.components.AbstractWidget.setShown(shown: Boolean) {
@@ -681,8 +692,13 @@ fun connectToServer(
     net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data, false, null)
     //?} else if >=1.20 {
     /*net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data, false)
-    *///?} else
-    /*net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data)*/
+    *///?} else if >=1.17 {
+    /*net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data)
+    *///?} else {
+    /*mc.clearLevel()
+    mc.setCurrentServer(data)
+    mc.setScreen(net.minecraft.client.gui.screens.ConnectScreen(screen, mc, address.host, address.port))
+    *///?}
 }
 
 /** Opens a singleplayer world; [onCancel] runs if the player backs out (1.21+ only). */

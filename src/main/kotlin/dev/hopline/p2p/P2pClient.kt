@@ -1,5 +1,7 @@
 package dev.hopline.p2p
 
+//? if <1.17
+/*import dev.hopline.compat.java8.orTimeout*/
 import dev.hopline.Hopline
 import dev.hopline.transport.Transport
 import java.net.ServerSocket

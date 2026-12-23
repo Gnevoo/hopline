@@ -26,6 +26,8 @@ sourceSets.main {
     java.exclude("dev/hopline/neoforge/**")
 }
 
+// Stand-ins for java.net.http and newer cryptography, for Minecraft versions that run on Java 8.
+if (sc.current.parsed >= "1.17") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/java8/**") }
 // Stand-ins for classes Minecraft has from 1.20 on.
 if (sc.current.parsed >= "1.20") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
 
@@ -107,6 +109,8 @@ tasks {
     }
 
     processResources {
+        // Root certificates early Java 8 updates lack (see dev.hopline.compat.java8.Tls)
+        if (sc.current.parsed >= "1.17") exclude("assets/hopline/certs/**")
         // Minecraft's pack format differs per version; pack.mcmeta gets this JSON fragment (see stonecutter.properties.toml).
         fun packTuple(value: String): List<Int> = value.split('.').map(String::toInt)
         fun packCompare(a: List<Int>, b: List<Int>): Int {
@@ -183,14 +187,21 @@ tasks {
     val shadedJar = register<ShadowJar>("shadedJar") {
         group = "build"
         description = "Adds the relocated Kotlin standard library to the reobfuscated jar"
-        archiveClassifier = "all"
         configurations = listOf(shade)
+        // No META-INF/versions is kept, and Forge refuses to start with the attribute but not the folder.
+        addMultiReleaseAttribute = false
+        // No META-INF/versions is kept, and Forge refuses to start with the attribute but not the folder.
+        addMultiReleaseAttribute = false
         from(reobfJar.map { zipTree(it.archiveFile) })
         manifest.attributes["MixinConfigs"] = "${sc.properties["mod.id"]}.mixins.json,${sc.properties["mod.id"]}.forge.mixins.json"
         relocate("kotlin", "dev.hopline.shadow.kotlin")
         exclude("META-INF/*.kotlin_module", "META-INF/versions/**", "META-INF/maven/**", "**/*.kotlin_builtins", "META-INF/MANIFEST.MF")
     }
-    if (bundlesKotlin) assemble { dependsOn(shadedJar) }
+    if (bundlesKotlin) {
+        assemble { dependsOn(shadedJar) }
+        // Without Kotlin it does not run: keep it away from the jar to ship.
+        reobfJar { destinationDirectory = layout.buildDirectory.dir("reobf") }
+    }
 
     register<Copy>("buildAndCollect") {
         group = "build"

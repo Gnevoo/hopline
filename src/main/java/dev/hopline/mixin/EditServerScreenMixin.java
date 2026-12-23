@@ -40,9 +40,9 @@ public abstract class EditServerScreenMixin extends net.minecraft.client.gui.scr
         if (ipEdit == null || nameEdit == null) return;
         if (!InviteFields.isInvite(ipEdit.getValue())) return;
         String current = nameEdit.getValue();
-        if (!current.isBlank() && !current.equals(I18n.get("selectServer.defaultName"))) return;
+        if (!current.trim().isEmpty() && !current.equals(I18n.get("selectServer.defaultName"))) return;
         String inviteName = InviteFields.nameOf(ipEdit.getValue());
-        String name = inviteName != null && !inviteName.isBlank() ? inviteName : "Hopline";
+        String name = inviteName != null && !inviteName.trim().isEmpty() ? inviteName : "Hopline";
         nameEdit.setValue(name);
     }
 }

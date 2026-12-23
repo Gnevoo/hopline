@@ -1,5 +1,6 @@
 package dev.hopline.p2p
 
+import dev.hopline.util.readUtf8
 import dev.hopline.Hopline
 import java.io.IOException
 import java.net.DatagramPacket
@@ -68,10 +69,10 @@ internal object VoiceMods {
 
     /** Plasmo Voice's UDP port: `[host] port` of its config, 0 or unreadable meaning the game port. */
     fun plasmoPort(gamePort: Int): Int {
-        val dir = testConfigDir ?: Path.of(System.getProperty("user.dir"), "config")
+        val dir = testConfigDir ?: java.nio.file.Paths.get(System.getProperty("user.dir"), "config")
         val text = try {
             val file = dir.resolve("plasmovoice").resolve("config.toml")
-            if (Files.isRegularFile(file)) Files.readString(file) else null
+            if (Files.isRegularFile(file)) readUtf8(file) else null
         } catch (_: Exception) {
             null
         }

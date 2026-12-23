@@ -14,6 +14,21 @@ loomx.loom_version = "1.19-SNAPSHOT"
 publish.modrinth = "ToHMhDX0"
 publish.curseforge = "1890640"
 
+["1.16.5"]
+mod.mc_releases = ["1.16.5"]
+mod.pack_resource = "6"
+mod.pack_data = "6"
+
+[fabric."1.16.5"]
+mod.mc_compat = "1.16.5"
+deps.fabric_api = "0.42.0+1.16"
+deps.flk = "1.14.4+kotlin.2.5.0"
+
+[forge."1.16.5"]
+mod.mc_compat = "[1.16.5]"
+mod.forge_range = "[36,)"
+deps.forge = "1.16.5-36.2.42"
+
 ["1.18.2"]
 mod.mc_releases = ["1.18.2"]
 mod.pack_resource = "8"

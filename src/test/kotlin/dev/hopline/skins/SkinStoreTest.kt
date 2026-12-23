@@ -1,6 +1,6 @@
 package dev.hopline.skins
 
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.players.LocalPlayerDataStore
 import dev.hopline.players.PlayerDataStore
 import org.junit.jupiter.api.io.TempDir
@@ -66,7 +66,7 @@ class SkinStoreTest {
         assertEquals(listOf("skins/$sha.png"), data.uploads)
 
         val raw = data.readSmall("skins.json") ?: error("index missing")
-        val json = JsonParser.parseString(String(raw.bytes, StandardCharsets.UTF_8)).asJsonObject
+        val json = parseJson(String(raw.bytes, StandardCharsets.UTF_8)).asJsonObject
         assertEquals(1, json.get("v").asInt)
         val player = json.getAsJsonObject("players").getAsJsonObject("steve")
         assertEquals("mojang:Steve", player.get("source").asString)
