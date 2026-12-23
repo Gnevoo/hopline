@@ -37,7 +37,7 @@ El relay de Europa lo dona [Jesús Rodríguez (@Jelosus2)](https://github.com/Je
 
 ## Características
 
-- **Chat de voz**: Simple Voice Chat y Plasmo Voice funcionan en todas las rutas (LAN, Tailscale, UPnP, P2P directo y relay; Steam con el complemento Hopline Steam). El anfitrión y quien quiera hablar necesitan el mismo mod de voz; no hay que abrir más puertos.
+- **Chat de voz**: Hopline es compatible con Simple Voice Chat y Plasmo Voice en todas las rutas (LAN, Tailscale, UPnP, P2P directo y relay; Steam con el complemento Hopline Steam). El anfitrión y quien quiera hablar necesitan el mismo mod de voz; no hay que abrir más puertos. Es nuevo en la 1.1.0 y lo cubren tests automáticos; falta probarlo en el juego con dos personas por cada ruta, así que avisa si algo no suena bien.
 - **Rutas adicionales**: otros mods pueden añadir formas de conectar (Transport API); la primera: Hopline Steam.
 - **Estado en la lista de servidores**: las invitaciones guardadas muestran si el anfitrión está en línea, con el ping real.
 - **`/ping` en directo**: los comandos `/ping`, `/ping <jugador>` y `/ping all` miden el tiempo de ida y vuelta real.
