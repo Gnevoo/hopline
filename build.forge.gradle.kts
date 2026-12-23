@@ -54,7 +54,12 @@ dependencies {
 }
 
 legacyForge {
-    version = sc.properties["deps.forge"]
+    enable {
+        forgeVersion = sc.properties["deps.forge"]
+        // On CI the plugin skips recompiling Minecraft by default. For 1.18.2 that leaves Forge's original
+        // signature on remapped classes, and the tests can't load them (SHA-256 digest error).
+        if (sc.current.parsed < "1.19") isDisableRecompilation = false
+    }
 
     mods {
         register(sc.properties["mod.id"]) {
@@ -188,8 +193,6 @@ tasks {
         group = "build"
         description = "Adds the relocated Kotlin standard library to the reobfuscated jar"
         configurations = listOf(shade)
-        // No META-INF/versions is kept, and Forge refuses to start with the attribute but not the folder.
-        addMultiReleaseAttribute = false
         // No META-INF/versions is kept, and Forge refuses to start with the attribute but not the folder.
         addMultiReleaseAttribute = false
         from(reobfJar.map { zipTree(it.archiveFile) })

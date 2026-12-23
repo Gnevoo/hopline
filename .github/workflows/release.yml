@@ -109,8 +109,11 @@ jobs:
       # The plugin repositories sometimes fail for a moment: retry here, before anything is uploaded.
       - name: Download the Gradle plugins
         run: |
+          refresh=""
           for attempt in 1 2 3 4; do
-            if bash gradlew help --quiet; then exit 0; fi
+            if bash gradlew help --quiet $refresh; then exit 0; fi
+            # Gradle remembers a plugin it could not find: make the next attempts ask again.
+            refresh="--refresh-dependencies"
             echo "::warning::Gradle could not start (attempt $attempt)"
             sleep $((attempt * 30))
           done
