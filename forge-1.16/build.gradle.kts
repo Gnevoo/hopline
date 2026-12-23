@@ -1,4 +1,5 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import java.util.jar.JarFile
 import net.fabricmc.loom.task.RemapJarTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -121,7 +122,7 @@ tasks {
         inputFile = shadedJar.flatMap { it.archiveFile }
         doLast {
             // Without these Forge loads the mod but none of its mixins, and says nothing, or cannot apply them
-            java.util.jar.JarFile(archiveFile.get().asFile).use { jar ->
+            JarFile(archiveFile.get().asFile).use { jar ->
                 check(jar.manifest.mainAttributes.getValue("MixinConfigs") == mixinConfigs) { "MixinConfigs is missing from the manifest" }
                 for (config in mixinConfigs.split(",") + "hopline.refmap.json") {
                     val text = jar.getInputStream(checkNotNull(jar.getEntry(config)) { "$config is missing" }).bufferedReader().readText()

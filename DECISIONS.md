@@ -183,6 +183,12 @@ Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
   the channel is optional there, and skins also travel as the plain packet Fabric uses. The password
   challenge still needs the same loader: a guest without the channel is kicked with
   `hopline.auth.required` instead of getting in. Forge 1.20.1 is unchanged (same loader only).
+  Without the same loader the host's message names the loader to install (`hopline.auth.required_loader`).
+- **Forge before 1.20 preloads Hopline's classes** (`ClassPreload`, 2-4 s on a background thread). It
+  closes a jar for good when a thread is interrupted while loading a class from it, which happened
+  after closing a shared world and crashed the next join. Newer Forge and NeoForge guard against it.
+- **Skins before 1.20** close their own texture: vanilla's `release()` left it registered, and the next
+  skin of that player was deleted as soon as it was set.
 - **`compat/legacy`** has stand-ins for `GuiGraphics`, `Button`, `Tooltip` and `Component` factories, so
   the screens keep one source. None of `compat/legacy` or `compat/java8` is compiled into newer jars.
 - **`-Phopline.variants=1.19.2,1.18.2-forge`** configures only those variants (plus the active one):
