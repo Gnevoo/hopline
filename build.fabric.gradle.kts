@@ -119,6 +119,8 @@ tasks {
             "license" to sc.properties["mod.license"],
             "minecraft_version" to sc.properties["mod.mc_compat"],
             "java_version" to requiredJava.majorVersion,
+            // Its id was "fabric" until 2022; the newer ones still answer to that name
+            "fabric_api_id" to if (sc.current.parsed < "1.20") "fabric" else "fabric-api",
             "mixin_java" to "JAVA_${requiredJava.majorVersion}",
             "pack_fields" to packFields,
         )
@@ -137,7 +139,7 @@ tasks {
             addMultiReleaseAttribute = false
             from(sourceSets.main.map { it.output })
             relocate("org.bouncycastle", "dev.hopline.shadow.bouncycastle")
-            exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/versions/**", "META-INF/maven/**", "org/bouncycastle/**/*.properties")
+            exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/services/java.security.Provider", "META-INF/versions/**", "META-INF/maven/**", "org/bouncycastle/**/*.properties")
             sourceSetsClassesDirs.from(sourceSets.main.map { it.output.classesDirs })
             minimize()
         }

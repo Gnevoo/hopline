@@ -75,6 +75,8 @@ kotlin {
     compilerOptions { jvmTarget = JvmTarget.JVM_1_8 }
 }
 
+val mixinConfigs = "hopline.mixins.json,hopline.forge.mixins.json"
+
 tasks {
     test {
         useJUnitPlatform()
@@ -88,6 +90,9 @@ tasks {
         ).associateWith { providers.gradleProperty("hopline.res.$it").getOrElse("") }
         inputs.properties(props)
         filesMatching(listOf("META-INF/mods.toml", "*.mixins.json", "pack.mcmeta")) { expand(props) }
+        filesMatching("*.mixins.json") {
+            filter { it.replace("\"required\": true,", "\"required\": true, \"refmap\": \"hopline.refmap.json\",") }
+        }
         exclude("fabric.mod.json", "hopline.fabric.mixins.json", "META-INF/neoforge.mods.toml", "hopline.neoforge.mixins.json")
     }
 
@@ -100,16 +105,29 @@ tasks {
         destinationDirectory = layout.buildDirectory.dir("devlibs")
         configurations = listOf(shade)
         addMultiReleaseAttribute = false
+        manifest.attributes("MixinConfigs" to mixinConfigs)
         from(sourceSets.main.map { it.output })
         relocate("kotlin", "dev.hopline.shadow.kotlin")
         relocate("org.bouncycastle", "dev.hopline.shadow.bouncycastle")
         exclude(
             "META-INF/*.kotlin_module", "**/*.kotlin_builtins", "META-INF/versions/**", "META-INF/maven/**",
-            "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "org/bouncycastle/**/*.properties",
+            "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/services/java.security.Provider", "org/bouncycastle/**/*.properties",
         )
         sourceSetsClassesDirs.from(sourceSets.main.map { it.output.classesDirs })
         minimize()
     }
 
-    named<RemapJarTask>("remapJar") { inputFile = shadedJar.flatMap { it.archiveFile } }
+    named<RemapJarTask>("remapJar") {
+        inputFile = shadedJar.flatMap { it.archiveFile }
+        doLast {
+            // Without these Forge loads the mod but none of its mixins, and says nothing, or cannot apply them
+            java.util.jar.JarFile(archiveFile.get().asFile).use { jar ->
+                check(jar.manifest.mainAttributes.getValue("MixinConfigs") == mixinConfigs) { "MixinConfigs is missing from the manifest" }
+                for (config in mixinConfigs.split(",") + "hopline.refmap.json") {
+                    val text = jar.getInputStream(checkNotNull(jar.getEntry(config)) { "$config is missing" }).bufferedReader().readText()
+                    check(!config.endsWith(".mixins.json") || "hopline.refmap.json" in text) { "$config does not name the refmap" }
+                }
+            }
+        }
+    }
 }

@@ -75,7 +75,8 @@ stonecutter parameters {
             replace("override fun renderContent(", "override fun extractContent(")
         }
         // Stand-ins for GUI and text classes older versions do not have (dev.hopline.compat.legacy)
-        string(current.parsed < "1.20") {
+        // An `if`, not a condition: even when inactive this one would hide the import from the 26.1 rename above
+        if (current.parsed < "1.20") string(true) {
             replace("import net.minecraft.client.gui.GuiGraphics\n", "import dev.hopline.compat.legacy.GuiGraphics\n")
         }
         // Minecraft 1.16 runs on Java 8: no java.net.http there
