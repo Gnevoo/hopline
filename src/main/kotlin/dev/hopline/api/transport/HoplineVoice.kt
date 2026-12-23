@@ -12,7 +12,9 @@ data class VoiceEndpoint(val mod: String, val port: Int)
 object HoplineVoice {
     /**
      * Host: the voice servers of the world shared on [gamePort] (empty without voice mods). An add-on route forwards
-     * UDP for these ports the way it forwards the game's TCP port.
+     * UDP for these ports the way it forwards the game's TCP port. The voice servers open a moment after the world
+     * does, so this may wait for them for a few seconds: call it from [HoplineTransport.startHosting] or another
+     * background thread, never from a game thread.
      */
     @JvmStatic
     fun hostEndpoints(gamePort: Int): List<VoiceEndpoint> =

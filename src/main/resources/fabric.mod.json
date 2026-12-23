@@ -18,6 +18,9 @@
     "entrypoints": {
         "client": [
             "dev.hopline.fabric.HoplineFabric"
+        ],
+        "voicechat": [
+            "dev.hopline.voicechat.HoplineVoicechatPlugin"
         ]
     },
     "mixins": [

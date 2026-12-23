@@ -10,7 +10,8 @@ plugins {
 version = sc.properties["mod.version"]
 
 fun nested(name: String, vararg nestedTasks: String) = tasks.register<GradleBuild>(name) {
-    dependsOn("stonecutterGenerate")
+    // Both: the nested build reads the generated main and test sources from disk.
+    dependsOn("stonecutterGenerate", "stonecutterGenerateTest")
     setDir(rootProject.file("forge-1.16"))
     buildName = "forge-1.16-$name" // two builds of one folder need different names
     setTasks(nestedTasks.toList())
@@ -34,7 +35,12 @@ fun nested(name: String, vararg nestedTasks: String) = tasks.register<GradleBuil
 
 val forgeJar = nested("forgeJar", "remapJar")
 val forgeTest = nested("forgeTest", "test")
-forgeTest { mustRunAfter(forgeJar) }
+forgeTest {
+    mustRunAfter(forgeJar)
+    val sources = layout.buildDirectory.dir("generated/stonecutter/test/kotlin")
+    // Without sources the nested test task is skipped, which looks like a pass
+    doFirst { check(!sources.get().asFileTree.isEmpty) { "The test sources were not generated" } }
+}
 
 tasks {
     // Nothing is compiled here.

@@ -7,7 +7,12 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//? if >=1.21.11 {
+/*import net.minecraft.util.Util;
+*///?} else
+import net.minecraft.Util;
 //? if >=1.20.2 {
 import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 //?} else {
@@ -24,6 +29,9 @@ import net.minecraft.server.network.ServerCommonPacketListenerImpl;
  * Only the kick is delayed: keep-alives still go out every 15 s. Stretching the send interval to
  * 60 s (as before) left a dead guest, who sends nothing else, silent for 30 s, and the server's
  * 30 s read timeout dropped it (B45).
+ *
+ * The kick is held back inside disconnect, not with a @Redirect of the call in the keep-alive check:
+ * Moonrise redirects that same call, only one redirect fits, and the game did not start with both.
  */
 //? if >=1.20.2 {
 @Mixin(ServerCommonPacketListenerImpl.class)
@@ -44,26 +52,19 @@ public abstract class KeepAliveGraceMixin {
     @Shadow
     private long keepAliveTime;
 
-    //? if >=1.20.2 {
-    @Redirect(
-        method = "keepConnectionAlive",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerCommonPacketListenerImpl;disconnect(Lnet/minecraft/network/chat/Component;)V"),
-        require = 0
-    )
-    private void hopline$graceBeforeTimeout(ServerCommonPacketListenerImpl self, Component reason) {
-    //?} else {
-    /*@Redirect(
-        method = "tick",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;disconnect(Lnet/minecraft/network/chat/Component;)V")
-    )
-    private void hopline$graceBeforeTimeout(ServerGamePacketListenerImpl self, Component reason) {
-    *///?}
-        if (hopline$isTimeout(reason)) {
-            long grace = TunnelGuests.keepAliveMillis(connection.getRemoteAddress(), 15000L);
-            // keepAliveTime (vanilla Util.getMillis(), i.e. nanoTime in ms) is when the unanswered keep-alive went out.
-            if (grace > 15000L && System.nanoTime() / 1_000_000L - keepAliveTime < grace) return;
-        }
-        self.disconnect(reason);
+    @Shadow
+    private boolean keepAlivePending;
+
+    @Inject(method = "disconnect(Lnet/minecraft/network/chat/Component;)V", at = @At("HEAD"), cancellable = true)
+    private void hopline$graceBeforeTimeout(Component reason, CallbackInfo ci) {
+        // While the keep-alive is unanswered the check runs again every tick, so a kick held back here is late, never lost.
+        if (!keepAlivePending || !hopline$isTimeout(reason)) return;
+        long grace = TunnelGuests.keepAliveMillis(connection.getRemoteAddress(), 15000L);
+        // keepAliveTime is when the unanswered keep-alive went out, on the game's own clock: in a client that one
+        // starts with the game (GLFW), so System.nanoTime() cannot be compared with it.
+        long waited = Util.getMillis() - keepAliveTime;
+        // Before 15 s it is not that check but a reply with a wrong id, which vanilla kicks with the same reason.
+        if (waited >= 15000L && waited < grace) ci.cancel();
     }
 
     private static boolean hopline$isTimeout(Component reason) {

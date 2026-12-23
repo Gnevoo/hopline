@@ -48,21 +48,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      # The plugin repositories sometimes fail for a moment, so retry before the real build.
+      # The repositories sometimes fail for a moment: run.sh tries again after a failed download, never after a failed test.
       - name: Download the Gradle plugins
-        run: |
-          refresh=""
-          for attempt in 1 2 3 4; do
-            if bash gradlew help --quiet $refresh; then exit 0; fi
-            # Gradle remembers a plugin it could not find: make the next attempts ask again.
-            refresh="--refresh-dependencies"
-            echo "::warning::Gradle could not start (attempt $attempt)"
-            sleep $((attempt * 30))
-          done
-          exit 1
+        run: bash .github/gradle/run.sh help --quiet
 
       - name: Build and test
-        run: ./gradlew ":${{ matrix.project }}:build" --stacktrace
+        run: bash .github/gradle/run.sh ":${{ matrix.project }}:build" --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:

@@ -96,6 +96,8 @@ rely on injection order; PermaLAN changes Hopline's behaviour only through Hopli
 
 Shared vanilla targets were checked: `IntegratedServer.<init>` TAIL (both: PermaLAN activates its cloud identities; Hopline returns early when `inviteHandledElsewhere` says the world is PermaLAN's, and that check reads PermaLAN's binding store, not state set by PermaLAN's own hook, so order does not matter); `PauseScreen.init` TAIL (both add a button at the same place, but Hopline's "Invite friends" is hidden through `inviteHandledElsewhere` exactly when PermaLAN adds its status button); `PlayerList` (Hopline `placeNewPlayer` TAIL vs PermaLAN `loadPlayerData`/`load` ModifyExpressionValue: different points); `Minecraft` (`tick` TAIL in both, independent; PermaLAN `stop` HEAD, Hopline `disconnect`/`setScreen` HEAD: different methods); `MinecraftServer` (accessors only, with distinct names, plus PermaLAN's stop/save hooks). No behaviour depends on injection order, so no mixin `priority` is set; PermaLAN changes Hopline's behaviour only through Hopline hooks.
 
+Hopline's mixins use no `@Redirect`: only one mod can redirect a call, and the second one (with its usual `require` of 1) stops the game at startup, as happened with Moonrise and the keep-alive check. Use `@Inject`, `@ModifyVariable` or, where MixinExtras is bundled (Fabric and NeoForge, not Forge 1.20.1), `@WrapOperation`.
+
 ## 7. How iroh-relay 1.7.0 denies a rejected token
 
 Observed against the local iroh-relay 1.7.0 (token `localtest123`), probing a wrong token and no
@@ -165,6 +167,38 @@ lives in the separate "Hopline Steam" add-on repo; Hopline itself has no Steam c
 - **Status.** Each route gets a line in the status screen's invite section (ready, waiting,
   unavailable or its own `detail`), and its tunnel's `summary` goes to chat after joining.
 
+## Voice chat without a fixed port (1.1.2, 2026-12-23)
+
+Simple Voice Chat moves its server to the game's port number (UDP) when a world is opened to LAN. Two things broke that:
+
+- **On the host**, Sable (part of Create Aeronautics) binds that same UDP port first, every time. Simple Voice Chat
+  then stayed on its old port, which only the host's own game knew. `HostVoiceSocket` takes a free port instead and
+  `HostVoicePort` remembers it. Everybody is told the real port (`VoiceHostEvent`); see below for tunnel guests.
+- **On the guest**, any program could hold the host's port number. `GuestVoiceLink` needs no local port: Hopline is the
+  socket of the voice client (`ClientVoicechatInitializationEvent`). Only packets for the host's port on loopback go
+  into the session; the rest are plain UDP, as before.
+
+Both go through Simple Voice Chat's own plugin API (`dev.hopline.voicechat.HoplineVoicechatPlugin`, compile-only
+dependency), so there are no mixins into it and nothing loads without it. The host part needs Simple Voice Chat 2.6.13
+(`VoiceHostEvent.getPlayer`); with an older one the host behaves as in 1.1.1. Hosts and guests with 1.1.1 and 1.1.2 mix.
+
+### Plasmo Voice and add-on routes (1.1.3)
+
+- **Offers carry the real port.** An add-on route such as Hopline Steam sends voice straight to the port of
+  `HoplineVoice.hostEndpoints`, so that has to be the one the voice server really has. The voice server moves a moment
+  after the world opens, so `HostVoicePort.offer` waits for it (3 s at most, on background threads). All routes offer the
+  same port for as long as the world is shared, and a voice server that restarts takes it again if it can. If it opens
+  too late, the usual port is offered: P2P and relay guests still get through `HostVoiceBridge`, Steam guests do not.
+- **Plasmo Voice on the host** also wants the game's port. `PlasmoVoiceAddon` (Plasmo's own add-on API, compile only,
+  loaded only with Plasmo Voice installed) wraps its UDP server and starts it on a free port when that one is taken.
+  Plasmo tells its players the port it has. A port set in its config is never changed.
+  Plasmo only tells the new port to players whose voice was connected. A world that opens as soon as the host is in
+  (PermaLAN) would leave the host out, so 3 s after each start the add-on asks everyone who is not connected.
+
+On the guest, Plasmo Voice keeps the port bridge, so it can still find its port taken there. Worlds are opened
+on a port between 20000 and 32000 that is free over TCP and UDP (`GamePort`): systems hand out the ones above to any
+program.
+
 ## Minecraft 1.16.5, 1.18.2 and 1.19.2 (2026-12-23)
 
 Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
@@ -191,5 +225,10 @@ Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
   skin of that player was deleted as soon as it was set.
 - **`compat/legacy`** has stand-ins for `GuiGraphics`, `Button`, `Tooltip` and `Component` factories, so
   the screens keep one source. None of `compat/legacy` or `compat/java8` is compiled into newer jars.
+- **Voice chat is the same as on newer versions**, plugin and add-on included: the APIs of both voice mods are
+  Java 8 classes. Only `CompletableFuture.delayedExecutor` (Java 9) needed a replacement on 1.16.5.
+- **CI repeats failed downloads** (`.github/gradle/run.sh`), never compile errors or failed tests. Gradle reports any
+  server error for a plugin as "not found"; the script prints the real one, and switches to Google's copy of Maven
+  Central if Central is what refuses the runner.
 - **`-Phopline.variants=1.19.2,1.18.2-forge`** configures only those variants (plus the active one):
   much faster for local work. Without it, every variant is built.

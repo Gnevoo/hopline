@@ -23,6 +23,15 @@ val shade: Configuration by configurations.creating { isTransitive = false }
 repositories {
     mavenCentral()
     maven("https://maven.minecraftforge.net/") { name = "MinecraftForge" }
+    // The voice mods' APIs, compile only (see build.forge.gradle.kts)
+    exclusiveContent {
+        forRepository { maven("https://maven.maxhenkel.de/repository/public") { name = "henkelmax" } }
+        filter { includeGroup("de.maxhenkel.voicechat") }
+    }
+    exclusiveContent {
+        forRepository { maven("https://repo.plasmoverse.com/releases") { name = "plasmoverse" } }
+        filter { includeGroupAndSubgroups("su.plo.voice") }
+    }
 }
 
 sourceSets {
@@ -51,7 +60,11 @@ dependencies {
     shade("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")
     shade(libs.bouncycastle)
     compileOnly(libs.bouncycastle)
+    compileOnly(libs.voicechat.api)
+    compileOnly(libs.bundles.plasmo.api) { isTransitive = false }
 
+    testImplementation(libs.voicechat.api)
+    testImplementation(libs.bundles.plasmo.api) { isTransitive = false }
     testImplementation(libs.bouncycastle)
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)

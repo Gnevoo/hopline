@@ -29,17 +29,17 @@ internal object VoiceStatus {
     /** Guest: a chat line about voice is due once the player is in the world. */
     @Volatile var guestNoticePending: Boolean = false
 
-    /** The guest's voice line to print once in chat, or null (nothing due, or no voice mod installed here). */
-    fun takeGuestNotice(installedLocally: (VoiceMod) -> Boolean = VoiceMods::installed): Text? {
-        if (!guestNoticePending) return null
+    /** The guest's voice texts to print once in chat; empty when nothing is due or no voice mod is installed here. */
+    fun takeGuestNotice(installedLocally: (VoiceMod) -> Boolean = VoiceMods::installed): List<Text> {
+        if (!guestNoticePending) return emptyList()
         guestNoticePending = false
-        val text = line(installedLocally) ?: return null
-        return if (text.key == "hopline.status.voice.none") null else text
+        return texts(installedLocally).filter { it.key != "hopline.status.voice.none" }
     }
 
-    fun line(installedLocally: (VoiceMod) -> Boolean = VoiceMods::installed): Text? {
-        if (VoiceMod.entries.none(installedLocally)) return Text("hopline.status.voice.none")
-        val parts = ArrayList<String>()
+    /** One text per voice mod, to be shown on one line; empty when there is nothing to say. */
+    fun texts(installedLocally: (VoiceMod) -> Boolean = VoiceMods::installed): List<Text> {
+        if (VoiceMod.entries.none(installedLocally)) return listOf(Text("hopline.status.voice.none"))
+        val parts = ArrayList<Text>()
         val host = hosting
         val guest = guestBridges
         if (host.isNotEmpty()) {
@@ -48,22 +48,21 @@ internal object VoiceStatus {
                     .filter { it.key.first == ep.mod && it.value > 0 }
                     .sortedBy { it.key.second }
                     .joinToString("") { ", ${it.value} via ${routeName(it.key.second)}" }
-                parts.add("${ep.mod.displayName} (UDP ${ep.port}$viaAddOns)")
+                parts.add(Text("hopline.status.voice.hosting", ep.mod.displayName, "${ep.mod.hostPort.actual(ep.port)}$viaAddOns"))
             }
         } else if (guest.isNotEmpty() || connectedAsGuest) {
             for (mod in VoiceMod.entries) {
                 val failed = guestFailed.firstOrNull { it.mod == mod }
                 if (guest.any { it.mod == mod }) {
-                    parts.add("${mod.displayName} \u2714")
+                    parts.add(Text("hopline.status.voice.ok", mod.displayName))
                 } else if (failed != null) {
-                    parts.add("${mod.displayName}: UDP ${failed.port} busy here")
+                    parts.add(Text("hopline.status.voice.port_busy", mod.displayName, failed.port))
                 } else if (installedLocally(mod)) {
-                    parts.add("${mod.displayName}: host has none")
+                    parts.add(Text("hopline.status.voice.host_none", mod.displayName))
                 }
             }
         }
-        if (parts.isEmpty()) return null
-        return Text("hopline.status.voice.list", listOf(parts.joinToString(", ")))
+        return parts
     }
 
     /** True when a guest session started (even if no bridge came up), set by the client. */

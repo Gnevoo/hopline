@@ -25,12 +25,27 @@ kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
 
 repositories {
     maven("https://thedarkcolour.github.io/KotlinForForge/") { name = "KotlinForForge" }
+    // Simple Voice Chat's API: compile only, its plugin class is loaded by Simple Voice Chat itself.
+    exclusiveContent {
+        forRepository { maven("https://maven.maxhenkel.de/repository/public") { name = "henkelmax" } }
+        filter { includeGroup("de.maxhenkel.voicechat") }
+    }
+    // Plasmo Voice's API, also compile only.
+    exclusiveContent {
+        forRepository { maven("https://repo.plasmoverse.com/releases") { name = "plasmoverse" } }
+        filter { includeGroupAndSubgroups("su.plo.voice") }
+    }
 }
 
 dependencies {
     implementation("thedarkcolour:kotlinforforge-neoforge:${sc.properties["deps.kff"]}")
 
+    compileOnly(libs.voicechat.api)
+    compileOnly(libs.bundles.plasmo.api) { isTransitive = false }
+
     testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.voicechat.api)
+    testImplementation(libs.bundles.plasmo.api) { isTransitive = false }
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
     testImplementation(libs.kotlin.test.junit5)
