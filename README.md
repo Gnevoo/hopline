@@ -47,6 +47,20 @@ The Europe relay is donated by [Jesús Rodríguez (@Jelosus2)](https://github.co
 - **Optional passwords**: off in Hopline alone; hosts enable player passwords from PermaLAN's world settings screen.
 - **Fabric and NeoForge, plus Forge on 1.20.1**.
 
+## Compared with similar mods
+
+| | **Hopline** | e4mc | Essential | World Host |
+|---|---|---|---|---|
+| Direct connection | **LAN, UPnP and P2P** | P2P, when both have the mod | P2P | UPnP |
+| Free relay when no direct path opens | **Yes** | Yes | Yes | Yes |
+| Simple Voice Chat / Plasmo Voice | **Yes / Yes** | Not built in | Yes / Yes | Yes / Not documented |
+| Non-premium friends | **Yes**, they keep their inventory | Not built in | No | Not documented |
+| Friends can join without the mod | No | **Yes** | No | **Yes**, by IP |
+| Minecraft versions | 1.20.1 to 26.4.1 (main ones) | 1.17 to 26.3 | **1.8.9 to 26.4.1** | 1.16.1 to 1.21.5 |
+| License | MIT | MIT | Source available | MIT |
+
+Hopline is the one that has direct routes, a relay, both voice chat mods and non-premium friends together. If your friends do not want to install anything, e4mc suits you better; if you want a friends list and cosmetics, Essential. [Full comparison, with sources](https://github.com/Gnevoo/hopline/wiki/Comparison) (December 2026).
+
 ## Supported versions
 
 | Minecraft | Fabric | NeoForge | Forge |
