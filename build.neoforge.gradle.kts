@@ -18,6 +18,9 @@ sourceSets.main {
     java.exclude("dev/hopline/forge/**")
 }
 
+// Stand-ins for classes Minecraft has from 1.20 on.
+kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
+
 repositories {
     maven("https://thedarkcolour.github.io/KotlinForForge/") { name = "KotlinForForge" }
 }

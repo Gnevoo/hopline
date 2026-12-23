@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ServerboundSelectTradePacket;
 import net.minecraft.network.protocol.game.ServerboundTeleportToEntityPacket;
 import net.minecraft.network.protocol.game.ServerboundPaddleBoatPacket;
 import net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket;
+//? if >=1.19
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerButtonClickPacket;
@@ -80,10 +81,13 @@ public abstract class AuthFreezeMixin {
         if (hopline$frozen()) ci.cancel();
     }
 
+    // Before 1.19 commands arrive through handleChat, frozen above.
+    //? if >=1.19 {
     @Inject(method = "handleChatCommand", at = @At("HEAD"), cancellable = true)
     private void hopline$freezeChatCommand(ServerboundChatCommandPacket packet, CallbackInfo ci) {
         if (hopline$frozen()) ci.cancel();
     }
+    //?}
 
     @Inject(method = "handlePlayerCommand", at = @At("HEAD"), cancellable = true)
     private void hopline$freezePlayerCommand(ServerboundPlayerCommandPacket packet, CallbackInfo ci) {

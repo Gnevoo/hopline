@@ -64,8 +64,10 @@ fun GuiGraphics.popPose() {
 fun GuiGraphics.translate(x: Float, y: Float) {
     //? if >=1.21.6 {
     /*pose().translate(x, y)
-    *///?} else
+    *///?} else if >=1.20 {
     pose().translate(x, y, 0f)
+    //?} else
+    /*pose().translate(x.toDouble(), y.toDouble(), 0.0)*/
 }
 
 /** Draws [regionW]x[regionH] texels at ([u],[v]) of a [texW]x[texH] texture into a [w]x[h] rectangle. */
@@ -79,8 +81,13 @@ fun GuiGraphics.blitTexture(
     /*blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, regionW, regionH, texW, texH)
     *///?} else if >=1.21.2 {
     /*blit(net.minecraft.client.renderer.RenderType::guiTextured, id, x, y, u, v, w, h, regionW, regionH, texW, texH)
-    *///?} else
+    *///?} else if >=1.20 {
     blit(id, x, y, w, h, u, v, regionW, regionH, texW, texH)
+    //?} else {
+    /*com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, id)
+    com.mojang.blaze3d.systems.RenderSystem.enableBlend()
+    net.minecraft.client.gui.GuiComponent.blit(pose(), x, y, w, h, u, v, regionW, regionH, texW, texH)
+    *///?}
 }
 
 fun GuiGraphics.tooltip(font: Font, text: Component, x: Int, y: Int) {
@@ -94,15 +101,19 @@ fun GuiGraphics.tooltip(font: Font, text: Component, x: Int, y: Int) {
 fun MultiLineLabel.drawCentered(g: GuiGraphics, x: Int, y: Int, lineHeight: Int) {
     //? if >=1.21.11 {
     /*visitLines(net.minecraft.client.gui.TextAlignment.CENTER, x, y, lineHeight, g.textRenderer())
-    *///?} else
+    *///?} else if >=1.20 {
     renderCentered(g, x, y, lineHeight, 0xFFFFFF)
+    //?} else
+    /*renderCentered(g.pose(), x, y, lineHeight, 0xFFFFFF)*/
 }
 
 fun MultiLineLabel.drawLeft(g: GuiGraphics, x: Int, y: Int, lineHeight: Int) {
     //? if >=1.21.11 {
     /*visitLines(net.minecraft.client.gui.TextAlignment.LEFT, x, y, lineHeight, g.textRenderer())
-    *///?} else
+    *///?} else if >=1.20 {
     renderLeftAligned(g, x, y, lineHeight, 0xFFFFFF)
+    //?} else
+    /*renderLeftAligned(g.pose(), x, y, lineHeight, 0xFFFFFF)*/
 }
 
 /** [text] with an RGB colour applied to its style (alpha is ignored). */
@@ -122,6 +133,17 @@ fun EditBox.textFormatter(format: (String, Int) -> FormattedCharSequence) {
     /*addFormatter { text, index -> format(text, index) }
     *///?} else
     setFormatter { text, index -> format(text, index) }
+}
+
+/**
+ * Grey hint shown while the box is empty. Before 1.19.4 it is drawn as the box's suggestion, which
+ * does not go away by itself: call this again from the box's responder.
+ */
+fun EditBox.emptyHint(text: Component) {
+    //? if >=1.19.4 {
+    setHint(text)
+    //?} else
+    /*setSuggestion(if (value.isEmpty()) text.string else null)*/
 }
 
 // ---------------------------------------------------------------- client
@@ -182,7 +204,8 @@ val Minecraft.hudHidden: Boolean
     *///?} else
     get() = options.hideGui
 
-/** A tab bar spanning [width] with one button per tab. */
+//? if >=1.20 {
+/** A tab bar spanning [width] with one button per tab (vanilla has no tabs before 1.19.4). */
 fun buildTabBar(
     tabManager: net.minecraft.client.gui.components.tabs.TabManager,
     width: Int,
@@ -209,6 +232,14 @@ fun buildTabBar(
     return bar
     //?}
 }
+//?}
+
+/** The UUID of the account the game was started with. */
+val Minecraft.accountId: java.util.UUID?
+    //? if >=1.19 {
+    get() = user.profileId
+    //?} else
+    /*get() = user.gameProfile.id*/
 
 /** Opens the integrated server to LAN on [port]. */
 fun publishLan(server: IntegratedServer, gameType: net.minecraft.world.level.GameType, cheats: Boolean, port: Int): Boolean {
@@ -366,7 +397,14 @@ fun offlineKey(name: String): PlayerKey =
     *///?} else if >=1.20.5 {
     net.minecraft.core.UUIDUtil.createOfflineProfile(name)
     //?} else
-    /*GameProfile(net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name), name)*/
+    /*GameProfile(offlineUuid(name), name)*/
+
+/** The UUID an offline-mode server gives a player with this name. */
+fun offlineUuid(name: String): java.util.UUID =
+    //? if >=1.19.2 {
+    net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name)
+    //?} else
+    /*net.minecraft.world.entity.player.Player.createPlayerUUID(name)*/
 
 /** Looks a player up by name in the server's name cache (may contact Mojang in online mode). */
 fun lookupKey(server: MinecraftServer, name: String): PlayerKey? =
@@ -378,6 +416,13 @@ fun lookupKey(server: MinecraftServer, name: String): PlayerKey? =
 fun whitelistEntry(key: PlayerKey): UserWhiteListEntry = UserWhiteListEntry(key)
 
 fun isOwner(server: MinecraftServer, player: ServerPlayer): Boolean = server.isSingleplayerOwner(player.playerKey())
+
+/** The UUID of the player whose singleplayer world [server] runs, or null. */
+fun singleplayerId(server: MinecraftServer): java.util.UUID? =
+    //? if >=1.19 {
+    server.singleplayerProfile?.id
+    //?} else
+    /*if (server is IntegratedServer) Minecraft.getInstance().accountId else null*/
 
 /** Online mode on/off for name lookups (offline players resolve to offline UUIDs). */
 internal fun setOnlineLookups(server: MinecraftServer, online: Boolean) {
@@ -405,8 +450,17 @@ fun setWhitelistEnabled(server: MinecraftServer, enabled: Boolean) {
 val ServerPlayer.hostServer: MinecraftServer
     //? if >=1.21.11 {
     /*get() = level().server
-    *///?} else
+    *///?} else if >=1.20 {
     get() = (level() as ServerLevel).server
+    //?} else
+    /*get() = server*/
+
+/** The address a player's connection comes from. */
+val ServerPlayer.peerAddress: java.net.SocketAddress?
+    //? if >=1.20 {
+    get() = connection.remoteAddress
+    //?} else
+    /*get() = connection.connection.remoteAddress*/
 
 /** The server's player list, or null while it is not set up (nullable only in some versions' mappings). */
 val MinecraftServer.playerListOrNull: net.minecraft.server.players.PlayerList?
@@ -422,6 +476,34 @@ fun CommandSourceStack.isGameMaster(): Boolean =
     /*permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)
     *///?} else
     hasPermission(2)
+
+/** The player running the command, or null for the console and command blocks. */
+val CommandSourceStack.playerOrNull: ServerPlayer?
+    //? if >=1.19 {
+    get() = player
+    //?} else
+    /*get() = entity as? ServerPlayer*/
+
+/** Answers the command's author (operators are not told); takes a supplier from 1.20 on. */
+fun CommandSourceStack.reply(message: Component) {
+    //? if >=1.20 {
+    sendSuccess({ message }, false)
+    //?} else
+    /*sendSuccess(message, false)*/
+}
+
+// ---------------------------------------------------------------- texts
+
+/** The translation key of [text], or null when it is not a translated text. */
+fun translationKey(text: Component?): String? = translated(text)?.key
+
+/** The arguments of a translated [text] (empty for any other text). */
+fun translationArgs(text: Component?): Array<out Any?> = translated(text)?.args ?: emptyArray()
+
+//? if >=1.19 {
+private fun translated(text: Component?) = text?.contents as? net.minecraft.network.chat.contents.TranslatableContents
+//?} else
+/*private fun translated(text: Component?) = text as? net.minecraft.network.chat.TranslatableComponent*/
 
 // ---------------------------------------------------------------- lists
 
@@ -556,8 +638,10 @@ val TOAST_PERIODIC: ToastId =
 val TOAST_UNSECURE: ToastId =
     //? if >=1.20.5 {
     net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.UNSECURE_SERVER_WARNING
-    //?} else
-    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING*/
+    //?} else if >=1.19 {
+    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING
+    *///?} else
+    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.PERIODIC_NOTIFICATION*/
 
 //? if >=1.20.5 {
 typealias MessageScreen = net.minecraft.client.gui.screens.GenericMessageScreen
@@ -595,16 +679,20 @@ fun connectToServer(
     dev.hopline.client.ConnectLogMask.arm(address.host, address.port)
     //? if >=1.20.5 {
     net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data, false, null)
-    //?} else
-    /*net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data, false)*/
+    //?} else if >=1.20 {
+    /*net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data, false)
+    *///?} else
+    /*net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data)*/
 }
 
 /** Opens a singleplayer world; [onCancel] runs if the player backs out (1.21+ only). */
 fun Minecraft.openLocalWorld(levelId: String, lastScreen: Screen?, onCancel: () -> Unit) {
     //? if >=1.20.5 {
     createWorldOpenFlows().openWorld(levelId) { onCancel() }
-    //?} else
-    /*createWorldOpenFlows().loadLevel(lastScreen ?: net.minecraft.client.gui.screens.TitleScreen(), levelId)*/
+    //?} else if >=1.19 {
+    /*createWorldOpenFlows().loadLevel(lastScreen ?: net.minecraft.client.gui.screens.TitleScreen(), levelId)
+    *///?} else
+    /*loadLevel(levelId)*/
 }
 
 /** A server-list icon the game accepts, or null (the check only exists from 1.20.5). */

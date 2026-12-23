@@ -17,9 +17,13 @@ class HoplineConfirmScreen(
     //? if >=1.20.5 {
     override fun renderBackground(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick)
-    //?} else {
+    //?} else if >=1.20 {
     /*override fun renderBackground(guiGraphics: GuiGraphics) {
         super.renderBackground(guiGraphics)
+    *///?} else {
+    /*override fun renderBackground(poseStack: com.mojang.blaze3d.vertex.PoseStack) {
+        super.renderBackground(poseStack)
+        val guiGraphics = GuiGraphics(poseStack)
     *///?}
         guiGraphics.fill(0, 0, width, height, HoplineScreen.BACKGROUND_DIM_COLOR)
     }

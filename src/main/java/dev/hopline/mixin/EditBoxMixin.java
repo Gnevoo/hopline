@@ -38,7 +38,7 @@ public abstract class EditBoxMixin {
         }
     }
     *///?} else if fabric || neoforge {
-    @WrapOperation(method = "renderWidget", at = @At(value = "INVOKE",
+    @WrapOperation(method = /*? if >=1.19.4 {*/"renderWidget"/*?} else {*//*"renderButton"*//*?}*/, at = @At(value = "INVOKE",
         target = "Ljava/util/function/BiFunction;apply(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
     private Object hopline$maskInvite(BiFunction<Object, Object, Object> formatter, Object text, Object firstIndex,
                                        Operation<Object> original) {
@@ -50,7 +50,7 @@ public abstract class EditBoxMixin {
     }
     //?} else {
     /*// Forge 1.20.1 does not bundle MixinExtras: the same masking with Mixin core's @Redirect.
-    @Redirect(method = "renderWidget", at = @At(value = "INVOKE",
+    @Redirect(method = /^? if >=1.19.4 {^/"renderWidget"/^?} else {^//^"renderButton"^//^?}^/, at = @At(value = "INVOKE",
         target = "Ljava/util/function/BiFunction;apply(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
     private Object hopline$maskInvite(BiFunction<Object, Object, Object> formatter, Object text, Object firstIndex) {
         if (text instanceof String s && firstIndex instanceof Integer i && InviteFields.isInvite(value)) {

@@ -24,8 +24,10 @@ public abstract class ConnectScreenMixin {
     private static void hopline$routeInvite(Screen parent, Minecraft mc, ServerAddress address, ServerData data,
                                              //? if >=1.20.5 {
                                              boolean quickPlay, TransferState transfer, CallbackInfo ci) {
-                                             //?} else
-                                             /*boolean quickPlay, CallbackInfo ci) {*/
+                                             //?} else if >=1.20 {
+                                             /*boolean quickPlay, CallbackInfo ci) {
+                                             *///?} else
+                                             /*CallbackInfo ci) {*/
         if (data != null && InviteFields.isInvite(data.ip)) {
             InviteFields.join(parent, data);
             ci.cancel();

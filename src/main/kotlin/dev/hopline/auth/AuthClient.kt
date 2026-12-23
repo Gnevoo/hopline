@@ -98,11 +98,17 @@ object AuthClient {
             underlying?.tick()
         }
 
+        //? if >=1.20 {
         override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
             //? if >=1.20.5 {
             super.render(guiGraphics, mouseX, mouseY, partialTick)
             //?} else
             /*renderBackground(guiGraphics)*/
+        //?} else {
+        /*override fun render(poseStack: com.mojang.blaze3d.vertex.PoseStack, mouseX: Int, mouseY: Int, delta: Float) {
+            renderBackground(poseStack)
+            val guiGraphics = GuiGraphics(poseStack)
+        *///?}
             guiGraphics.drawCenteredString(font, title, width / 2, height / 2 - font.lineHeight / 2, 0xFFFFFFFF.toInt())
         }
     }

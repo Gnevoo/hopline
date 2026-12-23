@@ -14,8 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ServerList.class)
 public abstract class ServerListMixin {
+    //? if >=1.19 {
     @Inject(method = "add(Lnet/minecraft/client/multiplayer/ServerData;Z)V", at = @At("HEAD"))
     private void hopline$nameInviteEntry(ServerData data, boolean hidden, CallbackInfo ci) {
+    //?} else {
+    /*@Inject(method = "add(Lnet/minecraft/client/multiplayer/ServerData;)V", at = @At("HEAD"))
+    private void hopline$nameInviteEntry(ServerData data, CallbackInfo ci) {
+    *///?}
         InviteFields.nameInviteEntry(data);
     }
 

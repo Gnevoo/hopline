@@ -8,6 +8,7 @@ import dev.hopline.client.status.StatusPlayer
 import dev.hopline.client.status.StatusPlayers
 import dev.hopline.client.ui.BuiltinStatusSections
 import dev.hopline.client.ui.HoplineStatusScreen
+import dev.hopline.compat.accountId
 import dev.hopline.compat.chatMessage
 import dev.hopline.compat.currentScreen
 import dev.hopline.auth.KeyStore
@@ -75,7 +76,7 @@ object HoplineClient {
             val session = HoplineHost.current() ?: return emptyList()
             val server = session.server as? IntegratedServer ?: return emptyList()
             val mc = Minecraft.getInstance()
-            return StatusPlayers.collect(server, mc.user.profileId, session.p2pHost?.stats() ?: emptyList())
+            return StatusPlayers.collect(server, mc.accountId, session.p2pHost?.stats() ?: emptyList())
         }
 
         override fun inviteCode(): String? = HoplineHost.current()?.inviteCode()
@@ -129,9 +130,9 @@ object HoplineClient {
         }
         if (mc.player != null) {
             dev.hopline.p2p.VoiceStatus.takeGuestNotice()?.let { t ->
-                val value = net.minecraft.network.chat.Component.translatable(t.key, *t.args.toTypedArray())
+                val value = Component.translatable(t.key, *t.args.toTypedArray())
                 mc.chatMessage(
-                    net.minecraft.network.chat.Component.translatable("hopline.voice.guest_notice", value)
+                    Component.translatable("hopline.voice.guest_notice", value)
                         .withStyle(net.minecraft.ChatFormatting.GRAY),
                 )
             }

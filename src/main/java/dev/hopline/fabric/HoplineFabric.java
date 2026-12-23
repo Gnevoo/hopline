@@ -4,8 +4,11 @@ import dev.hopline.Hopline;
 import dev.hopline.client.HoplineClient;
 import dev.hopline.client.settings.HoplineSettings;
 import net.fabricmc.api.ClientModInitializer;
+//? if >=1.19 {
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+//?} else
+/*import net.fabricmc.fabric.api.client.command.v1.ClientCommandManager;*/
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
@@ -18,8 +21,11 @@ public class HoplineFabric implements ClientModInitializer {
         Hopline.init("fabric");
         HoplineFabricAuth.register();
         HoplineClient.init();
+        //? if >=1.19 {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(
+        //?} else
+            /*ClientCommandManager.DISPATCHER.register(*/
                 ClientCommandManager.literal("hopline")
                     .then(ClientCommandManager.literal("invite").executes(ctx -> {
                         // After the chat screen has closed, or it would close the invite screen.
@@ -36,9 +42,13 @@ public class HoplineFabric implements ClientModInitializer {
                         dev.hopline.client.RouteHints.turnOff(Minecraft.getInstance(), com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "type"));
                         return 1;
                     }))))
+        //? if >=1.19
             )
         );
+        //? if >=1.19 {
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+        //?} else
+        /*net.fabricmc.fabric.api.command.v1.CommandRegistrationCallback.EVENT.register((dispatcher, dedicated) -> {*/
             dev.hopline.commands.PingCommand.INSTANCE.register(dispatcher);
             dev.hopline.skins.SkinCommand.INSTANCE.register(dispatcher);
         });

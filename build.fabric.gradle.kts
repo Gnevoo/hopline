@@ -22,6 +22,9 @@ sourceSets.main {
     java.exclude("dev/hopline/forge/**")
 }
 
+// Stand-ins for classes Minecraft has from 1.20 on.
+if (sc.current.parsed >= "1.20") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
+
 dependencies {
     minecraft("com.mojang:minecraft:${sc.current.version}")
     // Applies Mojang Mappings on obfuscated versions

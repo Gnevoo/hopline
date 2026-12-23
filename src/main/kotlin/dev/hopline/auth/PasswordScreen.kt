@@ -3,6 +3,7 @@ package dev.hopline.auth
 import dev.hopline.client.ui.HoplineScreen
 import dev.hopline.compat.colored
 import dev.hopline.compat.drawCentered
+import dev.hopline.compat.emptyHint
 import dev.hopline.compat.multiLineLabel
 import dev.hopline.compat.show
 import dev.hopline.compat.textFormatter
@@ -73,11 +74,12 @@ internal class PasswordScreen(
                 Component.translatable("hopline.auth.confirm"),
             )
             confirm.setMaxLength(MAX_LENGTH)
-            confirm.setHint(Component.translatable("hopline.auth.confirm"))
             confirm.value = confirmation
+            confirm.emptyHint(Component.translatable("hopline.auth.confirm"))
             confirm.textFormatter { text, _ -> FormattedCharSequence.forward("*".repeat(text.length), Style.EMPTY) }
             confirm.setResponder { text ->
                 confirmation = text
+                confirm.emptyHint(Component.translatable("hopline.auth.confirm"))
                 refreshOk()
             }
             addRenderableWidget(confirm)
