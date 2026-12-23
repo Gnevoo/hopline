@@ -107,6 +107,8 @@ internal class PasswordScreen(
             }.bounds(boxX + halfW + GAP, btnY, halfW, BUTTON_HEIGHT).build()
         )
         refreshOk()
+        //? if <1.20
+        /*setInitialFocus(box)*/
     }
 
     //? if >=1.21.9 {

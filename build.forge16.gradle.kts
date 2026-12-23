@@ -12,6 +12,7 @@ version = sc.properties["mod.version"]
 fun nested(name: String, vararg nestedTasks: String) = tasks.register<GradleBuild>(name) {
     dependsOn("stonecutterGenerate")
     setDir(rootProject.file("forge-1.16"))
+    buildName = "forge-1.16-$name" // two builds of one folder need different names
     setTasks(nestedTasks.toList())
     startParameter.projectProperties = mapOf(
         "hopline.sources" to layout.buildDirectory.dir("generated/stonecutter").get().asFile.path,
@@ -33,6 +34,7 @@ fun nested(name: String, vararg nestedTasks: String) = tasks.register<GradleBuil
 
 val forgeJar = nested("forgeJar", "remapJar")
 val forgeTest = nested("forgeTest", "test")
+forgeTest { mustRunAfter(forgeJar) }
 
 tasks {
     // Nothing is compiled here.

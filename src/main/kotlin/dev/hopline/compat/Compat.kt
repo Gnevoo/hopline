@@ -573,6 +573,17 @@ fun serverAddress(host: String, port: Int): net.minecraft.client.multiplayer.res
     //?} else
     /*net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(if (':' in host && !host.startsWith("[")) "[$host]:$port" else "$host:$port")*/
 
+/**
+ * Why a player whose client did not answer the password challenge is refused. Below 1.20 players on
+ * another loader ([hostLoader] is the host's) get this far too. Resolved here, on the host: the
+ * client may not have Hopline's lang file.
+ */
+fun authRequired(hostLoader: String): Component =
+    //? if >=1.20 {
+    Component.literal(Component.translatable("hopline.auth.required").string)
+    //?} else
+    /*Component.literal(Component.translatable("hopline.auth.required_loader", hostLoader).string)*/
+
 /** Shows or hides a widget (the `visible` field became protected in 26.4). */
 fun net.minecraft.client.gui.components.AbstractWidget.setShown(shown: Boolean) {
     //? if >=26.4 {

@@ -107,7 +107,7 @@ public final class HoplineForgeAuth {
         //? if <1.20 {
         /*// Another loader, or no Hopline: the challenge would never be answered.
         if (!HoplineForgeNet.isPresent(player)) {
-            player.connection.disconnect(Component.literal(Component.translatable("hopline.auth.required").getString()));
+            player.connection.disconnect(Compat.authRequired("Forge"));
             return;
         }
         *///?}
