@@ -1,11 +1,9 @@
 package dev.hopline.p2p.relay
 
+import dev.hopline.auth.AuthCore
 import dev.hopline.util.Blake3
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.KeyFactory
-import java.security.Signature
-import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -38,12 +36,11 @@ class RelayLiveTest {
         assertEquals(RelayFrames.SIGNATURE_SIZE, signature.size)
 
         val lines = Files.readAllLines(file)
-        val publicKey = KeyFactory.getInstance("Ed25519")
-            .generatePublic(X509EncodedKeySpec(Base64.getDecoder().decode(lines[1].trim())))
-        val verifier = Signature.getInstance("Ed25519")
-        verifier.initVerify(publicKey)
-        verifier.update(Blake3.deriveKey(RelayFrames.CHALLENGE_CONTEXT, challenge))
-        assertTrue(verifier.verify(signature), "signature should verify with the stored public key")
+        val publicKey = Base64.getDecoder().decode(lines[1].trim()).let { it.copyOfRange(it.size - RelayFrames.KEY_SIZE, it.size) }
+        assertTrue(
+            AuthCore.verify(publicKey, Blake3.deriveKey(RelayFrames.CHALLENGE_CONTEXT, challenge), signature),
+            "signature should verify with the stored public key",
+        )
     }
 
     @Test

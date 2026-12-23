@@ -21,7 +21,7 @@ import java.net.SocketAddress;
 @Mixin(PlayerList.class)
 public abstract class PlayerListLogMixin {
 
-    //? if <1.20.2 && forge {
+    //? if >=1.20 && <1.20.2 && forge {
     /*// Forge 1.20.1 does not bundle MixinExtras, and Forge's patched placeNewPlayer builds the
     // address string via DualStackUtils.getAddressString (vanilla's getRemoteAddress().toString()
     // call is gone there), so redirect that call instead and mask the result.
@@ -29,6 +29,13 @@ public abstract class PlayerListLogMixin {
         target = "Lnet/minecraftforge/network/DualStackUtils;getAddressString(Ljava/net/SocketAddress;)Ljava/lang/String;"))
     private String hopline$maskJoinAddress(SocketAddress address) {
         return LogSafe.addr(address);
+    }
+    *///?}
+
+    //? if <1.20 && forge {
+    /*@Redirect(method = "placeNewPlayer", at = @At(value = "INVOKE", target = "Ljava/lang/Object;toString()Ljava/lang/String;"))
+    private String hopline$maskJoinAddress(Object address) {
+        return address instanceof SocketAddress ? LogSafe.addr((SocketAddress) address) : address.toString();
     }
     *///?}
 

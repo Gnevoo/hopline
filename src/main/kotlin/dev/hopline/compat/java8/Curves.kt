@@ -15,7 +15,12 @@ import java.security.PublicKey
 import java.security.SecureRandom
 
 /** A raw 32-byte key; [getEncoded] is [header] (the DER wrapping newer Java versions write) plus the key. */
-internal abstract class RawKey(private val name: String, private val header: ByteArray, raw: ByteArray) : java.security.Key {
+internal abstract class RawKey(
+    private val name: String,
+    private val encoding: String,
+    private val header: ByteArray,
+    raw: ByteArray,
+) : java.security.Key {
     val raw: ByteArray = raw.copyOf()
 
     init {
@@ -23,6 +28,7 @@ internal abstract class RawKey(private val name: String, private val header: Byt
     }
 
     override fun getAlgorithm(): String = name
+    override fun getFormat(): String = encoding
     override fun getEncoded(): ByteArray = header + raw
     override fun toString(): String = "$name key"
 
@@ -48,8 +54,8 @@ internal abstract class RawKey(private val name: String, private val header: Byt
 internal object X25519Keys {
     private const val OID = 0x6e
 
-    class Public(raw: ByteArray) : RawKey("X25519", publicHeader(OID), raw), PublicKey
-    class Private(raw: ByteArray) : RawKey("X25519", privateHeader(OID), raw), PrivateKey
+    class Public(raw: ByteArray) : RawKey("X25519", "X.509", publicHeader(OID), raw), PublicKey
+    class Private(raw: ByteArray) : RawKey("X25519", "PKCS#8", privateHeader(OID), raw), PrivateKey
 
     fun generate(): KeyPair {
         val secret = ByteArray(RawKey.SIZE)
@@ -73,8 +79,8 @@ internal object X25519Keys {
 internal object Ed25519Keys {
     private const val OID = 0x70
 
-    class Public(raw: ByteArray) : RawKey("Ed25519", publicHeader(OID), raw), PublicKey
-    class Private(raw: ByteArray) : RawKey("Ed25519", privateHeader(OID), raw), PrivateKey
+    class Public(raw: ByteArray) : RawKey("Ed25519", "X.509", publicHeader(OID), raw), PublicKey
+    class Private(raw: ByteArray) : RawKey("Ed25519", "PKCS#8", privateHeader(OID), raw), PrivateKey
 
     fun generate(): KeyPair {
         val seed = ByteArray(RawKey.SIZE).also(SecureRandom()::nextBytes)

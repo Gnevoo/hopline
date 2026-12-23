@@ -69,10 +69,24 @@ public final class HoplineForgeNet {
             *///?}
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), payload);
         });
+        //? if <1.20
+        /*receivePlainSkins();*/
     }
 
     //? if <1.20 {
-    /*/^* True when the player's client has Hopline for Forge. ^/
+    /*/^* A host on Fabric sends the skins as a plain packet, not through {@link #CHANNEL}. ^/
+    private static void receivePlainSkins() {
+        net.minecraftforge.network.event.EventNetworkChannel plain = NetworkRegistry.newEventChannel(
+            SkinPayload.ID, () -> VERSION, NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
+        plain.addListener((net.minecraftforge.network.NetworkEvent.ServerCustomPayloadEvent event) -> {
+            if (event.getPayload() == null) return;
+            SkinPayload payload = SkinPayload.read(event.getPayload());
+            event.getSource().get().enqueueWork(() -> SkinCache.INSTANCE.apply(payload));
+            event.getSource().get().setPacketHandled(true);
+        });
+    }
+
+    /^* True when the player's client has Hopline for Forge. ^/
     static boolean isPresent(ServerPlayer player) {
         return CHANNEL.isRemotePresent(player.connection.connection);
     }

@@ -164,3 +164,26 @@ lives in the separate "Hopline Steam" add-on repo; Hopline itself has no Steam c
   "Don't show again" is per route type (`/hopline hint off <type>`, `<gameDir>/hopline/settings.json`).
 - **Status.** Each route gets a line in the status screen's invite section (ready, waiting,
   unavailable or its own `detail`), and its tunnel's `summary` goes to chat after joining.
+
+## Minecraft 1.16.5, 1.18.2 and 1.19.2 (2026-12-23)
+
+Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
+
+- **Forge jars before 1.20.1 carry Kotlin.** Kotlin for Forge stops at Kotlin 1.8 there, so those jars
+  contain the part of the standard library they use, relocated to `dev.hopline.shadow.kotlin`, and
+  need no other mod. 1.20.1 and later still use Kotlin for Forge.
+- **1.16.5 runs on Java 8.** `compat/java8` has small stand-ins for `java.net.http` and its WebSocket
+  (same names, so the callers only change imports), and X25519, Ed25519 and ChaCha20-Poly1305 come
+  from a relocated Bouncy Castle. Keys are stored in the same DER formats. Old Java 8 runtimes lack
+  recent root certificates: `assets/hopline/certs/extra-roots.pem` is trusted in addition to theirs.
+- **Forge 1.16.5 is a nested build** (`forge-1.16/`). ModDevGradle starts at 1.17, and Architectury Loom
+  cannot share a build with Fabric Loom. Stonecutter generates the sources in `:1.16.5-forge`, which
+  runs the nested build. It publishes to the stores but has no Maven artifact.
+- **Fabric and Forge players can mix below 1.20.** Forge would refuse a client without its channel, so
+  the channel is optional there, and skins also travel as the plain packet Fabric uses. The password
+  challenge still needs the same loader: a guest without the channel is kicked with
+  `hopline.auth.required` instead of getting in. Forge 1.20.1 is unchanged (same loader only).
+- **`compat/legacy`** has stand-ins for `GuiGraphics`, `Button`, `Tooltip` and `Component` factories, so
+  the screens keep one source. None of `compat/legacy` or `compat/java8` is compiled into newer jars.
+- **`-Phopline.variants=1.19.2,1.18.2-forge`** configures only those variants (plus the active one):
+  much faster for local work. Without it, every variant is built.

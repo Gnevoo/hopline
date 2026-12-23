@@ -26,7 +26,10 @@ public abstract class EditServerScreenMixin extends net.minecraft.client.gui.scr
     @Shadow @org.spongepowered.asm.mixin.Final private net.minecraft.client.multiplayer.ServerData serverData;
     @Shadow private EditBox nameEdit;
 
+    //? if >=1.17 {
     @Inject(method = "updateAddButtonStatus()V", at = @At("TAIL"))
+    //?} else
+    /*@Inject(method = "cleanUp()V", at = @At("TAIL"))*/
     private void hopline$acceptInvite(CallbackInfo ci) {
         if (ipEdit != null) InviteFields.stripBeforeInvite(ipEdit);
         if (addButton != null && ipEdit != null && InviteFields.isInvite(ipEdit.getValue())) {

@@ -28,6 +28,8 @@ public class HoplineForge {
             .map(mod -> mod.getModId() + "@" + mod.getVersion())
             .collect(java.util.stream.Collectors.toList()));
         Hopline.init("forge");
+        //? if <1.20
+        /*ClassPreload.start();*/
         HoplineForgeAuth.register();
         HoplineClient.init();
         //? if >=1.17 {

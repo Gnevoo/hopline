@@ -18,7 +18,7 @@ class FolderSignalStore(private val root: Path) : SignalStore {
         return Files.list(dir).use { s ->
             s.filter { Files.isRegularFile(it) }.map { p ->
                 SignalStore.Entry(prefix + p.fileName.toString(), Files.getLastModifiedTime(p).toMillis().toString())
-            }.toList()
+            }.collect(java.util.stream.Collectors.toList())
         }
     }
 

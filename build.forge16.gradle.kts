@@ -1,6 +1,8 @@
 plugins {
     // Only for the source sets Stonecutter generates; the compiling happens in the forge-1.16 build
     java
+    kotlin("jvm")
+    id("me.modmuss50.mod-publish-plugin")
 }
 
 // Forge 1.16.5: ModDevGradle starts at 1.17 and Architectury Loom cannot share a build with Fabric
@@ -34,7 +36,7 @@ val forgeTest = nested("forgeTest", "test")
 
 tasks {
     // Nothing is compiled here.
-    listOf(compileJava, compileTestJava, processResources, processTestResources, jar, test).forEach { it { enabled = false } }
+    listOf(compileJava, compileTestJava, compileKotlin, compileTestKotlin, processResources, processTestResources, jar, test).forEach { it { enabled = false } }
 
     val copyJar = register<Copy>("copyJar") {
         dependsOn(forgeJar)
@@ -50,5 +52,33 @@ tasks {
         dependsOn(copyJar)
         from(layout.buildDirectory.dir("libs")) { include("*.jar") }
         into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
+    }
+}
+
+// Publishing to Modrinth and CurseForge: `./gradlew publishMods` (tokens come from the environment).
+publishMods {
+    file = layout.file(tasks.named<Copy>("copyJar").map { it.outputs.files.singleFile.resolve("hopline-forge-1.16.5-${sc.properties["mod.version"]}.jar") })
+    displayName = "Hopline ${sc.properties["mod.version"]} (Forge 1.16.5)"
+    version = "${sc.properties["mod.version"]}+1.16.5-forge"
+    changelog = providers.environmentVariable("CHANGELOG").orElse("See https://github.com/Gnevoo/hopline/releases")
+    type = STABLE
+    modLoaders.add("forge")
+    dryRun = providers.environmentVariable("MODRINTH_TOKEN").orNull == null ||
+        sc.properties["publish.modrinth"].isBlank()
+
+    val mcReleases = sc.properties.rawOrNull("mod", "mc_releases")?.asList().orEmpty().map { it.toString() }
+
+    modrinth {
+        accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+        projectId = sc.properties["publish.modrinth"]
+        minecraftVersions.addAll(mcReleases)
+    }
+    curseforge {
+        accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
+        projectId = sc.properties["publish.curseforge"]
+        minecraftVersions.addAll(mcReleases)
+        javaVersions.add(JavaVersion.VERSION_1_8)
+        clientRequired = true
+        serverRequired = false
     }
 }

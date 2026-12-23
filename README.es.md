@@ -45,7 +45,7 @@ El relay de Europa lo dona [Jesús Rodríguez (@Jelosus2)](https://github.com/Je
 - **Amigos no premium**: pueden entrar y cada nombre conserva su identidad (y su inventario), aunque el mundo pase de modo online a offline y al revés.
 - **Skins**: `/skin <nombre>`, `/skin url <enlace https> [slim|classic]` y `/skin reset`; las skins premium se cargan automáticamente.
 - **Contraseñas opcionales**: desactivadas en Hopline por sí solo; el anfitrión activa las contraseñas de jugador desde los ajustes de mundo de PermaLAN.
-- **Fabric, NeoForge y Forge (1.20.1)**.
+- **Fabric, NeoForge y Forge (de 1.16.5 a 1.20.1)**.
 
 ## Comparado con mods parecidos
 
@@ -56,7 +56,7 @@ El relay de Europa lo dona [Jesús Rodríguez (@Jelosus2)](https://github.com/Je
 | Simple Voice Chat / Plasmo Voice | **Sí / Sí** | No incluido | Sí / Sí | Sí / Sin documentar |
 | Amigos no premium | **Sí**, conservan su inventario | No incluido | No | Sin documentar |
 | Los amigos entran sin el mod | No | **Sí** | No | **Sí**, por IP |
-| Versiones de Minecraft | 1.20.1 a 26.4.1 (las principales) | 1.17 a 26.3 | **1.8.9 a 26.4.1** | 1.16.1 a 1.21.5 |
+| Versiones de Minecraft | 1.16.5 a 26.4.1 (las principales) | 1.17 a 26.3 | **1.8.9 a 26.4.1** | 1.16.1 a 1.21.5 |
 | Licencia | MIT | MIT | Código visible, no libre | MIT |
 
 Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no premium. Si tus amigos no quieren instalar nada, te conviene más e4mc; si buscas lista de amigos y cosméticos, Essential. [Comparativa completa, con fuentes](https://github.com/Gnevoo/hopline/wiki/Comparison) (en inglés, diciembre de 2026).
@@ -65,6 +65,9 @@ Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no
 
 | Minecraft | Fabric | NeoForge | Forge |
 |---|---|---|---|
+| 1.16.5 | Sí | — | Sí |
+| 1.18.2 | Sí | — | Sí |
+| 1.19.2 | Sí | — | Sí |
 | 1.20.1 | Sí | — | Sí |
 | 1.21.1 | Sí | Sí | — |
 | 1.21.11 | Sí | Sí | — |
@@ -73,7 +76,8 @@ Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no
 | 26.3 | Sí | Sí | — |
 | 26.4.1 | Sí | — | — |
 
-- **Requisitos**: Fabric API y Fabric Language Kotlin en Fabric; Kotlin for Forge en NeoForge y Forge.
+- **Requisitos**: Fabric API y Fabric Language Kotlin en Fabric; Kotlin for Forge en NeoForge y en Forge 1.20.1. Forge 1.16.5, 1.18.2 y 1.19.2 no necesitan nada más.
+- **Contraseñas de 1.16.5 a 1.19.2**: si el anfitrión usa contraseñas de jugador, todos necesitan el mismo loader (Fabric o Forge) que él. Sin contraseñas se pueden mezclar.
 - **Solo en el cliente**: solo lo necesitan los jugadores; funciona con el servidor integrado de vanilla.
 
 ## Privacidad y seguridad

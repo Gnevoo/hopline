@@ -557,7 +557,10 @@ fun suggestMatching(
     names: Iterable<String>,
     builder: com.mojang.brigadier.suggestion.SuggestionsBuilder,
 ): java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> {
+    //? if >=1.17 {
     val typed = builder.remainingLowerCase
+    //?} else
+    /*val typed = builder.remaining.lowercase()*/
     for (name in names) if (name.lowercase().startsWith(typed)) builder.suggest(name)
     return builder.buildFuture()
 }
@@ -643,16 +646,20 @@ typealias ToastId = net.minecraft.client.gui.components.toasts.SystemToast.Syste
 val TOAST_PERIODIC: ToastId =
     //? if >=1.20.5 {
     net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION
-    //?} else
-    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.PERIODIC_NOTIFICATION*/
+    //?} else if >=1.17 {
+    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.PERIODIC_NOTIFICATION
+    *///?} else
+    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.TUTORIAL_HINT*/
 
 val TOAST_UNSECURE: ToastId =
     //? if >=1.20.5 {
     net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.UNSECURE_SERVER_WARNING
     //?} else if >=1.19 {
     /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING
+    *///?} else if >=1.17 {
+    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.PERIODIC_NOTIFICATION
     *///?} else
-    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.PERIODIC_NOTIFICATION*/
+    /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.TUTORIAL_HINT*/
 
 //? if >=1.20.5 {
 typealias MessageScreen = net.minecraft.client.gui.screens.GenericMessageScreen

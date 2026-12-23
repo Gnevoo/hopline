@@ -366,7 +366,8 @@ internal class RelayClient(
                     runSoon { dropConnection(myGeneration) }
                     return null
                 }
-                buffer = ByteBuffer.allocate(maxOf(needed, buffer.capacity() * 2)).put(buffer.flip())
+                buffer.flip() // on its own line: it returns Buffer, not ByteBuffer, on Java 8
+                buffer = ByteBuffer.allocate(maxOf(needed, buffer.capacity() * 2)).put(buffer)
             }
             buffer.put(data)
             if (last) {

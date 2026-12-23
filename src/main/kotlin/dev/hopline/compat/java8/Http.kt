@@ -97,7 +97,8 @@ class HttpResponse<T> internal constructor(private val status: Int, private val 
     }
 }
 
-class HttpClient private constructor(private val connectTimeout: Duration, private val redirect: Redirect) {
+/** Open, like the real one, so that tests can answer the requests themselves. */
+open class HttpClient internal constructor(private val connectTimeout: Duration, private val redirect: Redirect) {
     enum class Redirect { NEVER, NORMAL }
 
     class Builder internal constructor() {
@@ -117,7 +118,7 @@ class HttpClient private constructor(private val connectTimeout: Duration, priva
     fun <T> send(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): HttpResponse<T> =
         exchange(request, handler, Cancellation())
 
-    fun <T> sendAsync(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): CompletableFuture<HttpResponse<T>> {
+    open fun <T> sendAsync(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): CompletableFuture<HttpResponse<T>> {
         val cancellation = Cancellation()
         val future = CompletableFuture<HttpResponse<T>>()
         // Cancelling (or timing out) the future closes the socket, which ends the blocked read.
