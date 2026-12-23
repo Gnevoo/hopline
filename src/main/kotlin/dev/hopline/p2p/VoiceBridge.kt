@@ -24,6 +24,9 @@ internal enum class VoiceMod(val id: String, val modIds: Set<String>, val channe
     PLASMO("plasmo", setOf("plasmovoice"), 1, "Plasmo Voice"),
     ;
 
+    /** Host: where this mod's voice server really listens. */
+    val hostPort = HostVoicePort()
+
     companion object {
         fun byId(id: String): VoiceMod? = entries.firstOrNull { it.id == id }
     }
@@ -49,12 +52,24 @@ internal object VoiceMods {
         }
     }
 
+    /** The voice servers of the world on [gamePort], as far as they are known now. For display: it never waits. */
+    fun hosted(gamePort: Int): List<VoiceEndpointInternal> =
+        VoiceMod.entries.filter(::installed).map { VoiceEndpointInternal(it, it.hostPort.actual(usualPort(it, gamePort))) }
+
+    private fun usualPort(mod: VoiceMod, gamePort: Int): Int = testHostPorts?.get(mod)
+        ?: if (mod == VoiceMod.SVC) (VoiceChat.testHostPort ?: gamePort) else plasmoPort(gamePort)
+
+    /**
+     * The voice servers to offer to the guests of the world on [gamePort], on the ports they really use. May wait a
+     * few seconds for them to open: never call it on a game thread.
+     */
     fun hostEndpoints(gamePort: Int): List<VoiceEndpointInternal> {
         val out = ArrayList<VoiceEndpointInternal>(2)
         for (mod in VoiceMod.entries) {
             if (!installed(mod)) continue
-            val port = testHostPorts?.get(mod)
-                ?: if (mod == VoiceMod.SVC) (VoiceChat.testHostPort ?: gamePort) else plasmoPort(gamePort)
+            val usual = usualPort(mod, gamePort)
+            // A port of its own in the voice mod's config is left as it is.
+            val port = if (usual == gamePort) mod.hostPort.offer(usual) else usual
             if (out.any { it.port == port }) {
                 if (warnedCollision.compareAndSet(false, true)) {
                     Hopline.LOG.warn("Voice chat: {} uses the same UDP port as another voice mod; only the first is carried", mod.displayName)
@@ -126,6 +141,7 @@ internal object VoiceChat {
 internal class HostVoiceBridge(private val engine: P2pEngine, private val voicePort: Int, private val channel: Int = 0) : AutoCloseable {
     private val sockets = ConcurrentHashMap<Int, DatagramSocket>()
     private val lastUse = ConcurrentHashMap<Int, Long>()
+    private val mod = VoiceMod.entries.firstOrNull { it.channel == channel }
 
     @Volatile
     private var closed = false
@@ -140,7 +156,7 @@ internal class HostVoiceBridge(private val engine: P2pEngine, private val voiceP
         val socket = sockets[sessionId] ?: open(sessionId) ?: return
         lastUse[sessionId] = System.currentTimeMillis()
         try {
-            val port = if (channel == VoiceMod.SVC.channel) HostVoicePort.actual(voicePort) else voicePort
+            val port = mod?.hostPort?.actual(voicePort) ?: voicePort
             socket.send(DatagramPacket(data, data.size, VoiceChat.LOOPBACK, port))
         } catch (_: IOException) {
         }

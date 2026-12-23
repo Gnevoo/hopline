@@ -95,6 +95,7 @@ object HoplineClient {
     @JvmStatic
     fun init() {
         dev.hopline.p2p.HostVoiceSocket.enabled = true
+        if (dev.hopline.p2p.VoiceMods.installed(dev.hopline.p2p.VoiceMod.PLASMO)) dev.hopline.voicechat.PlasmoVoiceHook.install()
         ConnectLogMask.install()
         InviteSchemes.register(HopScheme)
         UpdateChecker.register("hopline", "Hopline", "Gnevoo/hopline", "hopline")

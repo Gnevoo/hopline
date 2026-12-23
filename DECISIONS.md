@@ -173,8 +173,7 @@ Simple Voice Chat moves its server to the game's port number (UDP) when a world 
 
 - **On the host**, Sable (part of Create Aeronautics) binds that same UDP port first, every time. Simple Voice Chat
   then stayed on its old port, which only the host's own game knew. `HostVoiceSocket` takes a free port instead and
-  `HostVoicePort` remembers it: tunnel guests are told the usual number and `HostVoiceBridge` sends their packets
-  to the real one; LAN and UPnP guests, and the host's own game, are told the real one (`VoiceHostEvent`).
+  `HostVoicePort` remembers it. Everybody is told the real port (`VoiceHostEvent`); see below for tunnel guests.
 - **On the guest**, any program could hold the host's port number. `GuestVoiceLink` needs no local port: Hopline is the
   socket of the voice client (`ClientVoicechatInitializationEvent`). Only packets for the host's port on loopback go
   into the session; the rest are plain UDP, as before.
@@ -183,7 +182,19 @@ Both go through Simple Voice Chat's own plugin API (`dev.hopline.voicechat.Hopli
 dependency), so there are no mixins into it and nothing loads without it. The host part needs Simple Voice Chat 2.6.13
 (`VoiceHostEvent.getPlayer`); with an older one the host behaves as in 1.1.1. Hosts and guests with 1.1.1 and 1.1.2 mix.
 
-Plasmo Voice keeps the port bridge, so it can still find its port taken. Worlds are now opened on a port between 20000
-and 32000 that is free over TCP and UDP (`GamePort`): systems hand out the ones above to any program.
+### Plasmo Voice and add-on routes (1.1.3)
 
-Hopline Steam forwards the port of `HoplineVoice.hostEndpoints`, so with Sable on the host its voice still fails.
+- **Offers carry the real port.** An add-on route such as Hopline Steam sends voice straight to the port of
+  `HoplineVoice.hostEndpoints`, so that has to be the one the voice server really has. The voice server moves a moment
+  after the world opens, so `HostVoicePort.offer` waits for it (3 s at most, on background threads). All routes offer the
+  same port for as long as the world is shared, and a voice server that restarts takes it again if it can. If it opens
+  too late, the usual port is offered: P2P and relay guests still get through `HostVoiceBridge`, Steam guests do not.
+- **Plasmo Voice on the host** also wants the game's port. `PlasmoVoiceAddon` (Plasmo's own add-on API, compile only,
+  loaded only with Plasmo Voice installed) wraps its UDP server and starts it on a free port when that one is taken.
+  Plasmo tells its players the port it has. A port set in its config is never changed.
+  Plasmo only tells the new port to players whose voice was connected. A world that opens as soon as the host is in
+  (PermaLAN) would leave the host out, so 3 s after each start the add-on asks everyone who is not connected.
+
+On the guest, Plasmo Voice keeps the port bridge, so it can still find its port taken there. Worlds are opened
+on a port between 20000 and 32000 that is free over TCP and UDP (`GamePort`): systems hand out the ones above to any
+program.

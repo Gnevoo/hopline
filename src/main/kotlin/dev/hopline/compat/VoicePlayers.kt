@@ -1,6 +1,6 @@
 package dev.hopline.compat
 
-import dev.hopline.p2p.HostVoicePort
+import dev.hopline.p2p.VoiceMod
 import net.minecraft.server.level.ServerPlayer
 
 /** What Simple Voice Chat's plugin needs to know about Minecraft players. */
@@ -9,6 +9,6 @@ object VoicePlayers {
     @JvmStatic
     fun voiceHost(player: Any?): String? {
         val connection = (player as? ServerPlayer)?.connection ?: return null
-        return HostVoicePort.voiceHostFor(connection.remoteAddress)
+        return VoiceMod.SVC.hostPort.voiceHostFor(connection.remoteAddress)
     }
 }

@@ -38,7 +38,7 @@ class HostTransports(
             initial = buildSortedSnapshotLocked()
             lastPublished = initial
         }
-        if (dev.hopline.p2p.VoiceStatus.hosting.isEmpty()) dev.hopline.p2p.VoiceStatus.hosting = dev.hopline.p2p.VoiceMods.hostEndpoints(port)
+        if (dev.hopline.p2p.VoiceStatus.hosting.isEmpty()) dev.hopline.p2p.VoiceStatus.hosting = dev.hopline.p2p.VoiceMods.hosted(port)
         onChange(initial)
 
         Thread({
@@ -61,6 +61,7 @@ class HostTransports(
             upnpMapping = null
             dev.hopline.p2p.VoiceStatus.hosting = emptyList()
             dev.hopline.p2p.VoiceStatus.hostAddOnBridges.clear()
+            dev.hopline.p2p.HostVoicePort.forgetOffers()
             voiceMappings.forEach { v -> Thread({ safeUnmap(v) }, "Hopline-UPnP-Unmap").apply { isDaemon = true }.start() }
             voiceMappings = emptyList()
             upnpTransport = null
@@ -133,11 +134,7 @@ class HostTransports(
         // Usually the same number as the game's TCP port, but UDP needs its own mapping.
         for (endpoint in dev.hopline.p2p.VoiceMods.hostEndpoints(port)) {
             // Guests that come this way are told the port the voice server really uses.
-            val voicePort = if (endpoint.mod == dev.hopline.p2p.VoiceMod.SVC) {
-                dev.hopline.p2p.HostVoicePort.actual(endpoint.port)
-            } else {
-                endpoint.port
-            }
+            val voicePort = endpoint.mod.hostPort.actual(endpoint.port)
             val mapping = try {
                 UpnpClient.map(gateway, voicePort, "Hopline voice $voicePort", protocol = "UDP")
             } catch (e: Exception) {
