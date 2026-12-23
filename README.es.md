@@ -27,7 +27,7 @@ Hopline los prueba automáticamente, del más rápido al más lento:
 | 3 | **Peer-to-peer directo** | UDP hole punching (STUN) con transporte fiable KCP y SecureChannel cifrado de extremo a extremo. |
 | 4 | **Relay cifrado como alternativa** | Relés compatibles con iroh, que se usan cuando no se abre ninguna ruta directa. |
 
-Las solicitudes de unión viajan por el relay y por ntfy.sh; no hace falta ninguna cuenta ni ningún servidor nuestro.
+Las solicitudes de unión viajan por el relay y por ntfy.sh; no hace falta ninguna cuenta.
 
 ## Relays
 
@@ -37,7 +37,7 @@ El relay de Europa lo dona [Jesús Rodríguez (@Jelosus2)](https://github.com/Je
 
 ## Características
 
-- **Chat de voz**: Simple Voice Chat y Plasmo Voice funcionan en todas las rutas (LAN, Tailscale, UPnP, P2P directo y relay; Steam con el complemento Hopline Steam). La verificación dentro del juego en cada ruta está en curso durante las compilaciones de desarrollo de la 1.1.0.
+- **Chat de voz**: Simple Voice Chat y Plasmo Voice funcionan en todas las rutas (LAN, Tailscale, UPnP, P2P directo y relay; Steam con el complemento Hopline Steam). El anfitrión y quien quiera hablar necesitan el mismo mod de voz; no hay que abrir más puertos.
 - **Rutas adicionales**: otros mods pueden añadir formas de conectar (Transport API); la primera: Hopline Steam.
 - **Estado en la lista de servidores**: las invitaciones guardadas muestran si el anfitrión está en línea, con el ping real.
 - **`/ping` en directo**: los comandos `/ping`, `/ping <jugador>` y `/ping all` miden el tiempo de ida y vuelta real.
