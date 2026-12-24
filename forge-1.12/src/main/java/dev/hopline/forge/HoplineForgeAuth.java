@@ -8,7 +8,6 @@ import dev.hopline.auth.AuthHost;
 import dev.hopline.auth.HeldPackets;
 import dev.hopline.compat.Compat;
 import dev.hopline.compat.legacy.Texts;
-import dev.hopline.mc.TextKt;
 import kotlin.Unit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.GuiConnecting;
@@ -101,7 +100,7 @@ public final class HoplineForgeAuth {
             if (!PENDING.remove(uuid, self[0])) return;
             server.addScheduledTask(() -> {
                 EntityPlayerMP pending = server.getPlayerList().getPlayerByUUID(uuid);
-                if (pending != null) pending.connection.disconnect(Texts.literal(TextKt.getString(Texts.translatable("hopline.auth.timeout"))));
+                if (pending != null) pending.connection.disconnect(Texts.translatable("hopline.auth.timeout"));
             });
         }, TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
         clear(uuid);
