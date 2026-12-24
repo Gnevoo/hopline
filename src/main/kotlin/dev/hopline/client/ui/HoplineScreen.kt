@@ -13,18 +13,51 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
     //? if >=1.20.5 {
     override fun renderBackground(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick)
-    //?} else {
+    //?} else if >=1.20 {
     /*override fun renderBackground(guiGraphics: GuiGraphics) {
         super.renderBackground(guiGraphics)
+    *///?} else {
+    /*open fun renderBackground(guiGraphics: GuiGraphics) {
+        super.renderBackground(guiGraphics.pose())
     *///?}
         guiGraphics.fill(0, 0, width, height, BACKGROUND_DIM_COLOR)
     }
 
-    //? if <1.20.5 {
+    //? if >=1.20 && <1.20.5 {
     /*// Before 1.20.5 Screen.render draws no background: draw it under the widgets.
     override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         renderBackground(guiGraphics)
         super.render(guiGraphics, mouseX, mouseY, partialTick)
+    }
+    *///?}
+
+    //? if <1.17 {
+    /*protected fun <T : net.minecraft.client.gui.components.AbstractWidget> addRenderableWidget(widget: T): T = addButton(widget)
+
+    protected fun clearWidgets() {
+        buttons.clear()
+        children.clear()
+    }
+    *///?}
+
+    //? if <1.19 {
+    /*/^* Builds the widgets again, as after a resize (vanilla has it from 1.19 on). ^/
+    protected fun rebuildWidgets() {
+        clearWidgets()
+        focused = null
+        init()
+    }
+    *///?}
+
+    //? if <1.20 {
+    /*// Before 1.20 vanilla draws on a bare PoseStack: hand it to the 1.20-style methods screens override.
+    final override fun render(poseStack: com.mojang.blaze3d.vertex.PoseStack, mouseX: Int, mouseY: Int, delta: Float) {
+        render(GuiGraphics(poseStack), mouseX, mouseY, delta)
+    }
+
+    open fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
+        renderBackground(guiGraphics)
+        super.render(guiGraphics.pose(), mouseX, mouseY, partialTick)
     }
     *///?}
 

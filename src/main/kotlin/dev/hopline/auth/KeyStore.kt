@@ -1,7 +1,8 @@
 package dev.hopline.auth
 
+import dev.hopline.util.readUtf8
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.Hopline
 import net.minecraft.client.Minecraft
 import java.nio.charset.StandardCharsets
@@ -40,12 +41,12 @@ internal class KeyStore(private val file: Path) {
 
     private fun readAll(): JsonObject {
         val text = try {
-            Files.readString(file, StandardCharsets.UTF_8)
+            readUtf8(file)
         } catch (e: NoSuchFileException) {
             return JsonObject()
         }
         return try {
-            val element = JsonParser.parseString(text)
+            val element = parseJson(text)
             if (element.isJsonObject) element.asJsonObject else JsonObject()
         } catch (t: Throwable) {
             Hopline.LOG.warn("Auth key store is corrupt, starting a new one: {}", t.message)

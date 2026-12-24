@@ -13,6 +13,12 @@ jobs:
       fail-fast: false
       matrix:
         project:
+          - 1.16.5-fabric
+          - 1.16.5-forge
+          - 1.18.2-fabric
+          - 1.18.2-forge
+          - 1.19.2-fabric
+          - 1.19.2-forge
           - 1.20.1-fabric
           - 1.20.1-forge
           - 1.21.1-fabric
@@ -33,26 +39,21 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          # Toolchains: 17 for 1.20.1, 21 for 1.20.5-1.21.x, 25 for 26.x (Gradle itself runs on 25)
+          # Toolchains: 8 for 1.16.5, 17 for 1.18.2-1.20.1, 21 for 1.20.5-1.21.x, 25 for 26.x (Gradle itself runs on 25)
           java-version: |
+            8
             17
             21
             25
 
       - uses: gradle/actions/setup-gradle@v5
 
-      # The plugin repositories sometimes fail for a moment, so retry before the real build.
+      # The repositories sometimes fail for a moment: run.sh tries again after a failed download, never after a failed test.
       - name: Download the Gradle plugins
-        run: |
-          for attempt in 1 2 3 4; do
-            if bash gradlew help --quiet; then exit 0; fi
-            echo "::warning::Gradle could not start (attempt $attempt)"
-            sleep $((attempt * 30))
-          done
-          exit 1
+        run: bash .github/gradle/run.sh help --quiet
 
       - name: Build and test
-        run: ./gradlew ":${{ matrix.project }}:build" --stacktrace
+        run: bash .github/gradle/run.sh ":${{ matrix.project }}:build" --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:

@@ -49,7 +49,11 @@ public final class PlasmoVoiceAddon implements AddonInitializer {
 
     @EventSubscribe
     public void onUdpServerStarted(UdpServerStartedEvent event) {
-        CompletableFuture.delayedExecutor(RECONNECT_CHECK_SECONDS, TimeUnit.SECONDS).execute(() -> {
+        //? if >=1.17 {
+        java.util.concurrent.Executor later = CompletableFuture.delayedExecutor(RECONNECT_CHECK_SECONDS, TimeUnit.SECONDS);
+        //?} else
+        /*java.util.concurrent.Executor later = PlasmoVoiceAddon::runLater;*/
+        later.execute(() -> {
             try {
                 if (voice.getUdpServer().orElse(null) == event.getServer()) askUnconnected();
             } catch (Throwable e) {
@@ -57,6 +61,24 @@ public final class PlasmoVoiceAddon implements AddonInitializer {
             }
         });
     }
+
+    //? if <1.17 {
+    /*// Java 8 has no CompletableFuture.delayedExecutor.
+    private static void runLater(Runnable task) {
+        CompletableFuture.runAsync(() -> {
+            try {
+                TimeUnit.SECONDS.sleep(RECONNECT_CHECK_SECONDS);
+            } catch (InterruptedException e) {
+                return;
+            }
+            task.run();
+        }, command -> {
+            Thread thread = new Thread(command, "Hopline-Voice-Check");
+            thread.setDaemon(true);
+            thread.start();
+        });
+    }
+    *///?}
 
     private void askUnconnected() {
         Set<VoiceServerPlayer> connected = new HashSet<>();

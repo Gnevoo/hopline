@@ -1,7 +1,7 @@
 package dev.hopline.update
 
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.util.str
 import java.net.URI
 import java.net.http.HttpClient
@@ -41,7 +41,7 @@ internal object GitHubReleases {
 
     private fun parse(body: String): UpdateChecker.Release? {
         val parsed = try {
-            JsonParser.parseString(body)
+            parseJson(body)
         } catch (e: Exception) {
             return null
         }

@@ -1,10 +1,10 @@
 package dev.hopline.mixin;
 
 import dev.hopline.client.HoplineClient;
+import dev.hopline.compat.Compat;
 import dev.hopline.join.ActiveTunnel;
 import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -38,14 +38,12 @@ public abstract class HoplineHandshakeMixin {
         if (component == null) {
             return false;
         }
-        if (component.getContents() instanceof TranslatableContents contents) {
-            if ("disconnect.loginFailedInfo.invalidSession".equals(contents.getKey())) {
+        if ("disconnect.loginFailedInfo.invalidSession".equals(Compat.translationKey(component))) {
+            return true;
+        }
+        for (Object arg : Compat.translationArgs(component)) {
+            if (arg instanceof Component && mentionsInvalidSession((Component) arg)) {
                 return true;
-            }
-            for (Object arg : contents.getArgs()) {
-                if (arg instanceof Component child && mentionsInvalidSession(child)) {
-                    return true;
-                }
             }
         }
         for (Component sibling : component.getSiblings()) {

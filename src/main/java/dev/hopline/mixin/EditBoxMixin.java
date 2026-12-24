@@ -38,12 +38,13 @@ public abstract class EditBoxMixin {
         }
     }
     *///?} else if fabric || neoforge {
-    @WrapOperation(method = "renderWidget", at = @At(value = "INVOKE",
+    @WrapOperation(method = /*? if >=1.19.4 {*/"renderWidget"/*?} else {*//*"renderButton"*//*?}*/, at = @At(value = "INVOKE",
         target = "Ljava/util/function/BiFunction;apply(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
     private Object hopline$maskInvite(BiFunction<Object, Object, Object> formatter, Object text, Object firstIndex,
                                        Operation<Object> original) {
-        if (text instanceof String s && firstIndex instanceof Integer i && InviteFields.isInvite(value)) {
-            String masked = InviteFields.maskedInvite(s, i, value);
+        if (text instanceof String && firstIndex instanceof Integer && InviteFields.isInvite(value)) {
+            String s = (String) text;
+            String masked = InviteFields.maskedInvite(s, (Integer) firstIndex, value);
             if (!masked.equals(s)) return FormattedCharSequence.forward(masked, Style.EMPTY);
         }
         return original.call(formatter, text, firstIndex);
@@ -51,9 +52,9 @@ public abstract class EditBoxMixin {
     //?} else {
     /*@Shadow private int displayPos;
 
-    // Forge 1.20.1 does not bundle MixinExtras. A @Redirect of the formatter would stop the game when another
+    // Forge up to 1.20.1 does not bundle MixinExtras. A @Redirect of the formatter would stop the game when another
     // mod redirects it too, so the visible text is masked where it is computed (the mask keeps its length).
-    @ModifyVariable(method = "renderWidget", at = @At("STORE"), ordinal = 0)
+    @ModifyVariable(method = /^? if >=1.19.4 {^/"renderWidget"/^?} else {^//^"renderButton"^//^?}^/, at = @At("STORE"), ordinal = 0)
     private String hopline$maskInvite(String visible) {
         return InviteFields.isInvite(value) ? InviteFields.maskedInvite(visible, displayPos, value) : visible;
     }

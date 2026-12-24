@@ -52,7 +52,7 @@ object SkinCache {
         image = processLegacySkin(image)
         val mc = Minecraft.getInstance()
         val location = dev.hopline.compat.resourceId("hopline", "skins/" + p.playerUuid)
-        mc.textureManager.release(location)
+        release(location)
         //? if >=26.4 {
         /*mc.textureManager.registerProvider(
             location,
@@ -128,8 +128,23 @@ object SkinCache {
 
     private fun remove(uuid: UUID) {
         skins.remove(uuid)?.let { skin ->
-            Minecraft.getInstance().textureManager.release(textureOf(skin))
+            release(textureOf(skin))
         }
+    }
+
+    /**
+     * Before 1.20 vanilla's release() deletes the texture but keeps it registered, and registering
+     * the next one deletes that same number again: by then it could be the new skin, or any other
+     * texture. Closing it ourselves makes the texture forget its number.
+     */
+    private fun release(location: ResourceLocation) {
+        val textures = Minecraft.getInstance().textureManager
+        //? if >=1.20 {
+        textures.release(location)
+        //?} else if >=1.17 {
+        /*textures.getTexture(location, null)?.close()
+        *///?} else
+        /*textures.getTexture(location)?.close()*/
     }
 
     private fun textureOf(skin: SkinEntry): ResourceLocation =
@@ -147,7 +162,7 @@ object SkinCache {
     fun clear() {
         Minecraft.getInstance().execute {
             for ((uuid, skin) in skins) {
-                Minecraft.getInstance().textureManager.release(textureOf(skin))
+                release(textureOf(skin))
                 skins.remove(uuid)
             }
         }

@@ -63,14 +63,14 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
                 ci.cancel();
                 return;
             }
-            String caller = StackWalker.getInstance().walk(frames -> frames
-                .filter(f -> {
-                    String c = f.getClassName();
-                    return !c.startsWith("dev.hopline") && !c.startsWith("java.") && !c.startsWith("org.spongepowered");
-                })
-                .findFirst()
-                .map(f -> f.getClassName() + "." + f.getMethodName() + ":" + f.getLineNumber())
-                .orElse("?"));
+            String caller = "?";
+            for (StackTraceElement f : new Throwable().getStackTrace()) {
+                String c = f.getClassName();
+                // Our handler is merged into the screen's own class, so it is skipped by name.
+                if (c.startsWith("dev.hopline") || c.startsWith("java.") || c.startsWith("org.spongepowered") || f.getMethodName().contains("hopline$")) continue;
+                caller = c + "." + f.getMethodName() + ":" + f.getLineNumber();
+                break;
+            }
             Hopline.LOG.info("Hopline: join requested for an invite entry from {}", caller);
             InviteFields.join((JoinMultiplayerScreen) (Object) this, data);
             ci.cancel();

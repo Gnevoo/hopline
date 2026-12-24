@@ -1,5 +1,7 @@
 package dev.hopline.update
 
+import dev.hopline.util.readUtf8
+import dev.hopline.util.writeUtf8
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 import java.net.http.HttpClient
@@ -101,7 +103,7 @@ class UpdateCacheTest {
         assertEquals(1, loaded.releases.size)
         assertEquals(1, loaded.dismissed.size)
 
-        val text = Files.readString(file, StandardCharsets.UTF_8)
+        val text = readUtf8(file)
         assertTrue(text.contains("\"enabled\":false"), text)
         assertTrue(text.contains("\"checkedAt\":123456789"), text)
         assertTrue(text.contains("\"releases\":{\"Gnevoo/hopline\":{"), text)
@@ -119,7 +121,7 @@ class UpdateCacheTest {
     fun corruptFileIsEmpty() {
         val file = dir.resolve("update-check.json")
         for (junk in listOf("{not json", "[]", "null", "\"text\"", """{"enabled":"yes"}""", """{"checkedAt":"soon"}""", """{"dismissed":[]}""")) {
-            Files.writeString(file, junk, StandardCharsets.UTF_8)
+            writeUtf8(file, junk)
             assertEmpty(UpdateCache.load(file))
         }
     }

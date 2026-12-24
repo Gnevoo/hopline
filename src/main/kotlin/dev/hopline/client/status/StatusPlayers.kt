@@ -3,6 +3,7 @@ package dev.hopline.client.status
 import dev.hopline.compat.isOwner
 import dev.hopline.p2p.P2pBridgePorts
 import dev.hopline.p2p.P2pSessionStats
+import dev.hopline.compat.peerAddress
 import net.minecraft.client.server.IntegratedServer
 import net.minecraft.network.chat.Component
 import java.net.Inet4Address
@@ -29,7 +30,7 @@ object StatusPlayers {
                 val via = if (isOwner(server, player) || (hostId != null && player.uuid == hostId)) {
                     Component.translatable("hopline.status.via.local").string
                 } else {
-                    classifyVia(player.connection.remoteAddress)
+                    classifyVia(player.peerAddress)
                 }
                 val peer = if (via == P2P_VIA) p2pByName[player.gameProfile.name] else null
                 val shownVia = when {

@@ -112,7 +112,10 @@ object InviteFields {
         for (i in 0 until list.size()) {
             if (list.get(i).ip == trimmed) return Component.translatable("hopline.serverlist.already", name)
         }
+        //? if >=1.19 {
         list.add(otherServerData(name, trimmed), false)
+        //?} else
+        /*list.add(otherServerData(name, trimmed))*/
         list.save()
         return Component.translatable("hopline.serverlist.added", name)
     }

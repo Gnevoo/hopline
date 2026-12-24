@@ -18,6 +18,11 @@ sourceSets.main {
     java.exclude("dev/hopline/forge/**")
 }
 
+// Stand-ins for java.net.http and newer cryptography, for Minecraft versions that run on Java 8.
+kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/java8/**") }
+// Stand-ins for classes Minecraft has from 1.20 on.
+kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
+
 repositories {
     maven("https://thedarkcolour.github.io/KotlinForForge/") { name = "KotlinForForge" }
     // Simple Voice Chat's API: compile only, its plugin class is loaded by Simple Voice Chat itself.
@@ -88,6 +93,8 @@ tasks {
     }
 
     processResources {
+        // Root certificates early Java 8 updates lack (see dev.hopline.compat.java8.Tls)
+        exclude("assets/hopline/certs/**")
         // Minecraft's pack format differs per version; pack.mcmeta gets this JSON fragment (see stonecutter.properties.toml).
         fun packTuple(value: String): List<Int> = value.split('.').map(String::toInt)
         fun packCompare(a: List<Int>, b: List<Int>): Int {

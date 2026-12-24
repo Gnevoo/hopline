@@ -4,7 +4,8 @@ import dev.hopline.Hopline
 import dev.hopline.compat.nameOrNull
 import dev.hopline.mixin.HoplineServerAccessor
 import com.mojang.authlib.GameProfile
-import net.minecraft.core.UUIDUtil
+import dev.hopline.compat.offlineUuid
+import dev.hopline.compat.singleplayerId
 import net.minecraft.server.MinecraftServer
 
 object HoplineIdentity {
@@ -49,9 +50,9 @@ object HoplineIdentity {
     @JvmStatic
     fun isPremium(server: MinecraftServer, profile: GameProfile): Boolean {
         val name = profile.nameOrNull ?: return false
-        val offlineId = UUIDUtil.createOfflinePlayerUUID(name)
+        val offlineId = offlineUuid(name)
         if (profile.id == offlineId) return false
-        return server.usesAuthentication() || server.singleplayerProfile?.id == profile.id
+        return server.usesAuthentication() || singleplayerId(server) == profile.id
     }
 
     @JvmStatic

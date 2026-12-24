@@ -11,6 +11,7 @@ import dev.hopline.Hopline
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.WebSocket
+import java.net.http.WebSocketHandshakeException
 import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.time.Duration
@@ -140,7 +141,7 @@ internal class RelayClient(
     private fun authDeniedStatus(error: Throwable): Int? {
         var t: Throwable? = error
         while (t != null) {
-            if (t is java.net.http.WebSocketHandshakeException) {
+            if (t is WebSocketHandshakeException) {
                 val status = runCatching { t.response.statusCode() }.getOrNull()
                 if (status == 401 || status == 403) return status
             }
@@ -365,7 +366,8 @@ internal class RelayClient(
                     runSoon { dropConnection(myGeneration) }
                     return null
                 }
-                buffer = ByteBuffer.allocate(maxOf(needed, buffer.capacity() * 2)).put(buffer.flip())
+                buffer.flip() // on its own line: it returns Buffer, not ByteBuffer, on Java 8
+                buffer = ByteBuffer.allocate(maxOf(needed, buffer.capacity() * 2)).put(buffer)
             }
             buffer.put(data)
             if (last) {

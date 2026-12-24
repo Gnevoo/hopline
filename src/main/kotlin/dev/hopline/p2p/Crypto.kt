@@ -5,17 +5,22 @@ import java.math.BigInteger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.GeneralSecurityException
-import java.security.KeyFactory
 import java.security.KeyPair
-import java.security.KeyPairGenerator
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.PublicKey
+//? if >=1.17 {
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
 import java.security.interfaces.XECPrivateKey
 import java.security.interfaces.XECPublicKey
 import java.security.spec.NamedParameterSpec
 import java.security.spec.XECPrivateKeySpec
 import java.security.spec.XECPublicKeySpec
+//?} else {
+/*import dev.hopline.compat.java8.ChaChaPoly
+import dev.hopline.compat.java8.X25519Keys
+*///?}
 import java.util.concurrent.atomic.AtomicLong
 import javax.crypto.Cipher
 import javax.crypto.KeyAgreement
@@ -60,6 +65,7 @@ object Crypto {
     val HANDSHAKE_SALT: ByteArray = WireCompat.P2P_HANDSHAKE_SALT.toByteArray(Charsets.UTF_8)
     internal val WELCOME_ACK_PLAINTEXT: ByteArray = "ok".toByteArray(Charsets.UTF_8)
 
+    //? if >=1.17 {
     fun generateX25519KeyPair(): KeyPair =
         KeyPairGenerator.getInstance("X25519").generateKeyPair()
 
@@ -116,6 +122,32 @@ object Crypto {
         agreement.doPhase(publicKey, true)
         return agreement.generateSecret()
     }
+    //?} else {
+    /*// Minecraft 1.16 runs on Java 8, which has none of these algorithms.
+    fun generateX25519KeyPair(): KeyPair = X25519Keys.generate()
+
+    fun encodePublicKey(key: PublicKey): ByteArray =
+        (key as? X25519Keys.Public ?: throw IllegalArgumentException("Expected an X25519 public key, got ${key.javaClass.name}")).raw.copyOf()
+
+    fun decodePublicKey(raw: ByteArray): PublicKey {
+        require(raw.size == PUBLIC_KEY_SIZE) {
+            "X25519 public key must be $PUBLIC_KEY_SIZE bytes, got ${raw.size}"
+        }
+        return X25519Keys.Public(raw)
+    }
+
+    fun encodePrivateKey(key: PrivateKey): ByteArray =
+        (key as? X25519Keys.Private ?: throw IllegalArgumentException("Expected an X25519 private key, got ${key.javaClass.name}")).raw.copyOf()
+
+    fun decodePrivateKey(raw: ByteArray): PrivateKey {
+        require(raw.size == PRIVATE_KEY_SIZE) {
+            "X25519 private key must be $PRIVATE_KEY_SIZE bytes, got ${raw.size}"
+        }
+        return X25519Keys.Private(raw)
+    }
+
+    fun x25519(privateKey: PrivateKey, publicKey: PublicKey): ByteArray = X25519Keys.agree(privateKey, publicKey)
+    *///?}
 
     fun isAllZero(bytes: ByteArray): Boolean {
         var acc = 0
@@ -186,10 +218,13 @@ object Crypto {
     ): ByteArray {
         require(key.size == KEY_SIZE) { "key must be $KEY_SIZE bytes, got ${key.size}" }
         require(nonce.size == NONCE_SIZE) { "nonce must be $NONCE_SIZE bytes, got ${nonce.size}" }
+        //? if >=1.17 {
         val cipher = Cipher.getInstance("ChaCha20-Poly1305")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "ChaCha20"), IvParameterSpec(nonce))
         if (aad.isNotEmpty()) cipher.updateAAD(aad)
         return cipher.doFinal(plaintext)
+        //?} else
+        /*return ChaChaPoly.seal(key, nonce, plaintext, aad)*/
     }
 
     fun openAead(
@@ -201,6 +236,7 @@ object Crypto {
         if (key.size != KEY_SIZE || nonce.size != NONCE_SIZE || ciphertextAndTag.size < TAG_SIZE) {
             return null
         }
+        //? if >=1.17 {
         return try {
             val cipher = Cipher.getInstance("ChaCha20-Poly1305")
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "ChaCha20"), IvParameterSpec(nonce))
@@ -209,6 +245,8 @@ object Crypto {
         } catch (_: GeneralSecurityException) {
             null
         }
+        //?} else
+        /*return ChaChaPoly.open(key, nonce, ciphertextAndTag, aad)*/
     }
 
     internal fun dataNonce(counter: Long): ByteArray =

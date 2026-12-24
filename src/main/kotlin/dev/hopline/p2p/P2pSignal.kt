@@ -2,7 +2,7 @@ package dev.hopline.p2p
 
 import dev.hopline.util.LogSafe
 import com.google.gson.Gson
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.transport.Transport
 import dev.hopline.util.Json
 import java.util.Base64
@@ -158,7 +158,7 @@ object P2pSignal {
      */
     fun decodeCloudRequest(key: ByteArray, bytes: ByteArray): ClientRequest? {
         val parsed = try {
-            JsonParser.parseString(String(bytes, Charsets.UTF_8))
+            parseJson(String(bytes, Charsets.UTF_8))
         } catch (_: Exception) {
             return null
         }

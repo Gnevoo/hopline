@@ -1,3 +1,5 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
 plugins {
     // Applies the right Loom variant for the Minecraft version
     id("dev.kikugie.loom-back-compat")
@@ -13,14 +15,24 @@ base.archivesName = "${sc.properties["mod.id"]}-fabric-${sc.current.version}"
 val requiredJava: JavaVersion = when {
     sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
     sc.current.parsed >= "1.20.5" -> JavaVersion.VERSION_21
-    else -> JavaVersion.VERSION_17
+    sc.current.parsed >= "1.17" -> JavaVersion.VERSION_17
+    else -> JavaVersion.VERSION_1_8
 }
+
+// Java 8 has none of the cryptography Hopline uses: those jars carry the BouncyCastle classes they need.
+val bundlesCrypto: Boolean = !requiredJava.isJava9Compatible
+val shade: Configuration by configurations.creating { isTransitive = false }
 
 // The other loader's entrypoints don't compile here.
 sourceSets.main {
     java.exclude("dev/hopline/neoforge/**")
     java.exclude("dev/hopline/forge/**")
 }
+
+// Stand-ins for java.net.http and newer cryptography, for Minecraft versions that run on Java 8.
+if (sc.current.parsed >= "1.17") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/java8/**") }
+// Stand-ins for classes Minecraft has from 1.20 on.
+if (sc.current.parsed >= "1.20") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
 
 repositories {
     // Simple Voice Chat's API: compile only, its plugin class is loaded by Simple Voice Chat itself.
@@ -45,6 +57,11 @@ dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
     modImplementation("net.fabricmc:fabric-language-kotlin:${sc.properties["deps.flk"]}")
 
+    if (bundlesCrypto) {
+        compileOnly(libs.bouncycastle)
+        testImplementation(libs.bouncycastle)
+        shade(libs.bouncycastle)
+    }
     compileOnly(libs.voicechat.api)
     compileOnly(libs.bundles.plasmo.api) { isTransitive = false }
 
@@ -89,6 +106,8 @@ tasks {
     }
 
     processResources {
+        // Root certificates early Java 8 updates lack (see dev.hopline.compat.java8.Tls)
+        if (sc.current.parsed >= "1.17") exclude("assets/hopline/certs/**")
         // Minecraft's pack format differs per version; pack.mcmeta gets this JSON fragment (see stonecutter.properties.toml).
         fun packTuple(value: String): List<Int> = value.split('.').map(String::toInt)
         fun packCompare(a: List<Int>, b: List<Int>): Int {
@@ -117,12 +136,31 @@ tasks {
             "license" to sc.properties["mod.license"],
             "minecraft_version" to sc.properties["mod.mc_compat"],
             "java_version" to requiredJava.majorVersion,
+            // Its id was "fabric" until 2022; the newer ones still answer to that name
+            "fabric_api_id" to if (sc.current.parsed < "1.20") "fabric" else "fabric-api",
             "mixin_java" to "JAVA_${requiredJava.majorVersion}",
             "pack_fields" to packFields,
         )
         inputs.properties(props)
         filesMatching(listOf("fabric.mod.json", "*.mixins.json", "pack.mcmeta")) { expand(props) }
         exclude("META-INF/neoforge.mods.toml", "hopline.neoforge.mixins.json", "META-INF/mods.toml", "hopline.forge.mixins.json")
+    }
+
+    if (bundlesCrypto) {
+        val shadedJar = register<ShadowJar>("shadedJar") {
+            group = "build"
+            description = "Adds the relocated BouncyCastle classes to the jar before it is remapped"
+            archiveClassifier = "shaded"
+            destinationDirectory = layout.buildDirectory.dir("devlibs")
+            configurations = listOf(shade)
+            addMultiReleaseAttribute = false
+            from(sourceSets.main.map { it.output })
+            relocate("org.bouncycastle", "dev.hopline.shadow.bouncycastle")
+            exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/services/java.security.Provider", "META-INF/versions/**", "META-INF/maven/**", "org/bouncycastle/**/*.properties")
+            sourceSetsClassesDirs.from(sourceSets.main.map { it.output.classesDirs })
+            minimize()
+        }
+        named<net.fabricmc.loom.task.RemapJarTask>("remapJar") { inputFile = shadedJar.flatMap { it.archiveFile } }
     }
 
     withType<Jar> {

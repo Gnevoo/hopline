@@ -26,7 +26,10 @@ public abstract class EditServerScreenMixin extends net.minecraft.client.gui.scr
     @Shadow @org.spongepowered.asm.mixin.Final private net.minecraft.client.multiplayer.ServerData serverData;
     @Shadow private EditBox nameEdit;
 
+    //? if >=1.17 {
     @Inject(method = "updateAddButtonStatus()V", at = @At("TAIL"))
+    //?} else
+    /*@Inject(method = "cleanUp()V", at = @At("TAIL"))*/
     private void hopline$acceptInvite(CallbackInfo ci) {
         if (ipEdit != null) InviteFields.stripBeforeInvite(ipEdit);
         if (addButton != null && ipEdit != null && InviteFields.isInvite(ipEdit.getValue())) {
@@ -40,9 +43,9 @@ public abstract class EditServerScreenMixin extends net.minecraft.client.gui.scr
         if (ipEdit == null || nameEdit == null) return;
         if (!InviteFields.isInvite(ipEdit.getValue())) return;
         String current = nameEdit.getValue();
-        if (!current.isBlank() && !current.equals(I18n.get("selectServer.defaultName"))) return;
+        if (!current.trim().isEmpty() && !current.equals(I18n.get("selectServer.defaultName"))) return;
         String inviteName = InviteFields.nameOf(ipEdit.getValue());
-        String name = inviteName != null && !inviteName.isBlank() ? inviteName : "Hopline";
+        String name = inviteName != null && !inviteName.trim().isEmpty() ? inviteName : "Hopline";
         nameEdit.setValue(name);
     }
 }

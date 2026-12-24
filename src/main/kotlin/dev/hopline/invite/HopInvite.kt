@@ -2,7 +2,7 @@ package dev.hopline.invite
 
 import com.google.gson.Gson
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.p2p.P2pSignal
 import dev.hopline.transport.Transport
 import dev.hopline.util.Json
@@ -111,7 +111,7 @@ internal object HopInviteCodec {
 
     /** Returns [text] as a JSON object when it is one, so a `p2p` offer can be embedded without escaping. */
     private fun parseJsonObject(text: String): JsonObject? = try {
-        JsonParser.parseString(text).let { if (it.isJsonObject) it.asJsonObject else null }
+        parseJson(text).let { if (it.isJsonObject) it.asJsonObject else null }
     } catch (_: Exception) {
         null
     }

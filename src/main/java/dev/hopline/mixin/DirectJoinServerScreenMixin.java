@@ -18,6 +18,9 @@ public abstract class DirectJoinServerScreenMixin extends net.minecraft.client.g
     @Inject(method = "init()V", at = @At("TAIL"))
     private void hopline$setupInviteField(CallbackInfo ci) {
         if (ipEdit != null) this.addRenderableWidget(InviteFields.setupInviteField(ipEdit, net.minecraft.client.Minecraft.getInstance().options.lastMpIp));
+        // Before 1.19.4 vanilla focuses the box twice, which toggles it off: pasting did nothing until it was clicked.
+        //? if <1.19.4
+        /*if (ipEdit != null) ipEdit.setFocus(true);*/
     }
 
     @Shadow @org.spongepowered.asm.mixin.Final private net.minecraft.client.gui.screens.Screen lastScreen;
@@ -30,7 +33,8 @@ public abstract class DirectJoinServerScreenMixin extends net.minecraft.client.g
     private void hopline$joinInvite(CallbackInfo ci) {
         if (ipEdit == null || !InviteFields.isInvite(ipEdit.getValue())) return;
         String invite = ipEdit.getValue().trim();
-        InviteFields.join(lastScreen, dev.hopline.compat.Compat.otherServerData(java.util.Objects.requireNonNullElse(InviteFields.nameOf(invite), "Hopline"), invite));
+        String name = InviteFields.nameOf(invite);
+        InviteFields.join(lastScreen, dev.hopline.compat.Compat.otherServerData(name != null ? name : "Hopline", invite));
         ci.cancel();
     }
 

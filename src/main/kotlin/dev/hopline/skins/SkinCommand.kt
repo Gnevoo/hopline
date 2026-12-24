@@ -2,6 +2,8 @@ package dev.hopline.skins
 
 import dev.hopline.compat.isGameMaster
 import dev.hopline.compat.isOwner
+import dev.hopline.compat.playerOrNull
+import dev.hopline.compat.reply
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
@@ -17,7 +19,7 @@ object SkinCommand {
             Commands.literal("skin")
                 // `/skin` alone: show how to use it instead of "unknown or incomplete command".
                 .executes { ctx ->
-                    ctx.source.sendSuccess({ Component.translatable("hopline.skin.usage") }, false)
+                    ctx.source.reply(Component.translatable("hopline.skin.usage"))
                     1
                 }
                 .then(
@@ -53,7 +55,7 @@ object SkinCommand {
         }
         // The current host runs the world, so it is an admin here even with commands off
         // (a permanent world usually has them off, and then nobody would be a game master).
-        val admin = source.isGameMaster() || source.player?.let { isOwner(source.server, it) } == true
+        val admin = source.isGameMaster() || source.playerOrNull?.let { isOwner(source.server, it) } == true
         if (requiresAdmin && !admin) {
             return Component.translatable("hopline.skin.error.admin_only")
         }
@@ -66,7 +68,7 @@ object SkinCommand {
     private fun setName(ctx: CommandContext<CommandSourceStack>): Int {
         val source = ctx.source
         check(source, false)?.let { source.sendFailure(it); return 0 }
-        val player = source.player
+        val player = source.playerOrNull
         if (player == null) {
             source.sendFailure(Component.translatable("hopline.skin.error.player_only"))
             return 0
@@ -78,7 +80,7 @@ object SkinCommand {
     private fun url(ctx: CommandContext<CommandSourceStack>, model: String): Int {
         val source = ctx.source
         check(source, false)?.let { source.sendFailure(it); return 0 }
-        val player = source.player
+        val player = source.playerOrNull
         if (player == null) {
             source.sendFailure(Component.translatable("hopline.skin.error.player_only"))
             return 0
@@ -93,7 +95,7 @@ object SkinCommand {
     private fun reset(ctx: CommandContext<CommandSourceStack>): Int {
         val source = ctx.source
         check(source, false)?.let { source.sendFailure(it); return 0 }
-        val player = source.player
+        val player = source.playerOrNull
         if (player == null) {
             source.sendFailure(Component.translatable("hopline.skin.error.player_only"))
             return 0
@@ -108,7 +110,7 @@ object SkinCommand {
         val targetName = StringArgumentType.getString(ctx, "player")
         val target = server.playerList.getPlayerByName(targetName)
         // Changing your own skin follows the same rule as /skin <name>; other players need an admin.
-        check(source, requiresAdmin = target == null || target != source.player)?.let { source.sendFailure(it); return 0 }
+        check(source, requiresAdmin = target == null || target != source.playerOrNull)?.let { source.sendFailure(it); return 0 }
         if (target == null) {
             source.sendFailure(Component.translatable("hopline.skin.error.player_not_found"))
             return 0
@@ -127,7 +129,7 @@ object SkinCommand {
             val message = result?.second ?: Component.translatable("hopline.skin.error.network")
             server.execute {
                 if (ok) {
-                    source.sendSuccess({ message }, false)
+                    source.reply(message)
                 } else {
                     source.sendFailure(message)
                 }

@@ -1,7 +1,9 @@
 package dev.hopline.host
 
+import dev.hopline.util.readUtf8
+import dev.hopline.util.writeUtf8
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.Hopline
 import dev.hopline.invite.HopInvite
 import dev.hopline.invite.HopInviteCodec
@@ -191,7 +193,7 @@ internal object HoplineHost {
         val file = worldDir.resolve(ROOM_FILE)
         try {
             if (Files.isRegularFile(file)) {
-                val obj = JsonParser.parseString(Files.readString(file)).asJsonObject
+                val obj = parseJson(readUtf8(file)).asJsonObject
                 val room = obj.get("room")?.asString
                 if (room != null && runCatching { UUID.fromString(room) }.isSuccess) return room
             }
@@ -201,7 +203,7 @@ internal object HoplineHost {
         val room = UUID.randomUUID().toString()
         try {
             val obj = JsonObject().apply { addProperty("room", room) }
-            Files.writeString(file, obj.toString())
+            writeUtf8(file, obj.toString())
         } catch (e: Exception) {
             Hopline.LOG.warn("Hopline: could not save {}: {}", ROOM_FILE, e.message)
         }

@@ -9,6 +9,10 @@ object VoicePlayers {
     @JvmStatic
     fun voiceHost(player: Any?): String? {
         val connection = (player as? ServerPlayer)?.connection ?: return null
-        return VoiceMod.SVC.hostPort.voiceHostFor(connection.remoteAddress)
+        //? if >=1.20 {
+        val remote = connection.remoteAddress
+        //?} else
+        /*val remote = connection.connection.remoteAddress*/
+        return VoiceMod.SVC.hostPort.voiceHostFor(remote)
     }
 }

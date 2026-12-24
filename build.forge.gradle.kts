@@ -1,3 +1,4 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import dev.kikugie.stonecutter.controller.task.StonecutterTaskMutexService
 
 plugins {
@@ -11,14 +12,24 @@ plugins {
 version = sc.properties["mod.version"]
 base.archivesName = "${sc.properties["mod.id"]}-forge-${sc.current.version}"
 
-// Forge 1.20.1 runs on Java 17.
+// Forge 1.18-1.20.1 runs on Java 17.
 val requiredJava: JavaVersion = JavaVersion.VERSION_17
+
+// Kotlin for Forge stops at Kotlin 1.8 before Minecraft 1.20.1, far behind the Kotlin this project
+// compiles with: those jars carry their own relocated copy of the standard library instead.
+val bundlesKotlin: Boolean = sc.current.parsed < "1.20.1"
+val shade: Configuration by configurations.creating { isTransitive = false }
 
 // The other loader's entrypoints don't compile here.
 sourceSets.main {
     java.exclude("dev/hopline/fabric/**")
     java.exclude("dev/hopline/neoforge/**")
 }
+
+// Stand-ins for java.net.http and newer cryptography, for Minecraft versions that run on Java 8.
+if (sc.current.parsed >= "1.17") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/java8/**") }
+// Stand-ins for classes Minecraft has from 1.20 on.
+if (sc.current.parsed >= "1.20") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
 
 repositories {
     maven("https://thedarkcolour.github.io/KotlinForForge/") { name = "KotlinForForge" }
@@ -36,7 +47,11 @@ repositories {
 
 dependencies {
     // KFF provides the Kotlin runtime at runtime (4.13.0 bundles exactly the Kotlin this project compiles with).
-    modImplementation("thedarkcolour:kotlinforforge:${sc.properties["deps.kff"]}")
+    if (bundlesKotlin) {
+        shade("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")
+    } else {
+        modImplementation("thedarkcolour:kotlinforforge:${sc.properties["deps.kff"]}")
+    }
 
     // Forge 1.20.1 runs mixins on SRG names: the annotation processor writes the refmap (mojmap -> SRG)
     // that the `mixin` extension below wires into compilation and the jar.
@@ -54,7 +69,12 @@ dependencies {
 }
 
 legacyForge {
-    version = sc.properties["deps.forge"]
+    enable {
+        forgeVersion = sc.properties["deps.forge"]
+        // On CI the plugin skips recompiling Minecraft by default. For 1.18.2 that leaves Forge's original
+        // signature on remapped classes, and the tests can't load them (SHA-256 digest error).
+        if (sc.current.parsed < "1.19") isDisableRecompilation = false
+    }
 
     mods {
         register(sc.properties["mod.id"]) {
@@ -109,6 +129,8 @@ tasks {
     }
 
     processResources {
+        // Root certificates early Java 8 updates lack (see dev.hopline.compat.java8.Tls)
+        if (sc.current.parsed >= "1.17") exclude("assets/hopline/certs/**")
         // Minecraft's pack format differs per version; pack.mcmeta gets this JSON fragment (see stonecutter.properties.toml).
         fun packTuple(value: String): List<Int> = value.split('.').map(String::toInt)
         fun packCompare(a: List<Int>, b: List<Int>): Int {
@@ -136,6 +158,15 @@ tasks {
             "mod_author" to sc.properties["mod.author"],
             "license" to sc.properties["mod.license"],
             "credits" to "",
+            "forge_range" to sc.properties["mod.forge_range"],
+            "kotlin_dependency" to if (bundlesKotlin) "" else """
+                |[[dependencies.${sc.properties["mod.id"]}]]
+                |modId = "kotlinforforge"
+                |mandatory = true
+                |versionRange = "[4.13,)"
+                |ordering = "NONE"
+                |side = "BOTH"
+            """.trimMargin(),
             "minecraft_version_range" to sc.properties["mod.mc_compat"],
             "mixin_java" to "JAVA_${requiredJava.majorVersion}",
             "pack_fields" to packFields,
@@ -172,18 +203,35 @@ tasks {
     // final SRG jar into build/libs. Ship the reobfuscated one.
     val reobfJar = named("reobfJar", Jar::class)
 
+    // Versions without a usable Kotlin for Forge: the SRG jar plus the relocated Kotlin classes it uses.
+    val shadedJar = register<ShadowJar>("shadedJar") {
+        group = "build"
+        description = "Adds the relocated Kotlin standard library to the reobfuscated jar"
+        configurations = listOf(shade)
+        // No META-INF/versions is kept, and Forge refuses to start with the attribute but not the folder.
+        addMultiReleaseAttribute = false
+        from(reobfJar.map { zipTree(it.archiveFile) })
+        manifest.attributes["MixinConfigs"] = "${sc.properties["mod.id"]}.mixins.json,${sc.properties["mod.id"]}.forge.mixins.json"
+        relocate("kotlin", "dev.hopline.shadow.kotlin")
+        exclude("META-INF/*.kotlin_module", "META-INF/versions/**", "META-INF/maven/**", "**/*.kotlin_builtins", "META-INF/MANIFEST.MF")
+    }
+    if (bundlesKotlin) {
+        assemble { dependsOn(shadedJar) }
+        // Without Kotlin it does not run: keep it away from the jar to ship.
+        reobfJar { destinationDirectory = layout.buildDirectory.dir("reobf") }
+    }
+
     register<Copy>("buildAndCollect") {
         group = "build"
         description = "Builds the mod jar and copies it to build/libs/{mod version}/"
-        dependsOn(reobfJar)
-        from(reobfJar.flatMap { it.archiveFile })
+        from((if (bundlesKotlin) shadedJar else reobfJar).flatMap { it.archiveFile })
         into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
     }
 }
 
 // Publishing to Modrinth and CurseForge: `./gradlew publishMods` (tokens come from the environment).
 publishMods {
-    file = tasks.named("reobfJar", Jar::class).flatMap { it.archiveFile }
+    file = tasks.named(if (bundlesKotlin) "shadedJar" else "reobfJar", Jar::class).flatMap { it.archiveFile }
     displayName = "Hopline ${sc.properties["mod.version"]} (Forge ${sc.current.version})"
     version = "${sc.properties["mod.version"]}+${sc.current.version}-forge"
     changelog = providers.environmentVariable("CHANGELOG").orElse("See https://github.com/Gnevoo/hopline/releases")
@@ -198,7 +246,7 @@ publishMods {
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
         projectId = sc.properties["publish.modrinth"]
         minecraftVersions.addAll(mcReleases)
-        requires("kotlin-for-forge")
+        if (!bundlesKotlin) requires("kotlin-for-forge")
     }
     curseforge {
         accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
@@ -207,7 +255,7 @@ publishMods {
         javaVersions.add(requiredJava)
         clientRequired = true
         serverRequired = false
-        requires("kotlin-for-forge")
+        if (!bundlesKotlin) requires("kotlin-for-forge")
     }
 }
 

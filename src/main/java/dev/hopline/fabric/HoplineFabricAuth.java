@@ -103,8 +103,7 @@ final class HoplineFabricAuth {
 
         ServerLoginNetworking.registerGlobalReceiver(AuthChallengePayload.ID, (server, handler, understood, buf, synchronizer, responseSender) -> {
             if (!understood) {
-                // Resolved here: the client may not have Hopline's lang file.
-                handler.disconnect(Component.literal(Component.translatable("hopline.auth.required").getString()));
+                handler.disconnect(dev.hopline.compat.Compat.authRequired("Fabric"));
                 return;
             }
             AuthAnswerPayload answer = AuthAnswerPayload.read(buf);

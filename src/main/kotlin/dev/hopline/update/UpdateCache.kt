@@ -1,10 +1,11 @@
 package dev.hopline.update
 
+import dev.hopline.util.readUtf8
+import dev.hopline.util.writeUtf8
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.util.Json
 import dev.hopline.util.str
-import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -35,7 +36,7 @@ internal class UpdateCache(val file: Path) {
         val parent = target.parent
         if (parent != null) Files.createDirectories(parent)
         val tmp = target.resolveSibling(target.fileName.toString() + ".tmp")
-        Files.writeString(tmp, json, StandardCharsets.UTF_8)
+        writeUtf8(tmp, json)
         try {
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         } catch (e: AtomicMoveNotSupportedException) {
@@ -67,12 +68,12 @@ internal class UpdateCache(val file: Path) {
             val empty = UpdateCache(file)
             val text = try {
                 if (!Files.isRegularFile(file)) return empty
-                Files.readString(file, StandardCharsets.UTF_8)
+                readUtf8(file)
             } catch (e: Exception) {
                 return empty
             }
             val parsed = try {
-                JsonParser.parseString(text)
+                parseJson(text)
             } catch (e: Exception) {
                 return empty
             }

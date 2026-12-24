@@ -29,7 +29,7 @@
     ],
     "depends": {
         "fabricloader": ">=0.16.0",
-        "fabric-api": "*",
+        "${fabric_api_id}": "*",
         "fabric-language-kotlin": "*",
         "minecraft": "${minecraft_version}",
         "java": ">=${java_version}"

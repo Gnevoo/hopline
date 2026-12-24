@@ -198,3 +198,37 @@ dependency), so there are no mixins into it and nothing loads without it. The ho
 On the guest, Plasmo Voice keeps the port bridge, so it can still find its port taken there. Worlds are opened
 on a port between 20000 and 32000 that is free over TCP and UDP (`GamePort`): systems hand out the ones above to any
 program.
+
+## Minecraft 1.16.5, 1.18.2 and 1.19.2 (2026-12-23)
+
+Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
+
+- **Forge jars before 1.20.1 carry Kotlin.** Kotlin for Forge stops at Kotlin 1.8 there, so those jars
+  contain the part of the standard library they use, relocated to `dev.hopline.shadow.kotlin`, and
+  need no other mod. 1.20.1 and later still use Kotlin for Forge.
+- **1.16.5 runs on Java 8.** `compat/java8` has small stand-ins for `java.net.http` and its WebSocket
+  (same names, so the callers only change imports), and X25519, Ed25519 and ChaCha20-Poly1305 come
+  from a relocated Bouncy Castle. Keys are stored in the same DER formats. Old Java 8 runtimes lack
+  recent root certificates: `assets/hopline/certs/extra-roots.pem` is trusted in addition to theirs.
+- **Forge 1.16.5 is a nested build** (`forge-1.16/`). ModDevGradle starts at 1.17, and Architectury Loom
+  cannot share a build with Fabric Loom. Stonecutter generates the sources in `:1.16.5-forge`, which
+  runs the nested build. It publishes to the stores but has no Maven artifact.
+- **Fabric and Forge players can mix below 1.20.** Forge would refuse a client without its channel, so
+  the channel is optional there, and skins also travel as the plain packet Fabric uses. The password
+  challenge still needs the same loader: a guest without the channel is kicked with
+  `hopline.auth.required` instead of getting in. Forge 1.20.1 is unchanged (same loader only).
+  Without the same loader the host's message names the loader to install (`hopline.auth.required_loader`).
+- **Forge before 1.20 preloads Hopline's classes** (`ClassPreload`, 2-4 s on a background thread). It
+  closes a jar for good when a thread is interrupted while loading a class from it, which happened
+  after closing a shared world and crashed the next join. Newer Forge and NeoForge guard against it.
+- **Skins before 1.20** close their own texture: vanilla's `release()` left it registered, and the next
+  skin of that player was deleted as soon as it was set.
+- **`compat/legacy`** has stand-ins for `GuiGraphics`, `Button`, `Tooltip` and `Component` factories, so
+  the screens keep one source. None of `compat/legacy` or `compat/java8` is compiled into newer jars.
+- **Voice chat is the same as on newer versions**, plugin and add-on included: the APIs of both voice mods are
+  Java 8 classes. Only `CompletableFuture.delayedExecutor` (Java 9) needed a replacement on 1.16.5.
+- **CI repeats failed downloads** (`.github/gradle/run.sh`), never compile errors or failed tests. Gradle reports any
+  server error for a plugin as "not found"; the script prints the real one, and switches to Google's copy of Maven
+  Central if Central is what refuses the runner.
+- **`-Phopline.variants=1.19.2,1.18.2-forge`** configures only those variants (plus the active one):
+  much faster for local work. Without it, every variant is built.

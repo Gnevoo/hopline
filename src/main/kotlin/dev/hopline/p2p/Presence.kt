@@ -1,7 +1,7 @@
 package dev.hopline.p2p
 
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import java.util.Base64
 
 /**
@@ -29,7 +29,7 @@ internal object Presence {
     fun decodeAck(bytes: ByteArray): ByteArray? = nonceOf(bytes, requireOk = true)
 
     private fun nonceOf(bytes: ByteArray, requireOk: Boolean): ByteArray? = try {
-        val root = JsonParser.parseString(String(bytes, Charsets.UTF_8))
+        val root = parseJson(String(bytes, Charsets.UTF_8))
         if (!root.isJsonObject) {
             null
         } else {

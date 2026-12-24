@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.net.URI
 import java.net.http.HttpClient
+//? if >=1.17
 import java.net.http.HttpHeaders
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -15,6 +16,7 @@ import java.util.Optional
 import java.util.concurrent.CompletableFuture
 
 /** Answers every probe with a fixed latency, recording the URIs it was asked for. */
+//? if >=1.17 {
 private class FakeHttpClient(private val latencyMs: Long) : HttpClient() {
     val requested = java.util.Collections.synchronizedList(mutableListOf<URI>())
 
@@ -52,6 +54,17 @@ private class FakeHttpClient(private val latencyMs: Long) : HttpClient() {
     override fun version(): HttpClient.Version = HttpClient.Version.HTTP_1_1
     override fun executor(): Optional<java.util.concurrent.Executor> = Optional.empty()
 }
+//?} else {
+/*private class FakeHttpClient(private val latencyMs: Long) :
+    HttpClient(java.time.Duration.ofSeconds(1), HttpClient.Redirect.NEVER) {
+    val requested = java.util.Collections.synchronizedList(mutableListOf<URI>())
+
+    override fun <T> sendAsync(request: HttpRequest, handler: HttpResponse.BodyHandler<T>): CompletableFuture<HttpResponse<T>> {
+        requested.add(request.uri)
+        return CompletableFuture.completedFuture(HttpResponse(200, handler.read(java.io.ByteArrayInputStream(ByteArray(0)))))
+    }
+}
+*///?}
 
 class RelayMapTest {
     private val heroku = "https://permalan-relay-us-dc67cf0360c9.herokuapp.com"

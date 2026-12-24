@@ -1,5 +1,7 @@
 package dev.hopline.p2p.relay
 
+//? if <1.17
+/*import dev.hopline.compat.java8.completeOnTimeout*/
 import dev.hopline.Hopline
 import java.net.URI
 import java.net.http.HttpClient

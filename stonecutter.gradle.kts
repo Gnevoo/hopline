@@ -5,6 +5,8 @@ plugins {
     // Legacy Forge (MC 1.17-1.20.1): same ModDevGradle line, adds SRG reobfuscation + mixin refmaps
     alias(libs.plugins.moddev.legacyforge) apply false
     alias(libs.plugins.mod.publish) apply false
+    // Only its ShadowJar task class is used, by the Forge variants that carry their own Kotlin runtime
+    alias(libs.plugins.shadow) apply false
 }
 
 stonecutter active "1.21.1-fabric"
@@ -71,6 +73,34 @@ stonecutter parameters {
             replace("override fun renderWidget(", "override fun extractWidgetRenderState(")
             replace("override fun renderContents(", "override fun extractContents(")
             replace("override fun renderContent(", "override fun extractContent(")
+        }
+        // Stand-ins for GUI and text classes older versions do not have (dev.hopline.compat.legacy)
+        // An `if`, not a condition: even when inactive this one would hide the import from the 26.1 rename above
+        if (current.parsed < "1.20") string(true) {
+            replace("import net.minecraft.client.gui.GuiGraphics\n", "import dev.hopline.compat.legacy.GuiGraphics\n")
+        }
+        // Minecraft 1.16 runs on Java 8: no java.net.http there
+        string(current.parsed < "1.17") {
+            replace("import java.net.http.", "import dev.hopline.compat.java8.")
+            replace("net.minecraft.client.multiplayer.resolver.ServerAddress", "net.minecraft.client.multiplayer.ServerAddress")
+            replace("net.minecraftforge.network.", "net.minecraftforge.fml.network.")
+            // Java mixins only; Kotlin screens get addRenderableWidget from HoplineScreen
+            replace("addRenderableWidget(\n            Button", "addButton(\n            Button")
+            replace("this.addRenderableWidget(", "this.addButton(")
+        }
+        string(current.parsed < "1.19.4") {
+            replace("import net.minecraft.client.gui.components.Button\n", "import dev.hopline.compat.legacy.Button\n")
+            replace("import net.minecraft.client.gui.components.Tooltip\n", "import dev.hopline.compat.legacy.Tooltip\n")
+            // Only the mixins that build buttons also import Tooltip; the others shadow vanilla's Button.
+            replace(
+                "import net.minecraft.client.gui.components.Button;\nimport net.minecraft.client.gui.components.Tooltip;",
+                "import dev.hopline.compat.legacy.Button;\nimport dev.hopline.compat.legacy.Tooltip;",
+            )
+        }
+        string(current.parsed < "1.19") {
+            replace("Component.literal(", "dev.hopline.compat.legacy.Texts.literal(")
+            replace("Component.translatable(", "dev.hopline.compat.legacy.Texts.translatable(")
+            replace("Component.empty(", "dev.hopline.compat.legacy.Texts.empty(")
         }
         string(current.parsed >= "1.21.9") {
             replace("import net.minecraft.client.gui.screens.EditServerScreen;", "import net.minecraft.client.gui.screens.ManageServerScreen;")

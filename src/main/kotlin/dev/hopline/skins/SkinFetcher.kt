@@ -1,6 +1,6 @@
 package dev.hopline.skins
 
-import com.google.gson.JsonParser
+import dev.hopline.util.parseJson
 import dev.hopline.util.arr
 import dev.hopline.util.obj
 import dev.hopline.util.str
@@ -61,7 +61,7 @@ internal class SkinFetcher(
     }
 
     private fun lookupMojang(name: String): FetchedSkin? {
-        val encoded = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20")
+        val encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
         val profileReq = HttpRequest.newBuilder(URI.create("${mojangApi.trimEnd('/')}/users/profiles/minecraft/$encoded"))
             .timeout(REQUEST_TIMEOUT)
             .GET()
@@ -86,7 +86,7 @@ internal class SkinFetcher(
             ?: return null
 
         val texturesJson = try {
-            JsonParser.parseString(String(Base64.getDecoder().decode(texturesValue), StandardCharsets.UTF_8)).asJsonObject
+            parseJson(String(Base64.getDecoder().decode(texturesValue), StandardCharsets.UTF_8)).asJsonObject
         } catch (e: RuntimeException) {
             throw SkinFetchException(ERROR_NETWORK)
         }
@@ -117,7 +117,7 @@ internal class SkinFetcher(
         val bytes = response.body().use { readBody(it, MAX_JSON_BYTES, ERROR_NETWORK) }
         if (status != 200) throw SkinFetchException(ERROR_NETWORK)
         return try {
-            JsonParser.parseString(String(bytes, StandardCharsets.UTF_8)).asJsonObject
+            parseJson(String(bytes, StandardCharsets.UTF_8)).asJsonObject
         } catch (e: RuntimeException) {
             throw SkinFetchException(ERROR_NETWORK)
         }

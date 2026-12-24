@@ -1,6 +1,7 @@
 package dev.hopline.p2p
 
 import dev.hopline.api.transport.Text
+import dev.hopline.util.writeUtf8
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -57,7 +58,7 @@ class VoiceModsTest {
         VoiceMods.testConfigDir = dir
         assertEquals(25565, VoiceMods.plasmoPort(25565))
         Files.createDirectories(dir.resolve("plasmovoice"))
-        Files.writeString(dir.resolve("plasmovoice").resolve("config.toml"), "[host]\nport = 4000\n")
+        writeUtf8(dir.resolve("plasmovoice").resolve("config.toml"), "[host]\nport = 4000\n")
         assertEquals(4000, VoiceMods.plasmoPort(25565))
     }
 

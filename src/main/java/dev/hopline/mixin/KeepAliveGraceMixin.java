@@ -3,7 +3,6 @@ package dev.hopline.mixin;
 import dev.hopline.join.TunnelGuests;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -69,6 +68,6 @@ public abstract class KeepAliveGraceMixin {
     }
 
     private static boolean hopline$isTimeout(Component reason) {
-        return reason.getContents() instanceof TranslatableContents contents && "disconnect.timeout".equals(contents.getKey());
+        return "disconnect.timeout".equals(dev.hopline.compat.Compat.translationKey(reason));
     }
 }

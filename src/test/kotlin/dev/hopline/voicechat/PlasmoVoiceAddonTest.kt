@@ -5,6 +5,7 @@ import dev.hopline.api.transport.VoiceEndpoint
 import dev.hopline.p2p.HostVoicePort
 import dev.hopline.p2p.VoiceMod
 import dev.hopline.p2p.VoiceMods
+import dev.hopline.util.writeUtf8
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -86,7 +87,7 @@ class PlasmoVoiceAddonTest {
     fun `a port from the config is never changed`() {
         DatagramSocket(0).use { taken ->
             Files.createDirectories(config.resolve("plasmovoice"))
-            Files.writeString(config.resolve("plasmovoice/config.toml"), "[host]\nip = \"0.0.0.0\"\nport = ${taken.localPort}\n")
+            writeUtf8(config.resolve("plasmovoice/config.toml"), "[host]\nip = \"0.0.0.0\"\nport = ${taken.localPort}\n")
             val server = created()
             assertEquals(true, runCatching { server.start("0.0.0.0", taken.localPort) }.isFailure)
             assertEquals(listOf(VoiceEndpoint("plasmo", taken.localPort)), HoplineVoice.hostEndpoints(25565))

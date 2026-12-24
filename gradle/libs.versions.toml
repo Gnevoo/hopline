@@ -4,11 +4,16 @@
 kotlin = "2.4.21"
 moddev = "2.0.151"
 mod-publish = "2.2.1"
+shadow = "9.6.1"
+architectury-loom = "1.17.495"
 junit = "5.11.4"
+bouncycastle = "1.87"
 voicechat-api = "2.6.13"
 plasmo-api = "2.1.0"
 
 [libraries]
+# Cryptography Java 8 lacks (Minecraft 1.16 only); bundled relocated and trimmed to what is used
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk15to18", version.ref = "bouncycastle" }
 voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref = "voicechat-api" }
 plasmo-api-common = { module = "su.plo.voice.api:common", version.ref = "plasmo-api" }
 plasmo-api-server = { module = "su.plo.voice.api:server", version.ref = "plasmo-api" }
@@ -27,3 +32,6 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }
 moddev-legacyforge = { id = "net.neoforged.moddev.legacyforge", version.ref = "moddev" }
 mod-publish = { id = "me.modmuss50.mod-publish-plugin", version.ref = "mod-publish" }
+# Forge 1.16.5 only (forge-1.16)
+architectury-loom = { id = "dev.architectury.loom", version.ref = "architectury-loom" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

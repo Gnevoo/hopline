@@ -1,6 +1,8 @@
 package dev.hopline.commands
 
 import dev.hopline.compat.isOwner
+import dev.hopline.compat.playerOrNull
+import dev.hopline.compat.reply
 import dev.hopline.compat.hostServer
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
@@ -27,7 +29,7 @@ object PingCommand {
     }
 
     private fun self(ctx: CommandContext<CommandSourceStack>): Int {
-        val player = ctx.source.player ?: return 0
+        val player = ctx.source.playerOrNull ?: return 0
         report(ctx.source, "hopline.ping.self", player)
         return 1
     }
@@ -44,12 +46,9 @@ object PingCommand {
 
     private fun all(ctx: CommandContext<CommandSourceStack>): Int {
         val players = ctx.source.server.playerList.players.sortedBy { it.gameProfile.name.lowercase() }
-        ctx.source.sendSuccess(
-            {
-                if (players.size == 1) Component.translatable("hopline.ping.all_header_one")
-                else Component.translatable("hopline.ping.all_header", players.size)
-            },
-            false,
+        ctx.source.reply(
+            if (players.size == 1) Component.translatable("hopline.ping.all_header_one")
+            else Component.translatable("hopline.ping.all_header", players.size),
         )
         for (p in players) report(ctx.source, "hopline.ping.other", p)
         return players.size
@@ -60,7 +59,7 @@ object PingCommand {
     /** Sends the player's line once their pong is back (or a "no reply" line after 5 s). */
     private fun report(source: CommandSourceStack, key: String, player: ServerPlayer) {
         if (isHost(player)) {
-            source.sendSuccess({ Component.translatable("hopline.ping.host", player.gameProfile.name) }, false)
+            source.reply(Component.translatable("hopline.ping.host", player.gameProfile.name))
             return
         }
         LivePing.measure(player) { ms ->
@@ -69,7 +68,7 @@ object PingCommand {
             } else {
                 Component.translatable("hopline.ping.no_reply").withStyle(ChatFormatting.RED)
             }
-            source.sendSuccess({ Component.translatable(key, player.gameProfile.name, value) }, false)
+            source.reply(Component.translatable(key, player.gameProfile.name, value))
         }
     }
 
