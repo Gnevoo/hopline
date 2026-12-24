@@ -257,3 +257,21 @@ On Forge up to 1.20.1 the guest is already in the world when the password is ask
 then was dropped. Simple Voice Chat asks for its key once, on joining, so a world with passwords had no voice for
 guests. Those packets now wait (`HeldPackets`, 64 packets or 256 KB per guest) and are handled once the password is
 right; after a wrong one they are thrown away.
+
+## Voice with an invite older than the host's voice mod (2026-12-24)
+
+The voice servers were only named in the invite. A guest with a saved one, from before the host installed a voice mod
+or with the port of an earlier session, had no voice until it got a new invite. Now the guest asks the host.
+
+- **Where:** over the established P2P session, encrypted, on datagram channel 7 (`VoiceQuery`). Considered and dropped:
+  the handshake's `WELCOME` (released guests only accept its exact acknowledgement), the signaling (it only goes from
+  guest to host; an answer would need a new path on the relay, ntfy and the cloud) and a KCP stream (an older host would
+  connect it to the game's port).
+- **Only the guest starts, and the host only answers**, so neither side has to know the other's version. Every released
+  host ignores the question: from 1.1.0 the channel has no handler, and in 1.0.0 its number is even, which never opens
+  a stream. A new channel for another purpose must also be an odd one (3, 5) to keep that.
+- **Nothing waits for the answer** (`GuestVoices`). The bridges start with what the invite says and are corrected when
+  the answer comes, normally one round trip after connecting. The question is repeated for 10 s: datagrams get lost, and
+  a host that just opened its world may still be waiting for its voice server's port. Without an answer the invite's
+  values stay. "The host doesn't have it" is only written to the chat after the answer, or after those 10 s.
+- The answer wins over the invite, also when it is empty (the host removed the mod).

@@ -136,9 +136,13 @@ object P2pSignal {
             relay = if (relayOk) parsed.relay else null,
             rid = if (relayOk) parsed.rid else null,
             voice = parsed.voice?.takeIf { it in 1..65535 },
-            vc = parsed.vc?.filter { it != null && !it.mod.isNullOrBlank() && it.port in 1..65535 && it.ch in 0..7 }?.takeIf { it.isNotEmpty() },
+            vc = parsed.vc?.let(::validVoices)?.takeIf { it.isNotEmpty() },
         )
     }
+
+    /** [voices] as they came over the network, without the unusable ones. */
+    fun validVoices(voices: List<VoiceSpec>): List<VoiceSpec> =
+        voices.filter { it != null && !it.mod.isNullOrBlank() && it.port in 1..65535 && it.ch in 0..7 }
 
     fun encodeRequest(request: ClientRequest): ByteArray =
         gson.toJson(request).toByteArray(Charsets.UTF_8)
