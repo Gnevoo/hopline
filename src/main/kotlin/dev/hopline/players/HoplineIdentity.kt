@@ -2,7 +2,6 @@ package dev.hopline.players
 
 import dev.hopline.Hopline
 import dev.hopline.compat.nameOrNull
-import dev.hopline.mixin.HoplineServerAccessor
 import com.mojang.authlib.GameProfile
 import dev.hopline.compat.offlineUuid
 import dev.hopline.compat.singleplayerId
@@ -64,7 +63,7 @@ object HoplineIdentity {
             if (expectedLevelId == null || registry == null) {
                 return profile
             }
-            val levelId = (server as? HoplineServerAccessor)?.`hopline$getStorageSource`()?.levelId ?: return profile
+            val levelId = dev.hopline.compat.levelIdOf(server) ?: return profile
             if (levelId != expectedLevelId) {
                 return profile
             }

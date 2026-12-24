@@ -1,6 +1,8 @@
 package dev.hopline.forge.mixin;
 
 import dev.hopline.forge.HoplineForgeAuth;
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundEditBookPacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
@@ -160,13 +162,19 @@ public abstract class AuthFreezeMixin {
     }
 
     /**
-     * Other mods' C2S packets would let a frozen guest act through them. Only the channels the
-     * password answer and Forge's own handshake travel on stay open.
+     * Other mods' C2S packets would let a frozen guest act through them, so they wait until the
+     * password is right (see HeldPackets). Only the channels the password answer and Forge's own
+     * handshake travel on stay open.
      */
     @Inject(method = "handleCustomPayload", at = @At("HEAD"), cancellable = true)
     private void hopline$freezeCustomPayload(ServerboundCustomPayloadPacket packet, CallbackInfo ci) {
         if (!hopline$frozen()) return;
-        String namespace = ((net.minecraftforge.network.ICustomPacket<?>) packet).getName().getNamespace();
-        if (!namespace.equals("hopline") && !namespace.equals("forge") && !namespace.equals("fml") && !namespace.equals("minecraft")) ci.cancel();
+        net.minecraftforge.network.ICustomPacket<?> custom = (net.minecraftforge.network.ICustomPacket<?>) packet;
+        String namespace = custom.getName().getNamespace();
+        if (namespace.equals("hopline") || namespace.equals("forge") || namespace.equals("fml") || namespace.equals("minecraft")) return;
+        ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
+        FriendlyByteBuf data = new FriendlyByteBuf(Unpooled.copiedBuffer(custom.getInternalData()));
+        ServerboundCustomPayloadPacket copy = new ServerboundCustomPayloadPacket(custom.getName(), data);
+        if (HoplineForgeAuth.hold(self.player, data.readableBytes(), () -> self.handleCustomPayload(copy))) ci.cancel();
     }
 }

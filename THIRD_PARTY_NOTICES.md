@@ -51,14 +51,14 @@ under CC0 1.0 (or, at your option, Apache-2.0 or Apache-2.0 with LLVM exceptions
 
 ## Kotlin standard library — JetBrains s.r.o. and contributors
 
-The Forge jars for 1.16.5, 1.18.2 and 1.19.2 contain the parts of the Kotlin standard library that
+The Forge jars for 1.12.2, 1.16.5, 1.18.2 and 1.19.2 contain the parts of the Kotlin standard library that
 Hopline uses, moved to the package `dev.hopline.shadow.kotlin`. Source:
 https://github.com/JetBrains/kotlin . Licensed under the Apache License, Version 2.0:
 https://www.apache.org/licenses/LICENSE-2.0
 
 ## Bouncy Castle — The Legion of the Bouncy Castle Inc.
 
-The 1.16.5 jars contain the parts of Bouncy Castle (X25519, Ed25519 and ChaCha20-Poly1305, which
+The 1.12.2 and 1.16.5 jars contain the parts of Bouncy Castle (X25519, Ed25519 and ChaCha20-Poly1305, which
 Java 8 lacks) that Hopline uses, moved to the package `dev.hopline.shadow.bouncycastle`.
 Source: https://github.com/bcgit/bc-java . Licensed under the Bouncy Castle Licence (MIT):
 
@@ -79,9 +79,34 @@ DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Brigadier — Microsoft Corporation
+
+The Forge 1.12.2 jar contains Brigadier, the command library that Minecraft itself has included since
+1.13, moved to the package `dev.hopline.shadow`. Source: https://github.com/Mojang/brigadier . Licensed
+under the MIT License:
+
+```
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
 ## Root certificates
 
-`assets/hopline/certs/extra-roots.pem` (1.16.5 jars only) holds public root certificates of Amazon,
+`assets/hopline/certs/extra-roots.pem` (1.12.2 and 1.16.5 jars only) holds public root certificates of Amazon,
 DigiCert, Google Trust Services, ISRG (Let's Encrypt) and USERTrust, because old Java 8 runtimes do
 not know them and could not connect to the relays.
 

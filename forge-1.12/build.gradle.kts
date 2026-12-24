@@ -1,0 +1,209 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import com.gtnewhorizons.retrofuturagradle.mcp.ReobfuscatedJar
+import groovy.json.JsonSlurper
+import java.util.jar.JarFile
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.gtnewhorizons.retrofuturagradle") version "2.0.10"
+    alias(libs.plugins.kotlin.jvm)
+    // Only its ShadowJar task class is used
+    alias(libs.plugins.shadow) apply false
+}
+
+// Everything version-specific comes from the main build (build.forge12.gradle.kts).
+fun fromMain(name: String): String = providers.gradleProperty("hopline.$name").get()
+val generated = file(fromMain("sources"))
+
+version = fromMain("mod_version")
+base.archivesName = "hopline-forge-1.12.2"
+
+val shade: Configuration by configurations.creating { isTransitive = false }
+val mapped = layout.buildDirectory.dir("mapped")
+
+minecraft {
+    mcVersion = "1.12.2"
+    mcpMappingChannel = "stable"
+    mcpMappingVersion = "39"
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven("https://maven.cleanroommc.com") { name = "CleanroomMC" } }
+        filter {
+            includeGroup("zone.rong")
+            includeGroup("com.cleanroommc")
+        }
+    }
+    exclusiveContent {
+        forRepository { maven("https://libraries.minecraft.net") { name = "Mojang" } }
+        filter { includeModule("com.mojang", "brigadier") }
+    }
+    // Simple Voice Chat's API, compile only (see build.forge.gradle.kts)
+    exclusiveContent {
+        forRepository { maven("https://maven.maxhenkel.de/repository/public") { name = "henkelmax" } }
+        filter { includeGroup("de.maxhenkel.voicechat") }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    val mixin = modUtils.enableMixins("zone.rong:mixinbooter:${fromMain("mixinbooter")}", "hopline.refmap.json").toString()
+    implementation(mixin) { isTransitive = false }
+    annotationProcessor(mixin)
+
+    // The jar carries relocated copies of what 1.12.2 and Java 8 lack, trimmed to what is used.
+    shade("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")
+    shade(libs.bouncycastle)
+    shade(libs.brigadier)
+    compileOnly(libs.bouncycastle)
+    implementation(libs.brigadier)
+    compileOnly(libs.voicechat.api)
+
+    testImplementation(libs.bouncycastle)
+    testImplementation(libs.voicechat.api)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
+    testImplementation(libs.kotlin.test.junit5)
+}
+
+/**
+ * The shared sources with the names 1.12.2 has (names.txt). Files that exist in src/ replace the shared ones;
+ * what only makes sense on newer versions is left out.
+ */
+val mapNames = tasks.register("mapNames") {
+    val names = file("names.txt")
+    val own = fileTree("src") { include("**/*.kt", "**/*.java") }
+    val from = files(generated.resolve("main"), generated.resolve("test"))
+    val out = mapped
+    val ownRoot = file("src")
+    val sources = generated
+    inputs.file(names)
+    inputs.files(own)
+    inputs.files(from)
+    outputs.dir(out)
+    doLast {
+        val table = names.readLines().filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { line -> line.split('\t').let { it[0] to it[1] } }
+            .sortedByDescending { it.first.length }
+            .map { (modern, old) -> Regex(Regex.escape(modern) + "(?![A-Za-z0-9_])") to Regex.escapeReplacement(old) }
+        val skipped = Regex("""dev/hopline/(mixin|fabric|forge|neoforge|compat/legacy)/.*|.*/((RowList|HoplineConfirmScreen)\.kt|PlasmoVoice\w+\.(java|kt))""")
+        val replaced = own.files.map { it.relativeTo(ownRoot).invariantSeparatorsPath }.toSet()
+        val target = out.get().asFile
+        target.deleteRecursively()
+        for (set in listOf("main", "test")) for (language in listOf("java", "kotlin")) {
+            val root = sources.resolve("$set/$language")
+            root.walkTopDown().filter { it.isFile }.forEach { source ->
+                val path = source.relativeTo(root).invariantSeparatorsPath
+                if (skipped.matches(path) || "$set/$language/$path" in replaced) return@forEach
+                var text = source.readText()
+                for ((modern, old) in table) text = text.replace(modern, old)
+                text = text.replace("Minecraft.getInstance()", "Minecraft.getMinecraft()")
+                    .replace(Regex("""(dev\.hopline\.mc\.)?Style\.EMPTY"""), "null")
+                if (language == "kotlin") {
+                    text = text.replaceFirst(Regex("(?m)^(package .*)$"), "$1\n\nimport dev.hopline.mc.*")
+                }
+                target.resolve("$set/$language/$path").apply { parentFile.mkdirs() }.writeText(text)
+            }
+        }
+    }
+}
+
+/** 1.12.2 reads its texts from key=value files. */
+val oldLanguages = tasks.register("oldLanguages") {
+    val from = generated.resolve("main/resources/assets/hopline/lang")
+    val out = layout.buildDirectory.dir("languages")
+    inputs.dir(from)
+    outputs.dir(out)
+    doLast {
+        for (file in from.listFiles().orEmpty().filter { it.extension == "json" }) {
+            val texts = JsonSlurper().parse(file, "UTF-8") as Map<*, *>
+            out.get().file("assets/hopline/lang/${file.nameWithoutExtension}.lang").asFile.apply { parentFile.mkdirs() }
+                .writeText(texts.entries.joinToString("\n", postfix = "\n") { (key, text) -> "$key=${text.toString().replace("\n", " ")}" })
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java.setSrcDirs(listOf("src/main/java", mapped.map { it.dir("main/java") }))
+        resources.srcDir(oldLanguages)
+    }
+    test { java.setSrcDirs(emptyList<File>()) }
+}
+kotlin.sourceSets {
+    main { kotlin.setSrcDirs(listOf("src/main/kotlin", "src/main/java", mapped.map { it.dir("main/kotlin") }, mapped.map { it.dir("main/java") })) }
+    test { kotlin.setSrcDirs(listOf("src/test/kotlin", mapped.map { it.dir("test/kotlin") })) }
+}
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(8) } }
+
+kotlin {
+    jvmToolchain(8)
+    compilerOptions { jvmTarget = JvmTarget.JVM_1_8 }
+}
+
+tasks {
+    // RetroFuturaGradle does not know that the Kotlin plugin also adds tasks to its source sets
+    named("compileInjectedTagsKotlin") { dependsOn("injectTags") }
+    named("compilePatchedMcKotlin") { dependsOn("decompressDecompiledSources") }
+    named("compileMcLauncherKotlin") { dependsOn("createMcLauncherFiles") }
+    compileKotlin { dependsOn(mapNames) }
+    compileJava { dependsOn(mapNames) }
+    compileTestKotlin { dependsOn(mapNames) }
+
+    test {
+        useJUnitPlatform()
+        systemProperty("hopline.relays", "off")
+    }
+
+    processResources {
+        val props = listOf("mod_id", "mod_name", "version", "description", "mod_author")
+            .associateWith { providers.gradleProperty("hopline.res.$it").getOrElse("") }
+        inputs.properties(props)
+        filesMatching("mcmod.info") { expand(props) }
+        from(generated.resolve("main/resources")) { include("assets/hopline/icon.png", "assets/hopline/certs/**") }
+    }
+
+    withType<Jar> {
+        from("../LICENSE") { rename { "${it}_Hopline" } }
+    }
+
+    val shadedJar = register<ShadowJar>("shadedJar") {
+        archiveClassifier = "shaded"
+        destinationDirectory = layout.buildDirectory.dir("devlibs")
+        configurations = listOf(shade)
+        addMultiReleaseAttribute = false
+        // The tweak class makes every MixinBooter read the config (before 12 it did not look for it by itself)
+        manifest.attributes(
+            "MixinConfigs" to "hopline.mixins.json",
+            "TweakClass" to "org.spongepowered.asm.launch.MixinTweaker",
+            "TweakOrder" to "0",
+            "FMLCorePluginContainsFMLMod" to "true",
+            "ForceLoadAsMod" to "true",
+        )
+        from(sourceSets.main.map { it.output })
+        relocate("kotlin", "dev.hopline.shadow.kotlin")
+        relocate("org.bouncycastle", "dev.hopline.shadow.bouncycastle")
+        relocate("com.mojang.brigadier", "dev.hopline.shadow.brigadier")
+        exclude(
+            "META-INF/*.kotlin_module", "**/*.kotlin_builtins", "META-INF/versions/**", "META-INF/maven/**",
+            "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/services/java.security.Provider", "org/bouncycastle/**/*.properties",
+        )
+        sourceSetsClassesDirs.from(sourceSets.main.map { it.output.classesDirs })
+        minimize()
+    }
+
+    named<ReobfuscatedJar>("reobfJar") {
+        inputJar = shadedJar.flatMap { it.archiveFile }
+        doLast {
+            // Without these the mod loads but none of its mixins do, and nobody says so
+            JarFile(archiveFile.get().asFile).use { jar ->
+                check(jar.manifest.mainAttributes.getValue("MixinConfigs") == "hopline.mixins.json") { "MixinConfigs is missing from the manifest" }
+                checkNotNull(jar.manifest.mainAttributes.getValue("TweakClass")) { "TweakClass is missing from the manifest" }
+                checkNotNull(jar.getEntry("hopline.refmap.json")) { "The refmap is missing" }
+            }
+        }
+    }
+}
