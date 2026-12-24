@@ -77,9 +77,15 @@ internal object HopScheme : InviteScheme {
 
     private fun fill(data: ServerData) {
         data.status = Component.literal("Hopline")
+        //? if >=1.13 {
         data.playerList = emptyList()
         data.version = Component.literal(mcVersionName())
         data.protocol = mcProtocolVersion()
+        //?} else {
+        /*data.playerList = ""
+        data.gameVersion = mcVersionName()
+        data.version = mcProtocolVersion()
+        *///?}
     }
 
     private val presenceCache = PresenceCache()

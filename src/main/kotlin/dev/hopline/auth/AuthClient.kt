@@ -92,13 +92,17 @@ object AuthClient {
         }
     }
 
-    private class CheckingScreen(private val underlying: Screen?) : Screen(Component.translatable("hopline.auth.checking")) {
+    private class CheckingScreen(private val underlying: Screen?) :
+        //? if >=1.13 {
+        Screen(Component.translatable("hopline.auth.checking")) {
+        //?} else
+        /*dev.hopline.client.ui.HoplineScreen(Component.translatable("hopline.auth.checking")) {*/
         override fun tick() {
             super.tick()
             underlying?.tick()
         }
 
-        //? if >=1.20 {
+        //? if >=1.20 || <1.13 {
         override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
             //? if >=1.20.5 {
             super.render(guiGraphics, mouseX, mouseY, partialTick)

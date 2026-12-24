@@ -771,3 +771,7 @@ fun ServerPlayer.latencyMs(): Int =
     connection.latency()
     //?} else
     /*latency*/
+
+/** The name of the folder of the world that [server] runs. */
+fun levelIdOf(server: MinecraftServer): String? =
+    (server as? dev.hopline.mixin.HoplineServerAccessor)?.`hopline$getStorageSource`()?.levelId

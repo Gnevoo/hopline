@@ -9,11 +9,14 @@ architectury-loom = "1.17.495"
 junit = "5.11.4"
 bouncycastle = "1.87"
 voicechat-api = "2.6.13"
+brigadier = "1.0.18"
 plasmo-api = "2.1.0"
 
 [libraries]
 # Cryptography Java 8 lacks (Minecraft 1.16 only); bundled relocated and trimmed to what is used
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk15to18", version.ref = "bouncycastle" }
+# Mojang's command library, which Minecraft has from 1.13 on; bundled relocated on 1.12.2
+brigadier = { module = "com.mojang:brigadier", version.ref = "brigadier" }
 voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref = "voicechat-api" }
 plasmo-api-common = { module = "su.plo.voice.api:common", version.ref = "plasmo-api" }
 plasmo-api-server = { module = "su.plo.voice.api:server", version.ref = "plasmo-api" }

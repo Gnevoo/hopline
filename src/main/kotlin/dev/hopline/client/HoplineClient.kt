@@ -17,7 +17,6 @@ import dev.hopline.compat.show
 import dev.hopline.host.HoplineHost
 import dev.hopline.invite.InviteSchemes
 import dev.hopline.join.ActiveTunnel
-import dev.hopline.mixin.HoplineServerAccessor
 import dev.hopline.players.HoplinePlayers
 import dev.hopline.players.IdentityRegistry
 import dev.hopline.players.LocalPlayerDataStore
@@ -96,6 +95,7 @@ object HoplineClient {
     @JvmStatic
     fun init() {
         dev.hopline.p2p.HostVoiceSocket.enabled = true
+        //? if >=1.13
         if (dev.hopline.p2p.VoiceMods.installed(dev.hopline.p2p.VoiceMod.PLASMO)) dev.hopline.voicechat.PlasmoVoiceHook.install()
         ConnectLogMask.install()
         InviteSchemes.register(HopScheme)
@@ -290,7 +290,7 @@ object HoplineClient {
         server !is IntegratedServer || lastStoppedServer?.get() === server
 
     private fun levelIdOf(server: IntegratedServer): String? =
-        (server as? HoplineServerAccessor)?.`hopline$getStorageSource`()?.levelId
+        dev.hopline.compat.levelIdOf(server)
 
     /** Reads "modid@version" entries from [Hopline.modListProvider], splitting at the last '@'. */
     private fun installedVersion(modId: String): String? {
