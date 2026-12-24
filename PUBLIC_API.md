@@ -69,6 +69,7 @@ Stable API for add-on routes (another way to reach a host, e.g. an add-on mod). 
 ## dev.hopline.compat
 
 - `dev.hopline.compat.WireCompat` — frozen protocol identifiers (handshake salt, ntfy/auth/skin prefixes, payload ids, relay placeholder); never rename or reformat.
+- `dev.hopline.compat.java8` — only in the 1.16.5 and 1.12.2 jars: the part of `java.net.http` Hopline and PermaLAN use, with the same names (`HttpClient`, `HttpRequest`, `HttpResponse`, `HttpHeaders`, `HttpTimeoutException`, `WebSocket`).
 - `dev.hopline.compat.mcVersionName` — the running Minecraft version name.
 - `dev.hopline.compat.mcProtocolVersion` — the running Minecraft protocol version.
 - `dev.hopline.compat.pushPose` — `GuiGraphics.pushPose()` across versions.
