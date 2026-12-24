@@ -43,8 +43,9 @@ tasks {
 
     val copyJar = register<Copy>("copyJar") {
         dependsOn(forgeJar)
-        from(rootProject.file("forge-1.12/build/libs/hopline-forge-1.12.5-${sc.properties["mod.version"]}.jar"))
+        from(rootProject.file("forge-1.12/build/libs/hopline-forge-1.12.2-${sc.properties["mod.version"]}.jar"))
         into(layout.buildDirectory.dir("libs"))
+        doLast { check(!outputs.files.asFileTree.isEmpty) { "The nested build left no jar" } }
     }
     assemble { dependsOn(copyJar) }
     check { dependsOn(forgeTest) }
@@ -60,7 +61,7 @@ tasks {
 
 // Publishing to Modrinth and CurseForge: `./gradlew publishMods` (tokens come from the environment).
 publishMods {
-    file = layout.file(tasks.named<Copy>("copyJar").map { it.outputs.files.singleFile.resolve("hopline-forge-1.12.5-${sc.properties["mod.version"]}.jar") })
+    file = layout.file(tasks.named<Copy>("copyJar").map { it.outputs.files.singleFile.resolve("hopline-forge-1.12.2-${sc.properties["mod.version"]}.jar") })
     displayName = "Hopline ${sc.properties["mod.version"]} (Forge 1.12.2)"
     version = "${sc.properties["mod.version"]}+1.12.2-forge"
     changelog = providers.environmentVariable("CHANGELOG").orElse("See https://github.com/Gnevoo/hopline/releases")

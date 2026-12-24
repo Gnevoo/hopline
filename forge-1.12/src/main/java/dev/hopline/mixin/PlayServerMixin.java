@@ -4,10 +4,13 @@ import dev.hopline.commands.LivePing;
 import dev.hopline.compat.Compat;
 import dev.hopline.forge.HoplineForgeAuth;
 import dev.hopline.join.TunnelGuests;
+import io.netty.buffer.Unpooled;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.NetworkManager;
+import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.client.CPacketConfirmTransaction;
+import net.minecraft.network.play.client.CPacketCustomPayload;
 import net.minecraft.util.text.ITextComponent;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -48,9 +51,19 @@ public abstract class PlayServerMixin {
         "processPlayer", "processVehicleMove", "processPlayerDigging", "processTryUseItemOnBlock", "processTryUseItem",
         "processUseEntity", "processChatMessage", "processEntityAction", "processClickWindow", "func_194308_a",
         "processEnchantItem", "processCreativeInventoryAction", "processUpdateSign", "processClientStatus",
-        "processPlayerAbilities", "handleSpectate", "processSteerBoat", "processCustomPayload",
+        "processPlayerAbilities", "handleSpectate", "processSteerBoat",
     }, at = @At("HEAD"), cancellable = true)
     private void hopline$freezeUntilPassword(CallbackInfo ci) {
         if (HoplineForgeAuth.isPending(player)) ci.cancel();
+    }
+
+    /** What other mods send waits until then (see HeldPackets). Hopline's own answer comes through Forge's channels, not here. */
+    @Inject(method = "processCustomPayload", at = @At("HEAD"), cancellable = true)
+    private void hopline$holdUntilPassword(CPacketCustomPayload packet, CallbackInfo ci) {
+        if (!HoplineForgeAuth.isPending(player)) return;
+        NetHandlerPlayServer self = (NetHandlerPlayServer) (Object) this;
+        PacketBuffer data = new PacketBuffer(Unpooled.copiedBuffer(packet.getBufferData()));
+        CPacketCustomPayload copy = new CPacketCustomPayload(packet.getChannelName(), data);
+        if (HoplineForgeAuth.hold(player, data.readableBytes(), () -> self.processCustomPayload(copy))) ci.cancel();
     }
 }

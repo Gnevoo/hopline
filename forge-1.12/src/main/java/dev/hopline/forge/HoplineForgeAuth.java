@@ -5,6 +5,7 @@ import dev.hopline.auth.AuthAnswerPayload;
 import dev.hopline.auth.AuthChallengePayload;
 import dev.hopline.auth.AuthClient;
 import dev.hopline.auth.AuthHost;
+import dev.hopline.auth.HeldPackets;
 import dev.hopline.compat.Compat;
 import dev.hopline.compat.legacy.Texts;
 import dev.hopline.mc.TextKt;
@@ -37,6 +38,8 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class HoplineForgeAuth {
     private static final long TIMEOUT_MILLIS = 60_000;
     private static final Map<UUID, ScheduledFuture<?>> PENDING = new ConcurrentHashMap<>();
+    /** Packets of other mods, kept until the password is right. */
+    private static final Map<UUID, HeldPackets> HELD = new ConcurrentHashMap<>();
     private static final ScheduledExecutorService TIMEOUTS = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "Hopline-Auth-Timeout");
         thread.setDaemon(true);
@@ -102,6 +105,7 @@ public final class HoplineForgeAuth {
             });
         }, TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
         clear(uuid);
+        HELD.put(uuid, new HeldPackets());
         PENDING.put(uuid, self[0]);
         HoplineForgeNet.CHANNEL.sendTo(new HoplineForgeNet.Challenge(challenge), player);
     }
@@ -111,9 +115,16 @@ public final class HoplineForgeAuth {
         clear(event.player.getUniqueID());
     }
 
-    private static void clear(UUID uuid) {
+    private static HeldPackets clear(UUID uuid) {
         ScheduledFuture<?> timeout = PENDING.remove(uuid);
         if (timeout != null) timeout.cancel(false);
+        return HELD.remove(uuid);
+    }
+
+    /** False when the guest is not frozen any more and the packet must be handled as usual. */
+    public static boolean hold(EntityPlayerMP player, int size, Runnable deliver) {
+        HeldPackets held = HELD.get(player.getUniqueID());
+        return held != null && held.hold(size, deliver);
     }
 
     static void onChallenge(AuthChallengePayload challenge) {
@@ -125,9 +136,10 @@ public final class HoplineForgeAuth {
         MinecraftServer server = sender.getServer();
         if (server == null) return;
         server.addScheduledTask(() -> {
-            clear(sender.getUniqueID());
+            HeldPackets held = clear(sender.getUniqueID());
             ITextComponent reason = AuthHost.INSTANCE.onAnswer(server, sender.getGameProfile(), answer);
             if (reason != null) sender.connection.disconnect(reason);
+            else if (held != null) held.deliver();
         });
     }
 }

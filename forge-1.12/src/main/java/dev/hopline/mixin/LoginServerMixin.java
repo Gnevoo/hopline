@@ -3,6 +3,7 @@ package dev.hopline.mixin;
 import com.mojang.authlib.GameProfile;
 import dev.hopline.players.HoplineIdentity;
 import dev.hopline.util.LogSafe;
+import io.netty.channel.EventLoop;
 import java.net.SocketAddress;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.server.MinecraftServer;
@@ -25,6 +26,18 @@ public abstract class LoginServerMixin {
         target = "Lnet/minecraft/server/management/PlayerList;allowUserToConnect(Ljava/net/SocketAddress;Lcom/mojang/authlib/GameProfile;)Ljava/lang/String;"))
     private void hopline$remapProfile(CallbackInfo ci) {
         if (loginGameProfile != null) loginGameProfile = HoplineIdentity.remap(server, loginGameProfile);
+    }
+
+    /**
+     * Forge moves the connection on to the game while the network thread may still have to write "login accepted". On
+     * a busy computer that packet then no longer fits the connection's state, and the guest is thrown out as they join
+     * ("Can't serialize unregistered packet"). So let the network thread finish first: it takes no time when idle.
+     */
+    @Inject(method = "tryAcceptPlayer", at = @At(value = "INVOKE", remap = false,
+        target = "Lnet/minecraftforge/fml/common/network/internal/FMLNetworkHandler;fmlServerHandshake(Lnet/minecraft/server/management/PlayerList;Lnet/minecraft/network/NetworkManager;Lnet/minecraft/entity/player/EntityPlayerMP;)V"))
+    private void hopline$sendLoginFirst(CallbackInfo ci) {
+        EventLoop network = networkManager.channel().eventLoop();
+        if (!network.inEventLoop()) network.submit(() -> {}).awaitUninterruptibly(2000L);
     }
 
     @Inject(method = "getConnectionInfo", at = @At("RETURN"), cancellable = true)

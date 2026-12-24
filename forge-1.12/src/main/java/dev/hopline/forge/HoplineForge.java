@@ -4,8 +4,10 @@ import dev.hopline.Hopline;
 import dev.hopline.client.HoplineClient;
 import dev.hopline.commands.PingCommand;
 import dev.hopline.mc.BrigadierCommand;
+import dev.hopline.mixin.HoplineDisconnectedScreenAccessor;
 import dev.hopline.skins.SkinCommand;
 import kotlin.Unit;
+import net.minecraft.client.gui.GuiDisconnected;
 import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
@@ -27,6 +29,10 @@ import java.util.stream.Collectors;
 public class HoplineForge {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        // Without its mixins Hopline would load, do nothing and never say so
+        if (!HoplineDisconnectedScreenAccessor.class.isAssignableFrom(GuiDisconnected.class)) {
+            throw new IllegalStateException("Hopline could not change the game: MixinBooter did not load its mixins. Update MixinBooter, or remove other mods that bundle an old Mixin.");
+        }
         Hopline.setModList(() -> Loader.instance().getActiveModList().stream()
             .map(mod -> mod.getModId() + "@" + mod.getVersion())
             .collect(Collectors.toList()));

@@ -175,7 +175,14 @@ tasks {
         destinationDirectory = layout.buildDirectory.dir("devlibs")
         configurations = listOf(shade)
         addMultiReleaseAttribute = false
-        manifest.attributes("MixinConfigs" to "hopline.mixins.json", "FMLCorePluginContainsFMLMod" to "true")
+        // The tweak class makes every MixinBooter read the config (before 12 it did not look for it by itself)
+        manifest.attributes(
+            "MixinConfigs" to "hopline.mixins.json",
+            "TweakClass" to "org.spongepowered.asm.launch.MixinTweaker",
+            "TweakOrder" to "0",
+            "FMLCorePluginContainsFMLMod" to "true",
+            "ForceLoadAsMod" to "true",
+        )
         from(sourceSets.main.map { it.output })
         relocate("kotlin", "dev.hopline.shadow.kotlin")
         relocate("org.bouncycastle", "dev.hopline.shadow.bouncycastle")
@@ -194,6 +201,7 @@ tasks {
             // Without these the mod loads but none of its mixins do, and nobody says so
             JarFile(archiveFile.get().asFile).use { jar ->
                 check(jar.manifest.mainAttributes.getValue("MixinConfigs") == "hopline.mixins.json") { "MixinConfigs is missing from the manifest" }
+                checkNotNull(jar.manifest.mainAttributes.getValue("TweakClass")) { "TweakClass is missing from the manifest" }
                 checkNotNull(jar.getEntry("hopline.refmap.json")) { "The refmap is missing" }
             }
         }

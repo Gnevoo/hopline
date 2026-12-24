@@ -64,7 +64,10 @@ fun TextureManager.register(id: ResourceLocation, texture: ITextureObject) {
     loadTexture(id, texture)
 }
 
-fun ITextureObject.close() = TextureUtil.deleteTexture(glTextureId)
+/** Deletes the texture and makes it forget its number, so that a second call cannot delete another one. */
+fun ITextureObject.close() {
+    (this as? net.minecraft.client.renderer.texture.AbstractTexture)?.deleteGlTexture()
+}
 
 // --- server list
 

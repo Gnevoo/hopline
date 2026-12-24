@@ -232,3 +232,28 @@ Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
   Central if Central is what refuses the runner.
 - **`-Phopline.variants=1.19.2,1.18.2-forge`** configures only those variants (plus the active one):
   much faster for local work. Without it, every variant is built.
+
+## Minecraft 1.12.2 (2026-12-24)
+
+Forge only, same shared sources, same wire protocol and same `hop1:` invites.
+
+- **Another nested build** (`forge-1.12/`), with RetroFuturaGradle: no other plugin of this project reaches back that
+  far. Stonecutter generates the sources in `:1.12.2-forge`; `mapNames` copies them with the modern class and method
+  names replaced by the old ones (`names.txt`), and `dev.hopline.mc` supplies what 1.12.2 has no equivalent for
+  (text, commands, screens, images). Mixins, Forge events, networking and commands are written for 1.12.2.
+- **MixinBooter is required.** Forge 1.12.2 has no Mixin of its own, and mods that bundle one conflict with each other.
+  The jar names both `MixinConfigs` and the classic `TweakClass`: before version 12 MixinBooter only looks at the second
+  (tested with 10.7 and 12.8). Without its mixins Hopline would load and do nothing, so it stops with a message instead.
+- **Commands go through a bundled Brigadier**, relocated, so `/skin`, `/ping` and `/hopline` keep one definition.
+- **Texts** keep one source: the build turns the JSON language files into the old `.lang` format.
+- **Login order** (`LoginServerMixin`): Forge moves the connection to the game state from the server thread while
+  "login accepted" may still wait on the network thread. On a busy computer the guest was thrown out with "Can't
+  serialize unregistered packet", so the server thread waits until it is written.
+- **No Plasmo Voice.** Simple Voice Chat works as on newer versions.
+
+## Other mods' packets while the password is missing (2026-12-24)
+
+On Forge up to 1.20.1 the guest is already in the world when the password is asked, and what other mods sent until
+then was dropped. Simple Voice Chat asks for its key once, on joining, so a world with passwords had no voice for
+guests. Those packets now wait (`HeldPackets`, 64 packets or 256 KB per guest) and are handled once the password is
+right; after a wrong one they are thrown away.
