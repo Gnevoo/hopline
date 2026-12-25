@@ -124,7 +124,7 @@ public final class HoplineForgeAuth {
                 ServerPlayer pending = server.getPlayerList().getPlayer(uuid);
                 if (pending != null) {
                     // Resolved here, in the host's language: the guest may not have this key.
-                    pending.connection.disconnect(Component.literal(Component.translatable("hopline.auth.timeout").getString()));
+                    pending.connection.disconnect(Component.translatable("hopline.auth.timeout"));
                 }
             });
         }, TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);

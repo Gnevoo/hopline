@@ -69,6 +69,7 @@ Stable API for add-on routes (another way to reach a host, e.g. an add-on mod). 
 ## dev.hopline.compat
 
 - `dev.hopline.compat.WireCompat` — frozen protocol identifiers (handshake salt, ntfy/auth/skin prefixes, payload ids, relay placeholder); never rename or reformat.
+- `dev.hopline.compat.java8` — only in the 1.16.5 and 1.12.2 jars: the part of `java.net.http` Hopline and PermaLAN use, with the same names (`HttpClient`, `HttpRequest`, `HttpResponse`, `HttpHeaders`, `HttpTimeoutException`, `WebSocket`).
 - `dev.hopline.compat.mcVersionName` — the running Minecraft version name.
 - `dev.hopline.compat.mcProtocolVersion` — the running Minecraft protocol version.
 - `dev.hopline.compat.pushPose` — `GuiGraphics.pushPose()` across versions.
@@ -154,6 +155,14 @@ Stable API for add-on routes (another way to reach a host, e.g. an add-on mod). 
 - `dev.hopline.join.TransportConnector` — finds a working path from a host's transports (direct probes, then P2P with the add-on routes alongside) and returns a `Route`.
 - `dev.hopline.join.TransportConnector.Phase` — connection phase reported while trying transports (`DIRECT`, `P2P`, `OTHER`).
 - `dev.hopline.join.TransportConnector.Route` — where to connect (`host`, `port`, `via`, the owning `p2p` client or null, the add-on `tunnel` or null, `closeable`, `close`).
+
+## dev.hopline.mc (Minecraft 1.12.2 only)
+
+Minecraft 1.12.2 has no equivalent for many classes the newer versions share, so the 1.12.2 jar brings its own under the
+newer names: text (`Component`, `Style`, `ChatFormatting`, `FormattedCharSequence`), buffers and data (`FriendlyByteBuf`,
+`CompoundTag`, `LevelResource`), screens (`Screen`, `TitleScreen`, `Font`, `MultiLineLabel`, `SystemToast`) and images
+(`NativeImage`, `DynamicTexture`). The public names of this package follow the same rules as the rest of this list. No
+other version has it.
 
 ## dev.hopline.p2p
 

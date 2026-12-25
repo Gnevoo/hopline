@@ -4,7 +4,9 @@ import dev.hopline.client.InviteFields;
 import dev.hopline.mc.FormattedCharSequence;
 import dev.hopline.mc.FormattedTextField;
 import kotlin.jvm.functions.Function2;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiTextField;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -19,6 +21,10 @@ public abstract class TextFieldMixin implements FormattedTextField {
     @Shadow private String text;
     @Shadow private int maxStringLength;
     @Shadow private int lineScrollOffset;
+    @Shadow private int selectionEnd;
+    @Shadow @Final private FontRenderer fontRenderer;
+
+    @Shadow public abstract int getWidth();
 
     @Unique
     private Function2<? super String, ? super Integer, FormattedCharSequence> hopline$formatter;
@@ -43,5 +49,14 @@ public abstract class TextFieldMixin implements FormattedTextField {
     @Inject(method = "setText", at = @At("HEAD"))
     private void hopline$roomForInviteValue(String value, CallbackInfo ci) {
         if (maxStringLength < 4096 && InviteFields.isInvite(value)) maxStringLength = 4096;
+    }
+
+    /** The game counts letters, not their width: the end of a long invite stayed out and a white block was drawn. */
+    @Inject(method = "setSelectionPos", at = @At("TAIL"))
+    private void hopline$keepCursorInside(int position, CallbackInfo ci) {
+        if (fontRenderer == null || !InviteFields.isInvite(text)) return;
+        while (selectionEnd > lineScrollOffset + fontRenderer.trimStringToWidth(text.substring(lineScrollOffset), getWidth()).length()) {
+            lineScrollOffset++;
+        }
     }
 }

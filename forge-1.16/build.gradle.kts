@@ -56,7 +56,7 @@ dependencies {
     "forge"("net.minecraftforge:forge:${fromMain("forge")}")
 
     // Kotlin for Forge is far behind the Kotlin this project uses, and Java 8 lacks the cryptography:
-    // the jar carries relocated copies of both, trimmed to what is used.
+    // the jar carries relocated copies of both, the cryptography trimmed to what is used.
     shade("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")
     shade(libs.bouncycastle)
     compileOnly(libs.bouncycastle)
@@ -128,7 +128,14 @@ tasks {
             "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/services/java.security.Provider", "org/bouncycastle/**/*.properties",
         )
         sourceSetsClassesDirs.from(sourceSets.main.map { it.output.classesDirs })
-        minimize()
+        // All of Kotlin: the mods built on Hopline use this copy, each a different part of it
+        minimize { exclude(dependency("org.jetbrains.kotlin:kotlin-stdlib:.*")) }
+    }
+
+    // What other mods compile against: the same classes with the usual names of the libraries (see DECISIONS.md)
+    register<RemapJarTask>("remapApiJar") {
+        inputFile = jar.flatMap { it.archiveFile }
+        archiveClassifier = "api"
     }
 
     named<RemapJarTask>("remapJar") {
