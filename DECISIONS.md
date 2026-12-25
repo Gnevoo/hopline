@@ -210,7 +210,7 @@ Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
 
 - **Forge jars before 1.20.1 carry Kotlin.** Kotlin for Forge stops at Kotlin 1.8 there, so those jars
   contain the standard library, relocated to `dev.hopline.shadow.kotlin`, and need no other mod. It is
-  there whole, not only the part Hopline uses: PermaLAN runs on the same copy (since 1.2.1 also on
+  there whole, not only the part Hopline uses: PermaLAN runs on the same copy (since 1.2.2 also on
   1.16.5 and 1.12.2). 1.20.1 and later still use Kotlin for Forge.
 - **1.16.5 runs on Java 8.** `compat/java8` has small stand-ins for `java.net.http` and its WebSocket
   (same names, so the callers only change imports; PermaLAN uses them too), and X25519, Ed25519 and ChaCha20-Poly1305 come
