@@ -40,7 +40,7 @@ jobs:
 
       - uses: actions/setup-java@v5
         with:
-          distribution: temurin
+          distribution: zulu
           # Toolchains: 8 for 1.12.2 and 1.16.5, 17 for 1.18.2-1.20.1, 21 for 1.20.5-1.21.x, 25 for 26.x (Gradle itself runs on 25)
           java-version: |
             8

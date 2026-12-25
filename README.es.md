@@ -75,7 +75,7 @@ Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no
 | 26.1.2 | Sí | Sí | — |
 | 26.2 | Sí | Sí | — |
 | 26.3 | Sí | Sí | — |
-| 26.4.1 | Sí (también 26.4) | Sí (NeoForge en beta) | — |
+| 26.4.1 | Sí | Sí (NeoForge en beta) | — |
 
 - **Requisitos**: Fabric API y Fabric Language Kotlin en Fabric; Kotlin for Forge en NeoForge y en Forge 1.20.1. Forge 1.16.5, 1.18.2 y 1.19.2 no necesitan nada más. Forge 1.12.2 necesita [MixinBooter](https://modrinth.com/mod/mixinbooter) 10.7 o posterior.
 - **Chat de voz en 1.12.2**: funciona Simple Voice Chat; Plasmo Voice no es compatible en esa versión.
