@@ -58,6 +58,11 @@ Players keep their world data with the world, in Hopline as well as in PermaLAN:
 - **Identities.** `identities.json` keeps a stable UUID per player name (premium or not) so
   inventories survive mod changes, VPNs and online/offline switches; the login is remapped by
   `ServerLoginRemapMixin` before the player list sees it. Same file format as PermaLAN.
+- **Players from before.** Vanilla LAN and Essential save friends under their Mojang UUID, and a shared
+  world is in offline mode by default, so they would come back as new players. `KnownPlayers` records
+  every Mojang UUID with a player data file before the first login is resolved: names come from
+  `usercache.json`, and from Mojang for the rest. Newer offline progress under the same name wins, and
+  a name already recorded keeps its UUID.
 - **Skins.** `skins.json` plus immutable `skins/<sha256>.png` blobs, `/skin`, automatic premium
   skins and a client cache (`SkinCache` + `PlayerInfoSkinMixin`). The `permalan:skin` payload id is
   unchanged.

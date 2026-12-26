@@ -60,6 +60,13 @@ internal class SkinFetcher(
         return download(url, normalizedModel, ERROR_INVALID_URL)
     }
 
+    /** Current name of the Mojang account [id]; null if there is none. */
+    fun nameOf(id: java.util.UUID): String? {
+        val url = "${sessionApi.trimEnd('/')}/session/minecraft/profile/${id.toString().replace("-", "")}"
+        val request = HttpRequest.newBuilder(URI.create(url)).timeout(REQUEST_TIMEOUT).GET().build()
+        return getJson(request)?.str("name")?.takeIf { it.isNotBlank() }
+    }
+
     private fun lookupMojang(name: String): FetchedSkin? {
         val encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
         val profileReq = HttpRequest.newBuilder(URI.create("${mojangApi.trimEnd('/')}/users/profiles/minecraft/$encoded"))

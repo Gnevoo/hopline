@@ -111,12 +111,11 @@ val IntegratedServer.defaultGameType: net.minecraft.world.GameType get() = gameT
 val MinecraftServer.worldData: WorldInfo get() = getWorld(0).worldInfo
 val WorldInfo.levelName: String get() = worldName
 
-enum class LevelResource { ROOT }
+enum class LevelResource(val path: String) { ROOT("."), PLAYER_DATA_DIR("playerdata") }
 
 /** Called while the server object is being created too: the folder is known from its name, not from its worlds. */
-@Suppress("UNUSED_PARAMETER")
 fun MinecraftServer.getWorldPath(which: LevelResource): Path =
-    Minecraft.getMinecraft().saveLoader.getFile(folderName, ".").toPath().normalize()
+    Minecraft.getMinecraft().saveLoader.getFile(folderName, which.path).toPath().normalize()
 
 fun PlayerList.getPlayerByName(name: String): EntityPlayerMP? = getPlayerByUsername(name)
 fun PlayerList.getPlayer(id: UUID): EntityPlayerMP? = getPlayerByUUID(id)
