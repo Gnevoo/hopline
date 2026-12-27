@@ -31,7 +31,8 @@
     "ScreenChatMixin",
     "ServerAddressMixin",
     "ServerListMixin",
-    "ServerStatusPingerMixin"
+    "ServerStatusPingerMixin",
+    "WidgetHeightAccessor"
   ],
   "server": [],
   "injectors": {

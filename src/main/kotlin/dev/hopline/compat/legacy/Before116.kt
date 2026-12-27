@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.compat.legacy
 
+import dev.hopline.mixin.WidgetHeightAccessor
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiComponent
+import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.TextureManager
 import net.minecraft.locale.Language
@@ -14,6 +16,8 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
+import net.minecraft.world.Difficulty
+import net.minecraft.world.level.dimension.DimensionType
 import org.lwjgl.opengl.GL11
 import java.nio.file.Path
 
@@ -58,6 +62,19 @@ fun Style.withUnderlined(underlined: Boolean): Style = setUnderlined(underlined)
 fun Style.withClickEvent(event: ClickEvent): Style = setClickEvent(event)
 
 fun Style.withHoverEvent(event: HoverEvent): Style = setHoverEvent(event)
+
+/** The style after a formatting code: a colour clears bold, italic..., and "reset" clears everything. */
+fun Style.applyLegacyFormat(format: ChatFormatting): Style = when (format) {
+    ChatFormatting.BOLD -> copy().setBold(true)
+    ChatFormatting.ITALIC -> copy().setItalic(true)
+    ChatFormatting.UNDERLINE -> copy().setUnderlined(true)
+    ChatFormatting.STRIKETHROUGH -> copy().setStrikethrough(true)
+    ChatFormatting.OBFUSCATED -> copy().setObfuscated(true)
+    ChatFormatting.RESET -> Style()
+    else -> Style().setColor(format)
+}
+
+fun Component.withStyle(style: Style): MutableComponent = setStyle(style)
 
 fun Language.has(key: String): Boolean = exists(key)
 
@@ -122,7 +139,7 @@ fun Font.plainSubstrByWidth(text: String, maxWidth: Int): String = substrByWidth
 
 /** 1.16's wrapped text. */
 class MultiLineLabel private constructor(private val font: Font, private val lines: List<String>) {
-    fun getLineCount(): Int = lines.size
+    val lineCount: Int get() = lines.size
 
     fun renderCentered(@Suppress("UNUSED_PARAMETER") pose: PoseStack, x: Int, y: Int, lineHeight: Int, color: Int): Int =
         draw(y, lineHeight, color) { x - font.width(it) / 2 }
@@ -141,8 +158,12 @@ class MultiLineLabel private constructor(private val font: Font, private val lin
 
     companion object {
         @JvmStatic
-        fun create(font: Font, text: Component, width: Int, maxLines: Int): MultiLineLabel =
+        @JvmOverloads
+        fun create(font: Font, text: Component, width: Int, maxLines: Int = Int.MAX_VALUE): MultiLineLabel =
             MultiLineLabel(font, font.split(text, width).take(maxLines))
+
+        @JvmField
+        val EMPTY: MultiLineLabel = MultiLineLabel(Minecraft.getInstance().font, emptyList())
     }
 }
 
@@ -154,8 +175,11 @@ typealias EditBox = net.minecraft.client.gui.components.EditBox
 fun EditBox(font: Font, x: Int, y: Int, width: Int, height: Int, label: Component): EditBox =
     EditBox(font, x, y, width, height, label.coloredString)
 
-/** Not readable here. The boxes this is asked for are those of vanilla's server screens. */
-val EditBox.height: Int get() = 20
+/** Every widget has a height, but only its own class may read it here. */
+val AbstractWidget.height: Int get() = (this as WidgetHeightAccessor).`hopline$height`()
+
+@JvmName("heightOf")
+fun AbstractWidget.getHeight(): Int = height
 
 /** Vanilla's button with the builder and wrapped tooltip it has from Minecraft 1.19.3 on. */
 class Button private constructor(
@@ -245,6 +269,7 @@ fun MinecraftServer.getWorldPath(resource: LevelResource): Path =
     storageSource.baseDir.resolve(levelIdName).resolve(resource.name).normalize()
 
 class WorldData internal constructor(private val server: MinecraftServer) {
+    val difficulty: Difficulty get() = server.getLevel(DimensionType.OVERWORLD).levelData.difficulty
     val levelName: String get() = server.levelName
 }
 

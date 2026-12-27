@@ -43,13 +43,16 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
     /^* Lists are no widgets here: the screen draws them itself, under the buttons. ^/
     protected fun <T : net.minecraft.client.gui.components.AbstractSelectionList<*>> addRenderableWidget(list: T): T {
         lists.add(list)
-        //? if >=1.16 {
         return addWidget(list)
-        //?} else {
-        /^children.add(list)
-        return list
-        ^///?}
     }
+
+    //? if <1.16 {
+    /^// Reached by the mouse and the keyboard, but drawn by the screen itself.
+    protected fun <T : net.minecraft.client.gui.components.events.GuiEventListener> addWidget(widget: T): T {
+        children.add(widget)
+        return widget
+    }
+    ^///?}
 
     protected fun removeWidget(widget: net.minecraft.client.gui.components.events.GuiEventListener) {
         if (focused === widget) focused = null
