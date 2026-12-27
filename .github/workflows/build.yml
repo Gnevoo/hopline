@@ -1,80 +1,55 @@
-# Builds and tests every Minecraft version and loader on each push and pull request.
+# Builds and tests every Minecraft version and loader, a few of them in each job.
 name: Build
 
 on:
+  # Every branch, so a pull request's own commits are already built. Not tags: their commit was built on its branch.
   push:
+    branches: ["**"]
+    paths-ignore: ["**.md", "docs/**", ".github/FUNDING.yml"]
+  # Only for forks: see the condition of the job
   pull_request:
+    paths-ignore: ["**.md", "docs/**", ".github/FUNDING.yml"]
   workflow_dispatch:
+
+# A new push replaces the build of the previous one
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
+    # A branch of this repository is built by its push: building its pull request too would do everything twice
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        project:
-          - 1.12.2-forge
-          - 1.14.4-fabric
-          - 1.15.2-fabric
-          - 1.16.5-fabric
-          - 1.16.5-forge
-          - 1.17.1-fabric
-          - 1.17.1-forge
-          - 1.18.2-fabric
-          - 1.18.2-forge
-          - 1.19.2-fabric
-          - 1.19.2-forge
-          - 1.19.4-fabric
-          - 1.19.4-forge
-          - 1.20.1-fabric
-          - 1.20.1-forge
-          - 1.20.4-fabric
-          - 1.20.6-fabric
-          - 1.20.6-neoforge
-          - 1.21.1-fabric
-          - 1.21.1-neoforge
-          - 1.21.4-fabric
-          - 1.21.4-neoforge
-          - 1.21.5-fabric
-          - 1.21.5-neoforge
-          - 1.21.8-fabric
-          - 1.21.8-neoforge
-          - 1.21.10-fabric
-          - 1.21.10-neoforge
-          - 1.21.11-fabric
-          - 1.21.11-neoforge
-          - 26.1.2-fabric
-          - 26.1.2-neoforge
-          - 26.2-fabric
-          - 26.2-neoforge
-          - 26.3-fabric
-          - 26.3-neoforge
-          - 26.4.1-fabric
-          - 26.4.1-neoforge
-    name: ${{ matrix.project }}
+        # The variants are shared out among these jobs (see .github/gradle/variants.sh)
+        part: [1, 2, 3, 4, 5, 6]
+    name: Part ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v5
-        with:
-          distribution: zulu
-          # Toolchains: 8 for 1.12.2 and 1.14.4-1.16.5, 17 for 1.17.1-1.20.4, 21 for 1.20.5-1.21.x, 25 for 26.x (Gradle itself runs on 25)
-          java-version: |
-            8
-            17
-            21
-            25
+      - name: Choose the variants
+        run: |
+          variants=$(bash .github/gradle/variants.sh ${{ strategy.job-index }} ${{ strategy.job-total }})
+          echo "$variants" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "VARIANTS=$variants"
+            echo "VARIANTS_NAME=${variants%% *}-to-${variants##* }"
+            # Gradle itself runs on 25. The toolchains (8, 17, 21 and 25) are all installed on the runner.
+            echo "JAVA_HOME=$JAVA_HOME_25_X64"
+          } >> "$GITHUB_ENV"
 
       - uses: gradle/actions/setup-gradle@v5
 
-      # The repositories sometimes fail for a moment: run.sh tries again after a failed download, never after a failed test.
-      - name: Download the Gradle plugins
-        run: bash .github/gradle/run.sh help --quiet
-
+      # run.sh tries again after a failed download, never after a failed test. --continue: one broken variant does not hide the others.
       - name: Build and test
-        run: bash .github/gradle/run.sh ":${{ matrix.project }}:build" --stacktrace
+        run: bash .github/gradle/run.sh $(printf ':%s:build ' $VARIANTS) "-Phopline.variants=${VARIANTS// /,}" --continue --stacktrace
 
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
-          name: hopline-${{ matrix.project }}
-          path: versions/${{ matrix.project }}/build/libs/*.jar
+          name: hopline-${{ env.VARIANTS_NAME }}
+          path: versions/*/build/libs/*.jar
