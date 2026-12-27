@@ -59,7 +59,7 @@ https://www.apache.org/licenses/LICENSE-2.0
 ## Bouncy Castle — The Legion of the Bouncy Castle Inc.
 
 The jars up to Minecraft 1.16.5 contain the parts of Bouncy Castle (X25519, Ed25519 and ChaCha20-Poly1305, which
-Java 8 lacks) that Hopline uses, moved to the package `dev.hopline.shadow.bouncycastle`.
+Java 8 lacks, and AES-GCM, which its early updates limit to 128 bits) that Hopline uses, moved to the package `dev.hopline.shadow.bouncycastle`.
 Source: https://github.com/bcgit/bc-java . Licensed under the Bouncy Castle Licence (MIT):
 
 ```
