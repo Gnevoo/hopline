@@ -36,10 +36,7 @@ class HttpClientTest {
 
     private fun server(answer: (HttpExchange) -> Unit): URI {
         val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-        server.createContext("/") { exchange ->
-            answer(exchange)
-            exchange.responseBody.close()
-        }
+        server.createContext("/") { answer(it) }
         server.start()
         closing.add { server.stop(0) }
         return URI("http://127.0.0.1:${server.address.port}/")
@@ -50,12 +47,12 @@ class HttpClientTest {
         val body = exchange.requestBody.readBytes()
         exchange.responseHeaders.add("X-Method", exchange.requestMethod)
         exchange.responseHeaders.add("X-Length", exchange.requestHeaders.getFirst("Content-Length") ?: "none")
-        if (exchange.requestMethod == "HEAD") {
+        if (exchange.requestMethod == "HEAD" || body.isEmpty()) {
+            // This ends the answer. Touching its body after that could close the connection under the next request
             exchange.sendResponseHeaders(200, -1)
         } else {
-            exchange.sendResponseHeaders(200, body.size.toLong().let { if (it == 0L) -1L else it })
-            // Without content even an empty write fails on Java 8, and its server then closes the connection just after answering
-            if (body.isNotEmpty()) exchange.responseBody.write(body)
+            exchange.sendResponseHeaders(200, body.size.toLong())
+            exchange.responseBody.use { it.write(body) }
         }
     }
 
