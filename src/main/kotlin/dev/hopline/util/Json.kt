@@ -15,9 +15,9 @@ object Json {
     val withNulls: Gson = GsonBuilder().disableHtmlEscaping().serializeNulls().create()
 }
 
-/** Parses [text] (Minecraft 1.16's Gson has no static parse method yet). */
+/** Parses [text] (The Gson of Minecraft 1.16 and 1.17 has no static parse method yet). */
 internal fun parseJson(text: String): com.google.gson.JsonElement =
-    //? if >=1.17 {
+    //? if >=1.18 {
     com.google.gson.JsonParser.parseString(text)
     //?} else
     /*com.google.gson.JsonParser().parse(text)*/

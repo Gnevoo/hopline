@@ -23,8 +23,8 @@ import java.net.SocketAddress;
 @Mixin(PlayerList.class)
 public abstract class PlayerListLogMixin {
 
-    //? if >=1.20 && <1.20.2 && forge {
-    /*// Forge 1.20.1 does not bundle MixinExtras, and Forge's patched placeNewPlayer builds the
+    //? if >=1.19.4 && <1.20.2 && forge {
+    /*// Forge 1.19.4-1.20.1 does not bundle MixinExtras, and Forge's patched placeNewPlayer builds the
     // address string via DualStackUtils.getAddressString (vanilla's getRemoteAddress().toString()
     // call is gone there). Replace the stored result: a @Redirect of that call would stop the game
     // when another mod redirects it too.
@@ -36,7 +36,7 @@ public abstract class PlayerListLogMixin {
     }
     *///?}
 
-    //? if <1.20 && forge {
+    //? if <1.19.4 && forge {
     /*@org.spongepowered.asm.mixin.injection.Redirect(method = "placeNewPlayer", at = @At(value = "INVOKE", target = "Ljava/lang/Object;toString()Ljava/lang/String;"))
     private String hopline$maskJoinAddress(Object address) {
         return address instanceof SocketAddress ? LogSafe.addr((SocketAddress) address) : address.toString();

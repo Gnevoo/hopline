@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface HoplineLoginProfileAccessor {
     //? if >=26.4 {
     /*@Accessor("resolvedUserProfile")
-    *///?} else if >=1.20.5 {
+    *///?} else if >=1.20.2 {
     @Accessor("authenticatedProfile")
     //?} else {
     /*@Accessor("gameProfile")

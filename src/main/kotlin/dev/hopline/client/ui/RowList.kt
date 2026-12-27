@@ -14,7 +14,7 @@ abstract class RowList<E : ContainerObjectSelectionList.Entry<E>>(
     y: Int,
     itemHeight: Int,
 )
-//? if >=1.20.5 {
+//? if >=1.20.2 {
     : ContainerObjectSelectionList<E>(mc, width, height, y, itemHeight)
 //?} else
 /*    : ContainerObjectSelectionList<E>(mc, width, height, y, y + height, itemHeight)*/

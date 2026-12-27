@@ -27,7 +27,7 @@ public abstract class EditBoxMixin {
     @Shadow private String value;
     @Shadow private int maxLength;
 
-    //? if >=1.21.11 {
+    //? if >=1.21.9 {
     /*// Formatting goes through applyFormat(String, int) since the formatter list replaced the BiFunction.
     @Inject(method = "applyFormat", at = @At("HEAD"), cancellable = true)
     private void hopline$maskInvite(String text, int firstIndex,

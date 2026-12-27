@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component
  * live in the companion object.
  */
 abstract class HoplineScreen(title: Component) : Screen(title) {
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     override fun renderBackground(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick)
     //?} else if >=1.20 {
@@ -23,8 +23,8 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
         guiGraphics.fill(0, 0, width, height, BACKGROUND_DIM_COLOR)
     }
 
-    //? if >=1.20 && <1.20.5 {
-    /*// Before 1.20.5 Screen.render draws no background: draw it under the widgets.
+    //? if >=1.20 && <1.20.2 {
+    /*// Before 1.20.2 Screen.render draws no background: draw it under the widgets.
     override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         renderBackground(guiGraphics)
         super.render(guiGraphics, mouseX, mouseY, partialTick)

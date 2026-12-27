@@ -15,9 +15,12 @@ base.archivesName = "${sc.properties["mod.id"]}-fabric-${sc.current.version}"
 val requiredJava: JavaVersion = when {
     sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
     sc.current.parsed >= "1.20.5" -> JavaVersion.VERSION_21
-    sc.current.parsed >= "1.17" -> JavaVersion.VERSION_17
+    sc.current.parsed >= "1.18" -> JavaVersion.VERSION_17
+    sc.current.parsed >= "1.17" -> JavaVersion.VERSION_16
     else -> JavaVersion.VERSION_1_8
 }
+// Java 16 is no longer maintained: JDK 17 compiles for it.
+val toolchainJava: Int = if (requiredJava == JavaVersion.VERSION_16) 17 else requiredJava.majorVersion.toInt()
 
 // Java 8 has none of the cryptography Hopline uses: those jars carry the BouncyCastle classes they need.
 val bundlesCrypto: Boolean = !requiredJava.isJava9Compatible
@@ -31,7 +34,8 @@ sourceSets.main {
 
 // Stand-ins for java.net.http and newer cryptography, for Minecraft versions that run on Java 8.
 if (sc.current.parsed >= "1.17") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/java8/**") }
-// Stand-ins for classes Minecraft has from 1.20 on.
+// Stand-ins for the buttons Minecraft has from 1.19.4 on, and for other classes it has from 1.20 on.
+if (sc.current.parsed >= "1.19.4") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/Widgets.kt") }
 if (sc.current.parsed >= "1.20") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
 
 repositories {
@@ -89,12 +93,13 @@ java {
     targetCompatibility = requiredJava
     sourceCompatibility = requiredJava
     toolchain {
-        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+        languageVersion = JavaLanguageVersion.of(toolchainJava)
     }
 }
 
 kotlin {
-    jvmToolchain(requiredJava.majorVersion.toInt())
+    jvmToolchain(toolchainJava)
+    compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(requiredJava.toString())
 }
 
 tasks {

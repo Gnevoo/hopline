@@ -79,6 +79,10 @@ stonecutter parameters {
         if (current.parsed < "1.20") string(true) {
             replace("import net.minecraft.client.gui.GuiGraphics\n", "import dev.hopline.compat.legacy.GuiGraphics\n")
         }
+        // Forge's network package was in a temporary place in 1.17
+        if (current.parsed >= "1.17" && current.parsed < "1.18") string(true) {
+            replace("net.minecraftforge.network.", "net.minecraftforge.fmllegacy.network.")
+        }
         // Minecraft 1.16 runs on Java 8: no java.net.http there
         string(current.parsed < "1.17") {
             replace("import java.net.http.", "import dev.hopline.compat.java8.")

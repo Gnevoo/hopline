@@ -27,7 +27,7 @@ Compared in December 2026:
 - **Versions in one place each:** tool and test library versions in `gradle/libs.versions.toml`;
   Minecraft, loader, Fabric API, Kotlin adapter versions (which change per Minecraft version) in
   `stonecutter.properties.toml`.
-- **Java toolchains** per version: 17 for 1.20.1, 21 for 1.20.5–1.21.x, 25 for 26.x. Gradle runs on 25.
+- **Java toolchains** per version: 17 for 1.17.1-1.20.4 (1.17.1 is compiled for Java 16), 21 for 1.20.5–1.21.x, 25 for 26.x. Gradle runs on 25.
 - **Fast builds:** Gradle daemon and build cache on; `./gradlew :<version>-<loader>:build` builds one combo.
 - **CI** (`.github/workflows/build.yml`): a matrix job per combo (12), each runs `build` (compile + tests).
 
@@ -265,6 +265,19 @@ Forge only, same shared sources, same wire protocol and same `hop1:` invites.
   "login accepted" may still wait on the network thread. On a busy computer the guest was thrown out with "Can't
   serialize unregistered packet", so the server thread waits until it is written.
 - **No Plasmo Voice.** Simple Voice Chat works as on newer versions.
+
+## Minecraft 1.17.1, 1.19.4, 1.20.4, 1.20.6, 1.21.4, 1.21.5, 1.21.8 and 1.21.10 (2026-12-27)
+
+The versions between the ones already covered, from the same sources: only `//? if` thresholds changed.
+
+- **1.20.4 is Fabric only.** NeoForge was still changing its networking API there, and Forge from 1.20.2 on would be a
+  fourth loader setup for one version.
+- **1.17.1 is compiled for Java 16**, the version Minecraft 1.17 ships with, using a Java 17 toolchain. Forge 1.17 has the
+  networking classes in `net.minecraftforge.fmllegacy.network`; a replacement in `stonecutter.gradle.kts` swaps them.
+- **Compiling does not prove that a mixin applies.** Three hooks compiled and would have stopped the game: the chat box
+  of 1.21.10, the pause screen of 1.21.8 (PermaLAN) and the join address on Forge 1.19.4. When a version is added, load
+  every class with a mixin once with Mixin running before calling it done.
+- **1.13.2, 1.14.4 and 1.15.2 are left out**: they need their own screens, rendering and text code, as 1.12.2 does.
 
 ## Other mods' packets while the password is missing (2026-12-24)
 

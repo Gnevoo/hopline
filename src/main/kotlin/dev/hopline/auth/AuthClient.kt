@@ -104,7 +104,7 @@ object AuthClient {
 
         //? if >=1.20 || <1.13 {
         override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
-            //? if >=1.20.5 {
+            //? if >=1.20.2 {
             super.render(guiGraphics, mouseX, mouseY, partialTick)
             //?} else
             /*renderBackground(guiGraphics)*/

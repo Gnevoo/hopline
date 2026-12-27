@@ -12,8 +12,10 @@ plugins {
 version = sc.properties["mod.version"]
 base.archivesName = "${sc.properties["mod.id"]}-forge-${sc.current.version}"
 
-// Forge 1.18-1.20.1 runs on Java 17.
-val requiredJava: JavaVersion = JavaVersion.VERSION_17
+// Forge 1.17.1 runs on Java 16, and 1.18-1.20.1 on Java 17.
+val requiredJava: JavaVersion = if (sc.current.parsed >= "1.18") JavaVersion.VERSION_17 else JavaVersion.VERSION_16
+// Java 16 is no longer maintained: JDK 17 compiles for it.
+val toolchainJava: Int = if (requiredJava == JavaVersion.VERSION_16) 17 else requiredJava.majorVersion.toInt()
 
 // Kotlin for Forge stops at Kotlin 1.8 before Minecraft 1.20.1, far behind the Kotlin this project
 // compiles with: those jars carry their own relocated copy of the standard library instead.
@@ -28,7 +30,8 @@ sourceSets.main {
 
 // Stand-ins for java.net.http and newer cryptography, for Minecraft versions that run on Java 8.
 if (sc.current.parsed >= "1.17") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/java8/**") }
-// Stand-ins for classes Minecraft has from 1.20 on.
+// Stand-ins for the buttons Minecraft has from 1.19.4 on, and for other classes it has from 1.20 on.
+if (sc.current.parsed >= "1.19.4") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/Widgets.kt") }
 if (sc.current.parsed >= "1.20") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
 
 repositories {
@@ -112,12 +115,13 @@ java {
     targetCompatibility = requiredJava
     sourceCompatibility = requiredJava
     toolchain {
-        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+        languageVersion = JavaLanguageVersion.of(toolchainJava)
     }
 }
 
 kotlin {
-    jvmToolchain(requiredJava.majorVersion.toInt())
+    jvmToolchain(toolchainJava)
+    compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(requiredJava.toString())
 }
 
 tasks {
@@ -193,6 +197,12 @@ tasks {
     named("createMinecraftArtifacts") {
         dependsOn("stonecutterGenerate")
         usesService(StonecutterTaskMutexService.create(gradle, name))
+    }
+    if (requiredJava == JavaVersion.VERSION_16) {
+        named<net.neoforged.nfrtgradle.CreateMinecraftArtifacts>("createMinecraftArtifacts") {
+            toolsJavaExecutable = project.javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(toolchainJava) }
+                .map { it.executablePath.asFile.absolutePath }
+        }
     }
 
     withType<Jar> {

@@ -17,7 +17,7 @@ public abstract class ServerLoginRemapMixin {
     @Final
     private MinecraftServer server;
 
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     @ModifyVariable(
         // 26.4 splits login into an offline path and an online one (after authentication)
         //? if >=26.4 {
