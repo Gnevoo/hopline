@@ -217,6 +217,7 @@ internal class GuestVoiceBridge private constructor(
 ) : AutoCloseable {
     @Volatile
     private var voiceClient: SocketAddress? = null
+    private val pumpThread = Thread({ pump() }, "Hopline-Voice").apply { isDaemon = true }
 
     init {
         engine.setDatagramHandler(channel) { sid, data ->
@@ -228,7 +229,7 @@ internal class GuestVoiceBridge private constructor(
                 }
             }
         }
-        Thread({ pump() }, "Hopline-Voice").apply { isDaemon = true }.start()
+        pumpThread.start()
     }
 
     private fun pump() {
@@ -248,9 +249,17 @@ internal class GuestVoiceBridge private constructor(
     override fun close() {
         engine.setDatagramHandler(channel, null)
         socket.close()
+        // Java frees the port only when the thread waiting in receive() has left: a new bridge may want it right away.
+        try {
+            pumpThread.join(CLOSE_WAIT_MILLIS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
     }
 
     companion object {
+        private const val CLOSE_WAIT_MILLIS = 1_000L
+
         /** Listens on 127.0.0.1:[port]; null (and voice chat stays off) when the port is taken. */
         fun start(engine: P2pEngine, sessionId: Int, hostPort: Int, channel: Int = 0): GuestVoiceBridge? = try {
             val mod = VoiceMod.entries.firstOrNull { it.channel == channel }
