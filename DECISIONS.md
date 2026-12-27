@@ -335,7 +335,9 @@ it trusts.
 - **Hopline and PermaLAN are never offered or replaced** by a list, and mods the friend has besides the list stay.
 - **Hopline's own worlds**: the guest asks the host through the relay while it connects (`ModListQuery`, message kinds 4
   and 5), sealed like a presence ping. It works for every route, since LAN and UPnP have no channel but the game's own.
-  The answer often comes after the connection is ready, so the guest waits for it: up to 8 s when the invite says the host
+  The answer often comes after the connection is ready, so the guest waits for it: up to 15 s when the invite says the host
   answers (`m`), and 3 s otherwise, because an older host ignores the question. Then it joins as before and logs why.
+- **An invite is not given out half made.** One copied in the first seconds had no relay, so its guests could not ask. The
+  code now appears when the P2P part has finished or failed, and after 20 s in any case.
 - **.mrpack** (Prism Launcher, Modrinth App) links the files Modrinth has and carries the others inside.
 - AutoModpack does this for servers. Nothing of it is copied: its licence is LGPL-3.0, and it needs a server address.

@@ -33,7 +33,7 @@ internal object ModListQuery {
     private const val MAX_PIECES = 64
     private const val MAX_LIST_BYTES = 4 * 1024 * 1024
     private const val RETRY_MILLIS = 700L
-    private const val WAIT_MILLIS = 8_000L
+    private const val WAIT_MILLIS = 15_000L
     private const val WAIT_UNSURE_MILLIS = 3_000L
 
     data class Piece(val n: String, val i: Int, val of: Int, val d: String)

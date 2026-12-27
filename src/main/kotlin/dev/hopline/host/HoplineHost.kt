@@ -49,6 +49,9 @@ internal object HoplineHost {
         @Volatile
         internal var stopped = false
 
+        /** From here on the invite is given out even if the P2P part has not finished. */
+        internal var inviteDeadlineNanos: Long = System.nanoTime() + INVITE_WAIT_MILLIS * 1_000_000L
+
         /** True once the router (UPnP) answered or gave up. */
         @Volatile
         var upnpFinished: Boolean = false
@@ -74,8 +77,12 @@ internal object HoplineHost {
         internal fun isHostedBy(provider: HoplineTransport): Boolean =
             hosted.any { it.first === provider && runCatching { it.second.addresses().isNotEmpty() }.getOrDefault(false) }
 
-        /** The current `hop1:` code, or null while no transport is known yet. Reading it does not count as sharing it. */
+        /**
+         * The current `hop1:` code, or null while it is being prepared: without the P2P offer it works only for some
+         * friends, and they cannot ask for this host's mods. Reading it does not count as sharing it.
+         */
         fun inviteCode(): String? {
+            if (!p2pFinished && System.nanoTime() - inviteDeadlineNanos < 0) return null
             val t = transports()
             if (t.isEmpty()) return null
             return HopInviteCodec.encode(HopInvite(worldName, roomId, t, tellsMods = true))
@@ -219,6 +226,9 @@ internal object HoplineHost {
     }
 
     const val ROOM_FILE = "hopline.json"
+
+    /** Longer than the router, the public address and the relay take together when they do not answer. */
+    private const val INVITE_WAIT_MILLIS = 20_000L
 
     /** Keeps invites under [dev.hopline.invite.HopInviteCodec]'s transport limit. */
     private const val MAX_ADDRESSES_PER_PROVIDER = 2
