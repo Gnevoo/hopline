@@ -290,3 +290,8 @@ or with the port of an earlier session, had no voice until it got a new invite. 
   a host that just opened its world may still be waiting for its voice server's port. Without an answer the invite's
   values stay. "The host doesn't have it" is only written to the chat after the answer, or after those 10 s.
 - The answer wins over the invite, also when it is empty (the host removed the mod).
+
+## Every variant of Spanish (2026-12-27)
+
+Minecraft shows English when a mod lacks the exact language chosen, so `es_ar` or `es_mx` did not get the texts of
+`es_es`. The build copies `es_es` to every variant the game has (`gradle/spanish.gradle.kts`). Only `es_es` is edited.
