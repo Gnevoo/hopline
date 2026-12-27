@@ -52,7 +52,7 @@ dependencies {
     implementation(mixin) { isTransitive = false }
     annotationProcessor(mixin)
 
-    // The jar carries relocated copies of what 1.12.2 and Java 8 lack, trimmed to what is used.
+    // The jar carries relocated copies of what 1.12.2 and Java 8 lack, all but Kotlin trimmed to what is used.
     shade("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")
     shade(libs.bouncycastle)
     shade(libs.brigadier)
@@ -192,7 +192,24 @@ tasks {
             "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/services/java.security.Provider", "org/bouncycastle/**/*.properties",
         )
         sourceSetsClassesDirs.from(sourceSets.main.map { it.output.classesDirs })
-        minimize()
+        // All of Kotlin: the mods built on Hopline use this copy, each a different part of it
+        minimize { exclude(dependency("org.jetbrains.kotlin:kotlin-stdlib:.*")) }
+    }
+
+    // What other mods compile against: the same classes with the usual names of the libraries (see DECISIONS.md)
+    register<ReobfuscatedJar>("reobfApiJar") {
+        val shipped = named<ReobfuscatedJar>("reobfJar").get()
+        inputJar = jar.flatMap { it.archiveFile }
+        mcVersion = shipped.mcVersion
+        srg = shipped.srg
+        fieldCsv = shipped.fieldCsv
+        methodCsv = shipped.methodCsv
+        exceptorCfg = shipped.exceptorCfg
+        recompMcJar = shipped.recompMcJar
+        extraSrgEntries = shipped.extraSrgEntries
+        extraSrgFiles.from(shipped.extraSrgFiles)
+        referenceClasspath.from(shipped.referenceClasspath)
+        archiveClassifier = "api"
     }
 
     named<ReobfuscatedJar>("reobfJar") {

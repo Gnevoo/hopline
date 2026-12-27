@@ -34,9 +34,30 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
     //? if <1.17 {
     /*protected fun <T : net.minecraft.client.gui.components.AbstractWidget> addRenderableWidget(widget: T): T = addButton(widget)
 
+    private val lists = ArrayList<net.minecraft.client.gui.components.AbstractSelectionList<*>>()
+
+    /^* Lists are no widgets here: the screen draws them itself, under the buttons. ^/
+    protected fun <T : net.minecraft.client.gui.components.AbstractSelectionList<*>> addRenderableWidget(list: T): T {
+        lists.add(list)
+        return addWidget(list)
+    }
+
+    protected fun removeWidget(widget: net.minecraft.client.gui.components.events.GuiEventListener) {
+        if (focused === widget) focused = null
+        buttons.remove(widget)
+        children.remove(widget)
+        lists.remove(widget)
+    }
+
     protected fun clearWidgets() {
         buttons.clear()
         children.clear()
+        lists.clear()
+    }
+
+    override fun init(mc: net.minecraft.client.Minecraft, width: Int, height: Int) {
+        lists.clear()
+        super.init(mc, width, height)
     }
     *///?}
 
@@ -57,6 +78,8 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
 
     open fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         renderBackground(guiGraphics)
+        //? if <1.17
+        /^for (list in lists.toTypedArray()) list.render(guiGraphics.pose(), mouseX, mouseY, partialTick)^/
         super.render(guiGraphics.pose(), mouseX, mouseY, partialTick)
     }
     *///?}
