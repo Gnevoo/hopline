@@ -66,6 +66,8 @@ Hopline is the one that has direct routes, a relay, both voice chat mods and non
 | Minecraft | Fabric | NeoForge | Forge |
 |---|---|---|---|
 | 1.12.2 | — | — | Yes |
+| 1.14.4 | Yes | — | — |
+| 1.15.2 | Yes | — | — |
 | 1.16.5 | Yes | — | Yes |
 | 1.17.1 | Yes | — | Yes |
 | 1.18.2 | Yes | — | Yes |

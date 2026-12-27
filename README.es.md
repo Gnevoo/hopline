@@ -66,6 +66,8 @@ Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no
 | Minecraft | Fabric | NeoForge | Forge |
 |---|---|---|---|
 | 1.12.2 | — | — | Sí |
+| 1.14.4 | Sí | — | — |
+| 1.15.2 | Sí | — | — |
 | 1.16.5 | Sí | — | Sí |
 | 1.17.1 | Sí | — | Sí |
 | 1.18.2 | Sí | — | Sí |

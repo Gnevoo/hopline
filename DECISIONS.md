@@ -277,7 +277,14 @@ The versions between the ones already covered, from the same sources: only `//? 
 - **Compiling does not prove that a mixin applies.** Three hooks compiled and would have stopped the game: the chat box
   of 1.21.10, the pause screen of 1.21.8 (PermaLAN) and the join address on Forge 1.19.4. When a version is added, load
   every class with a mixin once with Mixin running before calling it done.
-- **1.13.2, 1.14.4 and 1.15.2 are left out**: they need their own screens, rendering and text code, as 1.12.2 does.
+
+## Minecraft 1.14.4 and 1.15.2 on Fabric (2026-12-27)
+
+- **Same screens, not a second set.** `compat/legacy/Before116.kt` gives these versions the few 1.16 classes the screens use
+  (text styles, `GuiGraphics`, multi-line labels, buttons with a text component), and `stonecutter.gradle.kts` imports it
+  below 1.16. A change in a screen reaches 1.14.4 without extra work.
+- **Text has 16 colours**: other colours fall back to the nearest one.
+- **`/hopline` is read from the chat box** (`TypedCommands`), because the Fabric API there has no client commands.
 
 ## Other mods' packets while the password is missing (2026-12-24)
 
