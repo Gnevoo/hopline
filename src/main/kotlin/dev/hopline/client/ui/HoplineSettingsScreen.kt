@@ -1,5 +1,6 @@
 package dev.hopline.client.ui
 
+import dev.hopline.HoplineHooks
 import dev.hopline.client.HoplineClient
 import dev.hopline.client.settings.SettingsPage
 import dev.hopline.client.settings.SettingsPages
@@ -22,22 +23,24 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
     HoplineScreen(Component.translatable("hopline.settings.title")) {
     private val headings = ArrayList<Heading>()
 
-    private class Row(val headingKey: String?, val button: ((Int, Int) -> Button)? = null)
+    /** A heading, or one button in the middle, or two side by side. */
+    private class Row(val headingKey: String?, vararg val buttons: (Int, Int, Int) -> Button)
 
     private class Heading(val label: Component, val y: Int)
 
     override fun init() {
         val rows = ArrayList<Row>()
         rows.add(Row("hopline.settings.general"))
-        rows.add(Row(null) { x, y -> updateToggle(x, y) })
+        rows.add(Row(null, { x, y, w -> updateToggle(x, y, w) }))
         val world = HoplinePlayers.current()
         val server = Minecraft.getInstance().singleplayerServer
-        if (world != null && HoplineClient.ownsPlayers() && server != null) {
+        // A world another mod took over while it was open (now permanent, with PermaLAN) has its settings there.
+        if (world != null && HoplineClient.ownsPlayers() && server != null && !HoplineHooks.inviteHandledElsewhere(server)) {
             val policy = world.policy
             rows.add(Row("hopline.settings.world"))
-            rows.add(Row(null) { x, y ->
+            rows.add(Row(null, { x, y, w ->
                 policyToggle(
-                    x, y,
+                    x, y, w,
                     onKey = "hopline.invite.offline.on",
                     offKey = "hopline.invite.offline.off",
                     tooltipKey = "hopline.invite.offline.tooltip",
@@ -45,10 +48,23 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
                     read = { !it.onlineMode },
                     change = { it.copy(onlineMode = !it.onlineMode) },
                 )
-            })
-            rows.add(Row(null) { x, y ->
+            }))
+            rows.add(Row(null, { x, y, w ->
                 policyToggle(
-                    x, y,
+                    x, y, w,
+                    onKey = "hopline.settings.passwords.on",
+                    offKey = "hopline.settings.passwords.off",
+                    tooltipKey = "hopline.settings.passwords.tooltip",
+                    initial = policy.passwordsEnabled,
+                    read = { it.passwordsEnabled },
+                    change = { it.copy(passwordsEnabled = !it.passwordsEnabled) },
+                )
+            }, { x, y, w ->
+                resetPasswordsButton(x, y, w)
+            }))
+            rows.add(Row(null, { x, y, w ->
+                policyToggle(
+                    x, y, w,
                     onKey = "hopline.settings.skins.on",
                     offKey = "hopline.settings.skins.off",
                     tooltipKey = "hopline.settings.skins.tooltip",
@@ -56,10 +72,9 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
                     read = { it.skins.skinsEnabled },
                     change = { it.copy(skins = it.skins.copy(skinsEnabled = !it.skins.skinsEnabled)) },
                 )
-            })
-            rows.add(Row(null) { x, y ->
+            }, { x, y, w ->
                 policyToggle(
-                    x, y,
+                    x, y, w,
                     onKey = "hopline.settings.auto_skins.on",
                     offKey = "hopline.settings.auto_skins.off",
                     tooltipKey = "hopline.settings.auto_skins.tooltip",
@@ -67,10 +82,10 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
                     read = { it.skins.autoSkins },
                     change = { it.copy(skins = it.skins.copy(autoSkins = !it.skins.autoSkins)) },
                 )
-            })
-            rows.add(Row(null) { x, y ->
+            }))
+            rows.add(Row(null, { x, y, w ->
                 policyToggle(
-                    x, y,
+                    x, y, w,
                     onKey = "hopline.settings.skin_commands.on",
                     offKey = "hopline.settings.skin_commands.off",
                     tooltipKey = "hopline.settings.skin_commands.tooltip",
@@ -78,12 +93,12 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
                     read = { it.skins.customSkinCommands },
                     change = { it.copy(skins = it.skins.copy(customSkinCommands = !it.skins.customSkinCommands)) },
                 )
-            })
+            }))
         }
         val pages = SettingsPages.sorted()
         if (pages.isNotEmpty()) {
             rows.add(Row("hopline.settings.pages"))
-            for (page in pages) rows.add(Row(null) { x, y -> pageButton(x, y, page) })
+            for (page in pages) rows.add(Row(null, { x, y, w -> pageButton(x, y, w, page) }))
         }
         layout(rows)
         addRenderableWidget(
@@ -92,7 +107,7 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
         )
     }
 
-    /** Lays out the heading and button rows in one centred column, shrinking the gap when they do not fit. */
+    /** Lays out the heading and button rows in a centred column, shrinking the gap when they do not fit. */
     private fun layout(rows: List<Row>) {
         val headingHeight = font.lineHeight + 2
         fun rowHeight(row: Row): Int = if (row.headingKey != null) headingHeight else BUTTON_HEIGHT
@@ -102,7 +117,6 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
         val available = (bottom - top).coerceAtLeast(0)
         val gap = if (total(BUTTON_GAP) <= available) BUTTON_GAP else SMALL_GAP
         var y = top + ((available - total(gap)).coerceAtLeast(0) / 2)
-        val x = width / 2 - BUTTON_WIDTH / 2
         headings.clear()
         for ((i, row) in rows.withIndex()) {
             if (i > 0) y += gap
@@ -110,20 +124,22 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
             if (key != null) {
                 headings.add(Heading(Component.translatable(key), y))
             } else {
-                row.button?.let { addRenderableWidget(it.invoke(x, y)) }
+                val w = if (row.buttons.size == 1) BUTTON_WIDTH else HALF_WIDTH
+                val left = width / 2 - ((w + COLUMN_GAP) * row.buttons.size - COLUMN_GAP) / 2
+                row.buttons.forEachIndexed { i, button -> addRenderableWidget(button(left + i * (w + COLUMN_GAP), y, w)) }
             }
             y += rowHeight(row)
         }
     }
 
-    private fun updateToggle(x: Int, y: Int): Button {
+    private fun updateToggle(x: Int, y: Int, width: Int): Button {
         val forced = System.getProperty(UpdateChecker.ENABLED_PROPERTY) == "false"
         fun label(enabled: Boolean): Component =
             Component.translatable(if (enabled) "hopline.settings.update_check.on" else "hopline.settings.update_check.off")
         val button = Button.builder(label(UpdateChecker.isEnabled())) { pressed ->
             UpdateChecker.setEnabled(!UpdateChecker.isEnabled())
             pressed.message = label(UpdateChecker.isEnabled())
-        }.bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+        }.bounds(x, y, width, BUTTON_HEIGHT)
             .tooltip(Tooltip.create(Component.translatable(
                 if (forced) "hopline.settings.update_check.forced" else "hopline.settings.update_check.tooltip",
             )))
@@ -136,6 +152,7 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
     private fun policyToggle(
         x: Int,
         y: Int,
+        width: Int,
         onKey: String,
         offKey: String,
         tooltipKey: String,
@@ -154,15 +171,22 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
                     Minecraft.getInstance().execute { pressed.message = label(read(next)) }
                 }
             }
-        }.bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+        }.bounds(x, y, width, BUTTON_HEIGHT)
             .tooltip(Tooltip.create(Component.translatable(tooltipKey)))
             .build()
     }
 
-    private fun pageButton(x: Int, y: Int, page: SettingsPage): Button {
+    private fun resetPasswordsButton(x: Int, y: Int, width: Int): Button =
+        Button.builder(Component.translatable("hopline.settings.passwords_reset")) {
+            Minecraft.getInstance().show(PasswordsScreen(this))
+        }.bounds(x, y, width, BUTTON_HEIGHT)
+            .tooltip(Tooltip.create(Component.translatable("hopline.settings.passwords_reset.tooltip")))
+            .build()
+
+    private fun pageButton(x: Int, y: Int, width: Int, page: SettingsPage): Button {
         val builder = Button.builder(page.title()) {
             Minecraft.getInstance().show(page.open(this))
-        }.bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+        }.bounds(x, y, width, BUTTON_HEIGHT)
         page.description()?.let { builder.tooltip(Tooltip.create(it)) }
         return builder.build()
     }
@@ -186,6 +210,8 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
         const val DONE_Y_OFFSET = 28
         const val DONE_GAP = 8
         const val BUTTON_WIDTH = 200
+        const val HALF_WIDTH = 154
+        const val COLUMN_GAP = 4
         const val DONE_WIDTH = 200
         const val BUTTON_HEIGHT = HoplineUi.BUTTON_HEIGHT
         const val BUTTON_GAP = 4

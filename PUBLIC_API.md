@@ -35,13 +35,14 @@ Stable API for add-on routes (another way to reach a host, e.g. an add-on mod). 
 
 - `dev.hopline.client.HoplineClient.lastDisconnectReasonKey` — translation key of the reason of the last disconnect screen (for example `multiplayer.disconnect.server_shutdown`), or null.
 - `dev.hopline.client.HoplineClient.openNextTick(Runnable)` — runs the action on the client thread on a later tick, once no chat screen is open; commands typed in chat must open screens through it.
+- `dev.hopline.client.TabHeads` — player heads in the Tab list of worlds without encryption: `register` a test that says whether the current world syncs skins (Hopline already knows about its own invites).
 - `dev.hopline.client.InviteFields` — invite codes in vanilla's server screens for every registered `InviteScheme`: masking, paste clean-up, entry naming, adding to the server list, and routing joins and pings (`revealInvites`, `maskedInvite`, `addToList`, ...).
 
 ## dev.hopline.client.settings
 
 - `dev.hopline.client.settings.SettingsPage` — a page another mod adds to Hopline's settings screen (`id`, `order`, `title`, `description`, `open`); shown as a button that opens the screen `open` returns, sorted by `order` then `id`.
 - `dev.hopline.client.settings.SettingsPages` — registry of settings pages (`register`, `sorted`); registering the same `id` replaces the old page and closing the returned `HookRegistration` removes it.
-- `dev.hopline.client.settings.HoplineSettings` — opens Hopline's settings screen (`open(parent)`). Client thread.
+- `dev.hopline.client.settings.HoplineSettings` — opens Hopline's settings screen (`open(parent)`) or the list of players with a password in the world open on this PC (`openPasswords(parent)`). Client thread.
 
 ## dev.hopline.client.status
 
@@ -225,6 +226,7 @@ other version has it.
 
 ## dev.hopline.util
 
+- `dev.hopline.util.GamePort` — finds a free port for a world opened to LAN (`free`).
 - `dev.hopline.util.Blake3` — BLAKE3 hash and `deriveKey` for inputs up to one chunk (1024 bytes).
 - `dev.hopline.util.Hashing` — SHA-256 helpers (`sha256`, `sha256Hex`).
 - `dev.hopline.util.toHex` — lowercase hex string of a `ByteArray`.

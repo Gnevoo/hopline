@@ -17,6 +17,7 @@
     "ServerPingerMixin",
     "ServerAddressMixin",
     "PlayerInfoSkinMixin",
+    "PlayerTabOverlayMixin",
     "LoginClientMixin",
     "IntegratedServerMixin",
     "PlayerListMixin",

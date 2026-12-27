@@ -44,7 +44,7 @@ The Europe relay is donated by [Jesús Rodríguez (@Jelosus2)](https://github.co
 - **Mod conflict warnings**: warns about mods that conflict with LAN hosting (for example, other LAN or tunnel mods).
 - **Non-premium friends can join**: each player name keeps its own identity (and inventory), even when the world switches between online and offline mode.
 - **Skins**: `/skin <name>`, `/skin url <https link> [slim|classic]` and `/skin reset`; premium skins load automatically.
-- **Optional passwords**: off in Hopline alone; hosts enable player passwords from PermaLAN's world settings screen.
+- **Optional passwords**: off by default; the host turns on player passwords, and resets them, in Hopline's settings (in PermaLAN's world settings for a permanent world).
 - **Fabric and NeoForge, plus Forge 1.12.2 and from 1.16.5 to 1.20.1**.
 
 ## Compared with similar mods

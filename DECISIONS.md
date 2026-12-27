@@ -75,9 +75,13 @@ Players keep their world data with the world, in Hopline as well as in PermaLAN:
   configuration phase; `permalan:auth_challenge` / `permalan:auth_answer` payload ids and the
   `permalan-login-v1` message format stay unchanged for wire compatibility with PermaLAN 1.2.1.
   Keys live in `<gameDir>/hopline/keys/<worldKey>.json`; an existing `permalan/keys` file is
-  copied once. Passwords are off by default in Hopline alone and are enabled from PermaLAN's world
-  settings UI, which also supplies the auth domain through a provider registered with
-  `PlayerHooks.registerAuthContext`.
+  copied once. Passwords are off by default. In a world Hopline shares the host turns them on in Hopline's
+  settings; PermaLAN keeps the switch of permanent worlds with their other settings and supplies the
+  auth domain through `PlayerHooks.registerAuthContext`. The screen to reset them (`PasswordsScreen`)
+  is the same for both.
+- **Heads in the Tab list.** Minecraft hides them without encryption, that is, in every world open to
+  non-premium players. `PlayerTabOverlayMixin` shows them where skins are synced: after joining with a
+  Hopline invite, or when a mod says so with `TabHeads.register`.
 - **Join policy.** `JoinPolicy` (`onlineMode`, `passwordsEnabled`, `skins`) lives in
   `<world>/hopline/settings.json` and is applied with `JoinPolicy.applyOnlineMode` (exactly what
   PermaLAN's `WorldSettingsApplier` did). `onlineMode=false` lets non-premium friends join; the

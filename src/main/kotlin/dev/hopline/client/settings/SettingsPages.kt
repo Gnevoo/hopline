@@ -2,6 +2,7 @@ package dev.hopline.client.settings
 
 import dev.hopline.HookRegistration
 import dev.hopline.client.ui.HoplineSettingsScreen
+import dev.hopline.client.ui.PasswordsScreen
 import dev.hopline.compat.show
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
@@ -49,5 +50,11 @@ object HoplineSettings {
     @JvmStatic
     fun open(parent: Screen?) {
         Minecraft.getInstance().show(HoplineSettingsScreen(parent))
+    }
+
+    /** The players with a password in the world open on this PC, to delete the password of any of them. */
+    @JvmStatic
+    fun openPasswords(parent: Screen?) {
+        Minecraft.getInstance().show(PasswordsScreen(parent))
     }
 }

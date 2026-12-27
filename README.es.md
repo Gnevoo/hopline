@@ -44,7 +44,7 @@ El relay de Europa lo dona [Jesús Rodríguez (@Jelosus2)](https://github.com/Je
 - **Avisos de conflictos entre mods**: avisa de mods que entran en conflicto con alojar en LAN (por ejemplo, otros mods de LAN o de túneles).
 - **Amigos no premium**: pueden entrar y cada nombre conserva su identidad (y su inventario), aunque el mundo pase de modo online a offline y al revés.
 - **Skins**: `/skin <nombre>`, `/skin url <enlace https> [slim|classic]` y `/skin reset`; las skins premium se cargan automáticamente.
-- **Contraseñas opcionales**: desactivadas en Hopline por sí solo; el anfitrión activa las contraseñas de jugador desde los ajustes de mundo de PermaLAN.
+- **Contraseñas opcionales**: desactivadas de entrada; el anfitrión activa las contraseñas de jugador, y las restablece, en los ajustes de Hopline (en los ajustes del mundo de PermaLAN si es permanente).
 - **Fabric, NeoForge y Forge (1.12.2 y de 1.16.5 a 1.20.1)**.
 
 ## Comparado con mods parecidos
