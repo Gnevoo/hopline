@@ -2,6 +2,7 @@
 package dev.hopline.mixin;
 
 import dev.hopline.client.InviteFields;
+//? if >=1.14
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.EditServerScreen;
@@ -27,7 +28,10 @@ public abstract class EditServerScreenMixin {
         if (ipEdit != null) this.addRenderableWidget(InviteFields.setupInviteField(ipEdit, serverData.ip));
     }
 
+    //? if >=1.14 {
     @Shadow private Button addButton;
+    //?} else
+    /*@Shadow private net.minecraft.client.gui.components.AbstractWidget addButton;*/
     @Shadow private EditBox ipEdit;
     @Shadow @org.spongepowered.asm.mixin.Final private net.minecraft.client.multiplayer.ServerData serverData;
     @Shadow private EditBox nameEdit;
@@ -36,8 +40,10 @@ public abstract class EditServerScreenMixin {
     @Inject(method = "updateAddButtonStatus()V", at = @At("TAIL"))
     //?} else if >=1.15 {
     /*@Inject(method = "cleanUp()V", at = @At("TAIL"))
+    *///?} else if >=1.14 {
+    /*@Inject(method = "onEdited(Ljava/lang/String;)V", at = @At("TAIL"))
     *///?} else
-    /*@Inject(method = "onEdited(Ljava/lang/String;)V", at = @At("TAIL"))*/
+    /*@Inject(method = "onEdited(ILjava/lang/String;)V", at = @At("TAIL"))*/
     private void hopline$acceptInvite(CallbackInfo ci) {
         if (ipEdit != null) InviteFields.stripBeforeInvite(ipEdit);
         if (addButton != null && ipEdit != null && InviteFields.isInvite(ipEdit.getValue())) {

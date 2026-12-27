@@ -129,8 +129,8 @@ public final class HoplineForgeNet {
     /*private static final io.netty.util.AttributeKey<Boolean> PRESENT = io.netty.util.AttributeKey.valueOf("hopline:present");
 
     /^* Called by HandshakeChannelsMixin while a guest logs in, with the channels their client has. ^/
-    public static void rememberChannels(net.minecraft.network.Connection connection, java.util.Set<net.minecraft.resources.ResourceLocation> channels) {
-        if (channels.contains(dev.hopline.compat.Compat.resourceId(Hopline.MOD_ID, "main"))) connection.channel().attr(PRESENT).set(true);
+    public static void rememberChannels(NetworkEvent.Context context, java.util.Set<net.minecraft.resources.ResourceLocation> channels) {
+        if (channels.contains(dev.hopline.compat.Compat.resourceId(Hopline.MOD_ID, "main"))) context.attr(PRESENT).set(true);
     }
     *///?}
 }

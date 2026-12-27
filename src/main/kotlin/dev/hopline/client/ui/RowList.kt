@@ -29,6 +29,18 @@ abstract class RowList<E : ContainerObjectSelectionList.Entry<E>>(
     *///?} else
     override fun getScrollbarPosition(): Int = this.width / 2 + getRowWidth() / 2 + 6
 
+    //? if <1.14 {
+    /*private var selected: E? = null
+
+    fun getSelected(): E? = selected
+
+    open fun setSelected(entry: E?) {
+        selected = entry
+    }
+
+    override fun isSelectedItem(index: Int): Boolean = selected != null && children().getOrNull(index) === selected
+    *///?}
+
     /** Removes every current entry and adds [entries] in order. */
     fun replaceEntries(entries: List<E>) {
         clearEntries()

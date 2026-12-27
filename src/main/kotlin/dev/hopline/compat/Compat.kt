@@ -38,14 +38,18 @@ import java.nio.file.Path
 fun mcVersionName(): String =
     //? if >=1.21.6 {
     /*SharedConstants.getCurrentVersion().name()
-    *///?} else
+    *///?} else if >=1.14 {
     SharedConstants.getCurrentVersion().name
+    //?} else
+    /*"1.13.2"*/
 
 fun mcProtocolVersion(): Int =
     //? if >=1.21.6 {
     /*SharedConstants.getCurrentVersion().protocolVersion()
-    *///?} else
+    *///?} else if >=1.14 {
     SharedConstants.getCurrentVersion().protocolVersion
+    //?} else
+    /*404*/
 
 // ---------------------------------------------------------------- GUI drawing
 
@@ -95,7 +99,10 @@ fun GuiGraphics.blitTexture(
     com.mojang.blaze3d.systems.RenderSystem.enableBlend()
     //?} else
     /^com.mojang.blaze3d.platform.GlStateManager.enableBlend()^/
+    //? if >=1.14 {
     net.minecraft.client.gui.GuiComponent.blit(x, y, w, h, u, v, regionW, regionH, texW, texH)
+    //?} else
+    /^net.minecraft.client.gui.GuiComponent.blit(x, y, u, v, regionW, regionH, w, h, texW.toFloat(), texH.toFloat())^/
     *///?} else {
     /*Minecraft.getInstance().textureManager.bind(id)
     com.mojang.blaze3d.systems.RenderSystem.enableBlend()
@@ -317,9 +324,12 @@ fun Minecraft.leaveWorld(screen: Screen) {
     *///?} else if >=1.20.2 {
     level?.disconnect()
     disconnect(screen)
-    //?} else {
+    //?} else if >=1.14 {
     /*level?.disconnect()
     clearLevel(screen)
+    *///?} else {
+    /*level?.disconnect()
+    setLevel(null, screen)
     *///?}
 }
 
@@ -452,7 +462,11 @@ fun lookupKey(server: MinecraftServer, name: String): PlayerKey? =
 
 fun whitelistEntry(key: PlayerKey): UserWhiteListEntry = UserWhiteListEntry(key)
 
-fun isOwner(server: MinecraftServer, player: ServerPlayer): Boolean = server.isSingleplayerOwner(player.playerKey())
+fun isOwner(server: MinecraftServer, player: ServerPlayer): Boolean =
+    //? if >=1.14 {
+    server.isSingleplayerOwner(player.playerKey())
+    //?} else
+    /*server is IntegratedServer && player.gameProfile.name == server.singleplayerName*/
 
 /** The UUID of the player whose singleplayer world [server] runs, or null. */
 fun singleplayerId(server: MinecraftServer): java.util.UUID? =
@@ -548,7 +562,13 @@ private fun translated(text: Component?) = text?.contents as? net.minecraft.netw
 
 /** Scroll offset of a list (a field before 1.21.4, accessor methods after). */
 var net.minecraft.client.gui.components.events.GuiEventListener.scrollY: Double
-    //? if >=1.21.4 {
+    //? if <1.14 {
+    /*get() = (this as net.minecraft.client.gui.components.AbstractSelectionList).scrollAmount.toDouble()
+    set(value) {
+        val list = this as net.minecraft.client.gui.components.AbstractSelectionList
+        list.scroll(value.toInt() - list.scrollAmount)
+    }
+    *///?} else if >=1.21.4 {
     /*get() = (this as net.minecraft.client.gui.components.AbstractScrollArea).scrollAmount()
     set(value) { (this as net.minecraft.client.gui.components.AbstractScrollArea).setScrollAmount(value) }
     *///?} else {
@@ -708,8 +728,13 @@ val TOAST_UNSECURE: ToastId =
 
 //? if >=1.20.5 {
 typealias MessageScreen = net.minecraft.client.gui.screens.GenericMessageScreen
-//?} else
-/*typealias MessageScreen = net.minecraft.client.gui.screens.GenericDirtMessageScreen*/
+//?} else if >=1.14 {
+/*typealias MessageScreen = net.minecraft.client.gui.screens.GenericDirtMessageScreen
+*///?} else {
+/*typealias MessageScreen = net.minecraft.client.gui.screens.GenericDirtMessageScreen
+
+fun MessageScreen(text: Component): MessageScreen = MessageScreen(text.coloredString)
+*///?}
 
 /** Reads a gzipped NBT file such as level.dat. */
 fun readNbtFile(path: Path): CompoundTag =
@@ -751,7 +776,10 @@ fun connectToServer(
     *///?} else if >=1.17 {
     /*net.minecraft.client.gui.screens.ConnectScreen.startConnecting(screen, mc, address, data)
     *///?} else {
-    /*mc.clearLevel()
+    /*//? if >=1.14 {
+    mc.clearLevel()
+    //?} else
+    /^mc.setLevel(null)^/
     mc.setCurrentServer(data)
     mc.setScreen(net.minecraft.client.gui.screens.ConnectScreen(screen, mc, address.host, address.port))
     *///?}

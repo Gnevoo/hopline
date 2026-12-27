@@ -26,8 +26,14 @@ public abstract class ServerListMixin {
     }
 
     /** A invite entry the player deletes stays deleted (it is otherwise re-added on every screen open). */
+    //? if >=1.14 {
     @Inject(method = "remove(Lnet/minecraft/client/multiplayer/ServerData;)V", at = @At("HEAD"))
     private void hopline$rememberRemoved(ServerData data, CallbackInfo ci) {
+    //?} else {
+    /*@Inject(method = "remove(I)V", at = @At("HEAD"))
+    private void hopline$rememberRemoved(int index, CallbackInfo ci) {
+        ServerData data = ((net.minecraft.client.multiplayer.ServerList) (Object) this).get(index);
+    *///?}
         InviteFields.onEntryRemoved(data);
     }
 }

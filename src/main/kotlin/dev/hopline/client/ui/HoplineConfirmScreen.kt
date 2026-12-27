@@ -17,8 +17,14 @@ class HoplineConfirmScreen(
 )
 //? if >=1.16 {
     : net.minecraft.client.gui.screens.ConfirmScreen(callback, title, message, yes, no)
-//?} else
-/*    : net.minecraft.client.gui.screens.ConfirmScreen(callback, title, message, yes.coloredString, no.coloredString)*/
+//?} else if >=1.14 {
+/*    : net.minecraft.client.gui.screens.ConfirmScreen(callback, title, message, yes.coloredString, no.coloredString)
+*///?} else {
+/*    : net.minecraft.client.gui.screens.ConfirmScreen(
+        { confirmed, _ -> callback.accept(confirmed) },
+        title.coloredString, message.coloredString, yes.coloredString, no.coloredString, 0,
+    )
+*///?}
 {
     //? if >=1.20.2 {
     override fun renderBackground(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {

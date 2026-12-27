@@ -113,6 +113,10 @@ stonecutter parameters {
             replace("title.copy()", "title.copyAll()")
             replace("label.copy()", "label.copyAll()")
         }
+        if (current.parsed >= "1.13" && current.parsed < "1.14") string(true) {
+            replace("components.AbstractSelectionList<*>", "components.AbstractSelectionList")
+            replace(".setResponder {", ".onText {")
+        }
         string(current.parsed < "1.19.4") {
             replace("import net.minecraft.client.gui.components.Button\n", "import dev.hopline.compat.legacy.Button\n")
             replace("import net.minecraft.client.gui.components.Tooltip\n", "import dev.hopline.compat.legacy.Tooltip\n")

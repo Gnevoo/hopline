@@ -23,6 +23,8 @@ base.archivesName = "hopline-forge-$minecraft"
 layout.buildDirectory = file(fromMain("build"))
 
 val shade: Configuration by configurations.creating { isTransitive = false }
+/** Goes into the jar with its own names, for other mods to use too (1.13.2 only). */
+val carried: Configuration by configurations.creating { isTransitive = false }
 
 repositories {
     mavenCentral()
@@ -40,9 +42,9 @@ repositories {
 
 sourceSets {
     main {
-        java.setSrcDirs(listOf(generated.resolve("main/java")))
+        java.setSrcDirs(listOf(generated.resolve("main/java"), file("src-$minecraft/java")))
         java.exclude("dev/hopline/fabric/**", "dev/hopline/neoforge/**")
-        resources.setSrcDirs(listOf(generated.resolve("main/resources")))
+        resources.setSrcDirs(listOf(generated.resolve("main/resources"), file("src-$minecraft/resources")))
     }
     test {
         java.setSrcDirs(emptyList<File>())
@@ -58,13 +60,30 @@ kotlin.sourceSets {
     test { kotlin.setSrcDirs(listOf(generated.resolve("test/kotlin"))) }
 }
 
+// Mojang has no names for 1.13.2: they are worked out here (see DECISIONS.md)
+if (minecraft == "1.13.2") {
+    apply(from = "mappings-1.13.2.gradle.kts")
+    // Loom looks here before it asks Mojang
+    val known = dev.architectury.loom.forge.dependency.SrgProvider::class.java.getDeclaredField("mojmapTsrg2Map")
+    known.isAccessible = true
+    @Suppress("UNCHECKED_CAST")
+    (known.get(null) as MutableMap<String, java.nio.file.Path>)[minecraft] = (extra["names1132ForLoom"] as File).toPath()
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft")
-    mappings(loom.officialMojangMappings())
+    if (minecraft == "1.13.2") mappings(project.extra["names1132"] as String) else mappings(loom.officialMojangMappings())
     "forge"("net.minecraftforge:forge:${fromMain("forge")}")
 
     // Forge has carried Mixin since 1.15.2; on 1.14.4 players install MixinBootstrap, which brings it (see DECISIONS.md)
-    if (minecraft == "1.14.4") compileOnly("org.spongepowered:mixin:0.8.2")
+    if (minecraft in listOf("1.13.2", "1.14.4")) compileOnly("org.spongepowered:mixin:0.8.2")
+
+    // On 1.13.2 there is nothing to install: Hopline carries it, with the parts of ASM Forge leaves out
+    if (minecraft == "1.13.2") {
+        carried("org.spongepowered:mixin:0.8.2") { isTransitive = false }
+        carried("org.ow2.asm:asm-util:6.2") { isTransitive = false }
+        carried("org.ow2.asm:asm-analysis:6.2") { isTransitive = false }
+    }
 
     // Kotlin for Forge is far behind the Kotlin this project uses, and Java 8 lacks the cryptography:
     // the jar carries relocated copies of both, the cryptography trimmed to what is used.
@@ -84,6 +103,7 @@ dependencies {
 }
 
 loom {
+    if (minecraft == "1.13.2") noIntermediateMappings()
     mixin {
         useLegacyMixinAp = true
         defaultRefmapName = "hopline.refmap.json"
@@ -135,6 +155,7 @@ tasks {
         addMultiReleaseAttribute = false
         manifest.attributes("MixinConfigs" to mixinConfigs)
         from(sourceSets.main.map { it.output })
+        from({ carried.map { zipTree(it) } }) { include("org/**"); exclude("org/spongepowered/tools/**") }
         relocate("kotlin", "dev.hopline.shadow.kotlin")
         relocate("org.bouncycastle", "dev.hopline.shadow.bouncycastle")
         exclude(

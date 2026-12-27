@@ -32,6 +32,7 @@ public abstract class JoinMultiplayerScreenMixin {
     @Unique
     private static long hopline$listChangedAt;
 
+    //? if >=1.14 {
     @Inject(method = "addServerCallback(Z)V", at = @At("HEAD"), require = 0)
     private void hopline$onAddServerCallback(boolean result, CallbackInfo ci) {
         hopline$listChangedAt = System.currentTimeMillis();
@@ -41,6 +42,13 @@ public abstract class JoinMultiplayerScreenMixin {
     private void hopline$onEditServerCallback(boolean result, CallbackInfo ci) {
         hopline$listChangedAt = System.currentTimeMillis();
     }
+    //?} else {
+    /*// One callback for every screen opened from here.
+    @Inject(method = "confirmResult(ZI)V", at = @At("HEAD"))
+    private void hopline$onServerCallback(boolean result, int id, CallbackInfo ci) {
+        hopline$listChangedAt = System.currentTimeMillis();
+    }
+    *///?}
 
     @Inject(method = "init()V", at = @At("TAIL"))
     private void hopline$onInit(CallbackInfo ci) {

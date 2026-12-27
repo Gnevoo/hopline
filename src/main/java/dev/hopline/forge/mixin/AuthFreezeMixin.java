@@ -174,7 +174,7 @@ public abstract class AuthFreezeMixin {
         String namespace = custom.getName().getNamespace();
         if (namespace.equals("hopline") || namespace.equals("forge") || namespace.equals("fml") || namespace.equals("minecraft")) return;
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
-        FriendlyByteBuf data = new FriendlyByteBuf(Unpooled.copiedBuffer(custom.getInternalData()));
+        FriendlyByteBuf data = new FriendlyByteBuf(Unpooled.copiedBuffer(custom./*? if >=1.14 {*/getInternalData()/*?} else {*//*getData()*//*?}*/));
         ServerboundCustomPayloadPacket copy = new ServerboundCustomPayloadPacket(custom.getName(), data);
         if (HoplineForgeAuth.hold(self.player, data.readableBytes(), () -> self.handleCustomPayload(copy))) ci.cancel();
     }
