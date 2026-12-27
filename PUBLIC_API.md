@@ -35,13 +35,14 @@ Stable API for add-on routes (another way to reach a host, e.g. an add-on mod). 
 
 - `dev.hopline.client.HoplineClient.lastDisconnectReasonKey` — translation key of the reason of the last disconnect screen (for example `multiplayer.disconnect.server_shutdown`), or null.
 - `dev.hopline.client.HoplineClient.openNextTick(Runnable)` — runs the action on the client thread on a later tick, once no chat screen is open; commands typed in chat must open screens through it.
+- `dev.hopline.client.TabHeads` — player heads in the Tab list of worlds without encryption: `register` a test that says whether the current world syncs skins (Hopline already knows about its own invites).
 - `dev.hopline.client.InviteFields` — invite codes in vanilla's server screens for every registered `InviteScheme`: masking, paste clean-up, entry naming, adding to the server list, and routing joins and pings (`revealInvites`, `maskedInvite`, `addToList`, ...).
 
 ## dev.hopline.client.settings
 
 - `dev.hopline.client.settings.SettingsPage` — a page another mod adds to Hopline's settings screen (`id`, `order`, `title`, `description`, `open`); shown as a button that opens the screen `open` returns, sorted by `order` then `id`.
 - `dev.hopline.client.settings.SettingsPages` — registry of settings pages (`register`, `sorted`); registering the same `id` replaces the old page and closing the returned `HookRegistration` removes it.
-- `dev.hopline.client.settings.HoplineSettings` — opens Hopline's settings screen (`open(parent)`). Client thread.
+- `dev.hopline.client.settings.HoplineSettings` — opens Hopline's settings screen (`open(parent)`) or the list of players with a password in the world open on this PC (`openPasswords(parent)`). Client thread.
 
 ## dev.hopline.client.status
 
@@ -164,6 +165,20 @@ newer names: text (`Component`, `Style`, `ChatFormatting`, `FormattedCharSequenc
 (`NativeImage`, `DynamicTexture`). The public names of this package follow the same rules as the rest of this list. No
 other version has it.
 
+## dev.hopline.mods
+
+Getting the mods somebody else plays with. Hopline checks that every file is the announced one (SHA-512); whoever hands it
+a list answers for where that list comes from.
+
+- `dev.hopline.mods.ModSync` — `missing(list)`: what this game lacks from a list; `screen(from, wanted, source, onBack, onSkip)`: the screen that reviews and installs it; `onModrinth(mods)`: which files Modrinth has (blocking).
+- `dev.hopline.mods.SharedModList` — the mods somebody plays with (`minecraft`, `loader`, `loaderVersion`, `mods`), with `toJson` and a `fromJson` that checks every field and returns null for anything else.
+- `dev.hopline.mods.SharedMod` — one file of that list (`ids`, `id`, `name`, `version`, `file`, `size`, `sha512`, `sha1`, `library`).
+- `dev.hopline.mods.ModChange` — a mod to add, or to change when `replaces` is not empty.
+- `dev.hopline.mods.ModSource` — where to get files Modrinth does not have (`has`, `open`); the player is warned that nobody has checked them.
+- `dev.hopline.mods.InstalledMods` — this game's own mods (`shared`, `jars`); `shared` reads every jar the first time.
+- `dev.hopline.mods.InstalledJar` — a mod jar of this game (`ids`, `id`, `name`, `version`, `file`, `clientOnly`).
+- `dev.hopline.mods.KnownMods` — ids of mods that need no comparing between players (`OWN`, `CLIENT_ONLY`, `LIBRARIES`).
+
 ## dev.hopline.p2p
 
 - `dev.hopline.p2p.Crypto` — key encoding, X25519, HKDF, HMAC and AEAD helpers, protocol sizes (`PUBLIC_KEY_SIZE`, `TOKEN_SIZE`, ...) and probe MACs.
@@ -225,6 +240,7 @@ other version has it.
 
 ## dev.hopline.util
 
+- `dev.hopline.util.GamePort` — finds a free port for a world opened to LAN (`free`).
 - `dev.hopline.util.Blake3` — BLAKE3 hash and `deriveKey` for inputs up to one chunk (1024 bytes).
 - `dev.hopline.util.Hashing` — SHA-256 helpers (`sha256`, `sha256Hex`).
 - `dev.hopline.util.toHex` — lowercase hex string of a `ByteArray`.

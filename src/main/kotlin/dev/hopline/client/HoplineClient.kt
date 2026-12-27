@@ -162,6 +162,7 @@ object HoplineClient {
         ModConflicts.tick(mc)
         dev.hopline.mods.ModSync.tick(mc)
         val inWorld = mc.level != null
+        TabHeads.tick(inWorld, lastJoinWasInvite)
         if (inWorld) lastJoinWasInvite = false
         ActiveTunnel.tick(inWorld)
         when (val joined = ActiveTunnel.takeJustJoined()) {

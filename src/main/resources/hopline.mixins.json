@@ -27,6 +27,7 @@
     "PauseScreenMixin",
     "PlayerInfoSkinMixin",
     "PlayerListMixin",
+    "PlayerTabOverlayMixin",
     "ServerAddressMixin",
     "ServerListMixin",
     "ServerStatusPingerMixin"

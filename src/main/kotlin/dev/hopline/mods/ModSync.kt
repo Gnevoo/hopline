@@ -24,6 +24,10 @@ object ModSync {
     @JvmStatic
     fun missing(list: SharedModList): List<ModChange> = ModDiff.forThisGame(list)
 
+    /** Which of [mods] Modrinth has, by SHA-512. Asks Modrinth: throws when it does not answer. Off the render thread. */
+    @JvmStatic
+    fun onModrinth(mods: List<SharedMod>): Set<String> = ModrinthFiles().find(mods.map { it.sha512 }).keys
+
     /**
      * The screen that shows [wanted] and installs them if the player agrees. [from]: the world they are for. [source]:
      * where to get what Modrinth does not have. [onSkip] adds a button to go on without them.
