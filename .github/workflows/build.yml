@@ -44,9 +44,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      # run.sh tries again after a failed download, never after a failed test. --continue: one broken variant does not hide the others.
+      # Tries again after a failed download, never after a failed test.
       - name: Build and test
-        run: bash .github/gradle/run.sh $(printf ':%s:build ' $VARIANTS) "-Phopline.variants=${VARIANTS// /,}" --continue --stacktrace
+        run: bash .github/gradle/build.sh hopline build $VARIANTS
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
