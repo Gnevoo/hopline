@@ -10,7 +10,10 @@ import net.minecraft.network.chat.Component
  * on any world. Mods built on Hopline extend it for their own screens; the shared text colours
  * live in the companion object.
  */
+//? if >=1.14 {
 abstract class HoplineScreen(title: Component) : Screen(title) {
+//?} else
+/*abstract class HoplineScreen(val title: Component) : Screen() {*/
     //? if >=1.20.2 {
     override fun renderBackground(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick)
@@ -54,21 +57,55 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
     }
     ^///?}
 
+    //? if <1.14 {
+    /^private val boxes = ArrayList<net.minecraft.client.gui.components.EditBox>()
+    private var mouseX = 0
+    private var mouseY = 0
+
+    /^¹* Text boxes are no widgets either in 1.13. ¹^/
+    protected fun addRenderableWidget(box: net.minecraft.client.gui.components.EditBox): net.minecraft.client.gui.components.EditBox {
+        boxes.add(box)
+        return addWidget(box)
+    }
+
+    protected fun setInitialFocus(widget: net.minecraft.client.gui.components.events.GuiEventListener) {
+        focused = widget
+    }
+
+    /^¹* Only the focused box shows the cursor. ¹^/
+    override fun setFocused(widget: net.minecraft.client.gui.components.events.GuiEventListener?) {
+        super.setFocused(widget)
+        for (box in boxes) box.setFocus(box === widget)
+    }
+
+    /^¹* 1.13 gives the wheel to the screen alone and does not say where the mouse is. ¹^/
+    final override fun mouseScrolled(amount: Double): Boolean = mouseScrolled(mouseX.toDouble(), mouseY.toDouble(), amount)
+
+    open fun mouseScrolled(mouseX: Double, mouseY: Double, scrollY: Double): Boolean =
+        lists.any { mouseY >= it.y0 && mouseY <= it.y1 && it.mouseScrolled(scrollY) }
+    ^///?}
+
     protected fun removeWidget(widget: net.minecraft.client.gui.components.events.GuiEventListener) {
         if (focused === widget) focused = null
         buttons.remove(widget)
         children.remove(widget)
         lists.remove(widget)
+        //? if <1.14
+        /^boxes.remove(widget)^/
     }
 
     protected fun clearWidgets() {
         buttons.clear()
         children.clear()
         lists.clear()
+        //? if <1.14
+        /^boxes.clear()^/
     }
 
     override fun init(mc: net.minecraft.client.Minecraft, width: Int, height: Int) {
         lists.clear()
+        //? if <1.14
+        /^boxes.clear()^/
         super.init(mc, width, height)
     }
     *///?}
@@ -84,11 +121,19 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
 
     //? if <1.16 {
     /*// Before 1.16 there is not even a PoseStack.
-    final override fun render(mouseX: Int, mouseY: Int, delta: Float) = render(GuiGraphics(), mouseX, mouseY, delta)
+    final override fun render(mouseX: Int, mouseY: Int, delta: Float) {
+        //? if <1.14 {
+        /^this.mouseX = mouseX
+        this.mouseY = mouseY
+        ^///?}
+        dev.hopline.compat.legacy.Tooltips.drawLast { render(GuiGraphics(), mouseX, mouseY, delta) }
+    }
 
     open fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         renderBackground(guiGraphics)
         for (list in lists.toTypedArray()) list.render(mouseX, mouseY, partialTick)
+        //? if <1.14
+        /^for (box in boxes.toTypedArray()) box.render(mouseX, mouseY, partialTick)^/
         super.render(mouseX, mouseY, partialTick)
     }
     *///?} else if <1.20 {

@@ -26,12 +26,15 @@ public abstract class PauseScreenMixin extends Screen {
 public abstract class PauseScreenMixin {
 *///?}
 
+    //? if >=1.14 {
     @Shadow
     @Final
     private boolean showPauseMenu;
+    //?}
 
     @Inject(method = "init()V", at = @At("TAIL"))
     private void hopline$addInviteButton(CallbackInfo ci) {
+        //? if >=1.14
         if (!showPauseMenu) return;
         Minecraft mc = Minecraft.getInstance();
         if (!HoplineClient.canInvite(mc)) return;

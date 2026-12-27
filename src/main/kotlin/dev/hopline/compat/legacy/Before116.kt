@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.TextureManager
 import net.minecraft.locale.Language
+import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
@@ -127,7 +128,36 @@ class GuiGraphics {
     fun disableScissor() = GL11.glDisable(GL11.GL_SCISSOR_TEST)
 
     fun renderTooltip(@Suppress("UNUSED_PARAMETER") font: Font, text: Component, x: Int, y: Int) {
-        Minecraft.getInstance().screen?.renderTooltip(text.coloredString, x, y)
+        Tooltips.add(listOf(text.coloredString), x, y)
+    }
+}
+
+/** Draws the hover text of a screen last: a button drawn after it would cover it. */
+internal object Tooltips {
+    private var waiting: (() -> Unit)? = null
+    private var holding = false
+
+    fun drawLast(screen: () -> Unit) {
+        waiting = null
+        holding = true
+        try {
+            screen()
+        } finally {
+            holding = false
+        }
+        waiting?.invoke()
+        waiting = null
+    }
+
+    fun add(lines: List<String>, x: Int, y: Int) {
+        if (holding) waiting = { draw(lines, x, y) } else draw(lines, x, y)
+    }
+
+    private fun draw(lines: List<String>, x: Int, y: Int) {
+        Minecraft.getInstance().screen?.renderTooltip(lines, x, y)
+        // Vanilla leaves the light of the inventory's items on: whatever is drawn later would come out dark
+        //? if <1.15
+        /*com.mojang.blaze3d.platform.GlStateManager.disableLighting()*/
     }
 }
 
@@ -173,7 +203,17 @@ typealias EditBox = net.minecraft.client.gui.components.EditBox
 
 /** Vanilla's text box, named with a text as from 1.16 on. */
 fun EditBox(font: Font, x: Int, y: Int, width: Int, height: Int, label: Component): EditBox =
+    //? if >=1.14 {
     EditBox(font, x, y, width, height, label.coloredString)
+    //?} else
+    /*net.minecraft.client.gui.components.EditBox(0, font, x, y, width, height)*/
+
+//? if <1.14 {
+/*/^* `setResponder` with only the text; the build renames the calls. ^/
+fun EditBox.onText(action: (String) -> Unit) = setResponder { _, text -> action(text) }
+
+fun FriendlyByteBuf.readUtf(): String = readUtf(Short.MAX_VALUE.toInt())
+*///?}
 
 /** Adds buttons to a screen from a mixin that does not extend it (see DECISIONS.md, Forge 1.14.4). */
 object ScreenButtons {
@@ -186,11 +226,13 @@ object ScreenButtons {
     *///?}
 }
 
+//? if >=1.14 {
 /** Every widget has a height, but only its own class may read it here. */
 val AbstractWidget.height: Int get() = (this as WidgetHeightAccessor).`hopline$height`()
 
 @JvmName("heightOf")
 fun AbstractWidget.getHeight(): Int = height
+//?}
 
 /** Vanilla's button with the builder and wrapped tooltip it has from Minecraft 1.19.3 on. */
 class Button private constructor(
@@ -201,7 +243,12 @@ class Button private constructor(
     label: Component,
     private val hover: Tooltip?,
     press: Press,
-) : net.minecraft.client.gui.components.Button(x, y, width, height, label.coloredString, OnPress { press.onPress(it as Button) }) {
+)
+//? if >=1.14 {
+    : net.minecraft.client.gui.components.Button(x, y, width, height, label.coloredString, OnPress { press.onPress(it as Button) })
+//?} else
+/*    : AbstractWidget(0, x, y, width, height, label.coloredString)*/
+{
     fun interface Press {
         fun onPress(button: Button)
     }
@@ -211,15 +258,30 @@ class Button private constructor(
         @JvmName("label")
         set(value) {
             field = value
+            //? if >=1.14 {
             super.setMessage(value.coloredString)
+            //?} else
+            /*(this as AbstractWidget).message = value.coloredString*/
         }
 
+    //? if <1.14 {
+    /*private val press = press
+
+    override fun onClick(mouseX: Double, mouseY: Double) = press.onPress(this)
+
+    override fun render(mouseX: Int, mouseY: Int, delta: Float) {
+        super.render(mouseX, mouseY, delta)
+        if (visible && isHovered) renderToolTip(mouseX, mouseY)
+    }
+
+    private fun renderToolTip(mouseX: Int, mouseY: Int) {
+    *///?} else
     override fun renderToolTip(mouseX: Int, mouseY: Int) {
         val text = hover?.text ?: return
         val mc = Minecraft.getInstance()
         // Focused with the keyboard: next to the button, as the mouse may be anywhere.
         val overButton = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height
-        mc.screen?.renderTooltip(
+        Tooltips.add(
             mc.font.split(text, TOOLTIP_WIDTH),
             if (overButton) mouseX else x,
             if (overButton) mouseY else y + height,
@@ -277,7 +339,10 @@ class LevelResource private constructor(internal val name: String) {
 }
 
 fun MinecraftServer.getWorldPath(resource: LevelResource): Path =
+    //? if >=1.14 {
     storageSource.baseDir.resolve(levelIdName).resolve(resource.name).normalize()
+    //?} else
+    /*storageSource.getLevelPath(levelIdName).resolve(resource.name).normalize()*/
 
 class WorldData internal constructor(private val server: MinecraftServer) {
     val difficulty: Difficulty get() = server.getLevel(DimensionType.OVERWORLD).levelData.difficulty

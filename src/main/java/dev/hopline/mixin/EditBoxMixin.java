@@ -56,7 +56,7 @@ public abstract class EditBoxMixin {
 
     // Forge up to 1.20.1 does not bundle MixinExtras. A @Redirect of the formatter would stop the game when another
     // mod redirects it too, so the visible text is masked where it is computed (the mask keeps its length).
-    @ModifyVariable(method = /^? if >=1.19.4 {^/"renderWidget"/^?} else {^//^"renderButton"^//^?}^/, at = @At("STORE"), ordinal = 0)
+    @ModifyVariable(method = /^? if >=1.19.4 {^/"renderWidget"/^?} else if >=1.14 {^//^"renderButton"^//^?} else {^//^"render(IIF)V"^//^?}^/, at = @At("STORE"), ordinal = 0)
     private String hopline$maskInvite(String visible) {
         return InviteFields.isInvite(value) ? InviteFields.maskedInvite(visible, displayPos, value) : visible;
     }

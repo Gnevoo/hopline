@@ -25,7 +25,7 @@ public abstract class HandshakeChannelsMixin {
     private void hopline$keepChannels(
         FMLHandshakeMessages.C2SModListReply reply, Supplier<NetworkEvent.Context> context, CallbackInfo ci
     ) {
-        HoplineForgeNet.rememberChannels(context.get().getNetworkManager(), reply.getChannels().keySet());
+        HoplineForgeNet.rememberChannels(context.get(), reply.getChannels().keySet());
     }
 }
 *///?}

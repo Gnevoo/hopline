@@ -295,6 +295,22 @@ The versions between the ones already covered, from the same sources: only `//? 
 - **The channels a guest announces at login are remembered** (`HandshakeChannelsMixin`): Forge drops them before 1.16, and
   the host needs them to know who has the mod.
 
+## Minecraft 1.13.2 (2026-12-27)
+
+Forge only: Fabric starts at 1.14. Same sources and same nested build as 1.14.4, with `<1.14` branches.
+
+- **The names are worked out by the build.** Mojang published its names from 1.14.4 on. MCP's own (`func_123_a`) stay the
+  same between versions, so `forge-1.16/mappings-1.13.2.gradle.kts` takes Mojang's name for whatever has the same one in
+  1.13.2 and 1.14.4. The GUI was rewritten in between: its names are written by hand in `names-1.13.2.txt`. A compile error
+  about a `func_...` method usually means one line is missing there.
+- **Hopline carries Mixin 0.8.2.** Forge 1.13.2 has none, no mod provides one, and its ModLauncher is older than any Mixin
+  supports. `dev.hopline.forge.boot` runs it as a plain ModLauncher transformer: `MixinBoot` reads `MixinConfigs` from the
+  manifest of every jar in `mods`, so mods built on Hopline need nothing of their own. A jar with a ModLauncher service is
+  not a mod to Forge any more: `OwnJarLocator` offers it again.
+- **Buttons and text boxes are not the same kind of thing** in 1.13. `HoplineScreen` draws the text boxes and passes on the
+  mouse wheel, and `Before116.kt` has a `Button` with 1.14's shape.
+- **Hover texts are drawn after the whole screen** below 1.16 (`Tooltips`): drawn with their button, the next one covers them.
+
 ## Other mods' packets while the password is missing (2026-12-24)
 
 On Forge up to 1.20.1 the guest is already in the world when the password is asked, and what other mods sent until

@@ -21,6 +21,7 @@ final class HoplineForgeMods {
 
     private static List<InstalledJar> jars() {
         return ModList.get().getMods().stream()
+            .filter(mod -> mod.getOwningFile() != null) // Minecraft itself, on 1.13.2
             .collect(Collectors.groupingBy(mod -> mod.getOwningFile().getFile().getFilePath()))
             .entrySet().stream()
             .map(jar -> new InstalledJar(

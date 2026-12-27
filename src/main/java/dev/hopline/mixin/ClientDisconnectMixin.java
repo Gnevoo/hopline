@@ -41,9 +41,16 @@ public abstract class ClientDisconnectMixin {
     // setScreen: that ran when opening chat or the inventory and wiped every skin (B42 on 1.20.1).
     //? if >=1.20.2 {
     /^@Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"))
-    ^///?} else
+    ^///?} else if >=1.14 {
     @Inject(method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"))
+    //?}
+    //? if >=1.14 {
     private void hopline$onClearLevel(Screen nextScreen, CallbackInfo ci) {
+    //?} else {
+    /^@Inject(method = "setLevel(Lnet/minecraft/client/multiplayer/MultiPlayerLevel;Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"))
+    private void hopline$onClearLevel(net.minecraft.client.multiplayer.MultiPlayerLevel level, Screen nextScreen, CallbackInfo ci) {
+        if (level != null) return;
+    ^///?}
         SkinCache.INSTANCE.clear();
     }
 

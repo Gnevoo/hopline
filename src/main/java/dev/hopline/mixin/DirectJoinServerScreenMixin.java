@@ -2,6 +2,7 @@
 package dev.hopline.mixin;
 
 import dev.hopline.client.InviteFields;
+//? if >=1.14
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.DirectJoinServerScreen;
@@ -47,7 +48,10 @@ public abstract class DirectJoinServerScreenMixin {
         ci.cancel();
     }
 
+    //? if >=1.14 {
     @Shadow private Button selectButton;
+    //?} else
+    /*@Shadow private net.minecraft.client.gui.components.AbstractWidget selectButton;*/
     @Shadow private EditBox ipEdit;
 
     @Inject(method = "updateSelectButtonStatus()V", at = @At("TAIL"))

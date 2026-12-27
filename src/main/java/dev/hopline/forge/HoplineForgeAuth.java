@@ -24,9 +24,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.MinecraftForge;
+//? if >=1.14 {
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+//?} else {
+/*import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+*///?}
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.PacketDistributor;
 
@@ -101,12 +106,12 @@ public final class HoplineForgeAuth {
     }
 
     private static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        ServerPlayer player = (ServerPlayer) event.getEntity();
+        ServerPlayer player = (ServerPlayer) event./*? if >=1.14 {*/getEntity()/*?} else {*//*getPlayer()*//*?}*/;
         MinecraftServer server = player.getServer();
         if (server == null) return;
         GameProfile profile = player.getGameProfile();
         // The host's own memory connection is never challenged (challengeFor returns null for it).
-        AuthChallengePayload challenge = AuthHost.INSTANCE.challengeFor(server, profile, server.isSingleplayerOwner(Compat.keyOf(profile)));
+        AuthChallengePayload challenge = AuthHost.INSTANCE.challengeFor(server, profile, Compat.isOwner(server, player));
         if (challenge == null) return;
         //? if <1.20 {
         /*// Another loader, or no Hopline: the challenge would never be answered.
@@ -135,7 +140,7 @@ public final class HoplineForgeAuth {
     }
 
     private static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        clear(event.getEntity().getUUID());
+        clear(event./*? if >=1.14 {*/getEntity()/*?} else {*//*getPlayer()*//*?}*/.getUUID());
     }
 
     /** Ends the pending check for this guest and cancels its timeout. */
