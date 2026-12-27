@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.client.ui
 
+import dev.hopline.client.HoplineClient
 import dev.hopline.client.InviteFields
 import dev.hopline.client.status.HostStatusSources
 import dev.hopline.client.status.StatusColumn
 import dev.hopline.client.status.StatusPlayer
 import dev.hopline.client.status.StatusSectionProvider
 import dev.hopline.client.status.StatusSections
-import dev.hopline.host.HoplineHost
 import dev.hopline.invite.HopInviteCodec
 import dev.hopline.api.transport.HoplineTransports
 import dev.hopline.api.transport.TransportStatus
@@ -40,7 +40,7 @@ internal object BuiltinStatusSections {
 
     /** The invite code to show and copy: the active host source's own, or Hopline's running session code. */
     fun activeInviteCode(): String? =
-        HostStatusSources.active()?.inviteCode() ?: HoplineHost.current()?.inviteCode()
+        HostStatusSources.active()?.inviteCode() ?: HoplineClient.shownSession()?.inviteCode()
 
     /** Tells whoever produced the active invite code that it is leaving Hopline's hands (copied or shown unmasked). */
     fun markInviteShared() {
@@ -48,7 +48,7 @@ internal object BuiltinStatusSections {
         if (source?.inviteCode() != null) {
             source.onInviteShared()
         } else {
-            HoplineHost.current()?.markInviteShared()
+            HoplineClient.shownSession()?.markInviteShared()
         }
     }
 
@@ -58,13 +58,13 @@ internal object BuiltinStatusSections {
         override val column: StatusColumn = StatusColumn.LEFT
 
         override fun visible(): Boolean =
-            HostStatusSources.active()?.inviteCode() != null || HoplineHost.current() != null
+            HostStatusSources.active()?.inviteCode() != null || HoplineClient.shownSession() != null
 
         override fun title(): Component = Component.translatable("hopline.invite.title")
 
         override fun draw(cols: InfoColumns) {
             val code = BuiltinStatusSections.activeInviteCode()
-            val session = HoplineHost.current()
+            val session = HoplineClient.shownSession()
             val worldName = session?.worldName
                 ?: code?.let { HopInviteCodec.decode(it)?.name }.orEmpty()
             cols.plainLine(worldName, HoplineScreen.MUTED)

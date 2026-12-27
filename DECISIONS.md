@@ -341,3 +341,12 @@ it trusts.
   code now appears when the P2P part has finished or failed, and after 20 s in any case.
 - **.mrpack** (Prism Launcher, Modrinth App) links the files Modrinth has and carries the others inside.
 - AutoModpack does this for servers. Nothing of it is copied: its licence is LGPL-3.0, and it needs a server address.
+
+## A reset password and a world that becomes permanent (2026-12-27)
+
+- **A saved password only answers a host that knows the player.** The guest used to register its saved password again
+  without asking, so resetting it changed nothing on that PC. Now it asks for a new one. The cost: if a host loses a
+  player's key for another reason, that player also has to choose a password again. The check is in the guest's mod, so
+  a guest with an older Hopline still registers the old one.
+- **Hopline hides its own invite when another mod takes the world over** (`HoplineClient.shownSession`), also from the
+  automatic copy. The session itself keeps running until the world closes: stopping it would cut off friends already inside.

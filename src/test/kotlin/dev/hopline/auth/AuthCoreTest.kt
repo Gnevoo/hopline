@@ -4,6 +4,7 @@ package dev.hopline.auth
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -95,6 +96,14 @@ class AuthCoreTest {
         }
         assertFalse(AuthCore.verify(AuthCore.publicKey(s), msg, ByteArray(64)))
         assertFalse(AuthCore.verify(AuthCore.publicKey(s), msg, ByteArray(0)))
+    }
+
+    @Test
+    fun savedPasswordIsNotRegisteredAgainAfterAReset() {
+        val saved = ByteArray(32) { 7 }
+        assertArrayEquals(saved, AuthCore.usableSeed(saved, registered = true))
+        assertNull(AuthCore.usableSeed(saved, registered = false))
+        assertNull(AuthCore.usableSeed(null, registered = true))
     }
 
     @Test
