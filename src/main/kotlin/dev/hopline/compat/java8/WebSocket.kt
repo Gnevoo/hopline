@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.compat.java8
 
 import java.io.DataInputStream

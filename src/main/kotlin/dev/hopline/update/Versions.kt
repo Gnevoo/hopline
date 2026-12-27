@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.update
 
 /** Version comparison for update checks: dotted numbers with an optional leading `v` and suffix. */
