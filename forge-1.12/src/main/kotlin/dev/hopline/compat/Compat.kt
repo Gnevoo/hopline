@@ -110,6 +110,7 @@ val TOAST_UNSECURE: ToastId = SystemToast.SystemToastIds.TUTORIAL_HINT
 
 val Minecraft.toastSink: GuiToast get() = toastGui
 fun Minecraft.longToast(id: ToastId, title: Component, body: Component) = SystemToast.add(toastGui, id, title, body)
+fun closeGame(mc: Minecraft) = mc.shutdown()
 fun Minecraft.show(screen: Screen?) = displayGuiScreen(screen)
 /** The shared sources import this one; on 1.12.2 the game has a field of the same name. */
 @Suppress("EXTENSION_SHADOWED_BY_MEMBER")

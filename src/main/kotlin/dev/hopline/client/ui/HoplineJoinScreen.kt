@@ -9,6 +9,10 @@ import dev.hopline.compat.show
 import dev.hopline.invite.HopInvite
 import dev.hopline.join.ActiveTunnel
 import dev.hopline.join.TransportConnector
+import dev.hopline.mods.ModChange
+import dev.hopline.mods.ModListQuery
+import dev.hopline.mods.ModSync
+import dev.hopline.mods.SharedModList
 import dev.hopline.p2p.P2pClient
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
@@ -16,6 +20,9 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.network.chat.Component
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** Connecting to a `hop1:` invite: tries the host's transports, then hands the address to vanilla. */
 internal class HoplineJoinScreen(
@@ -47,6 +54,8 @@ internal class HoplineJoinScreen(
         started = true
         val mc = Minecraft.getInstance()
         val peerName = mc.user.name
+        // Asked at the same time as connecting, so that knowing it costs next to nothing.
+        val hostMods = CompletableFuture.supplyAsync { ModListQuery.fetch(invite, MODS_TIMEOUT_MILLIS) }
         Thread({
             val route = try {
                 TransportConnector.connect(
@@ -71,6 +80,7 @@ internal class HoplineJoinScreen(
                 Hopline.LOG.warn("Hopline join failed: {}", e.message)
                 null
             }
+            val missing = if (route == null || cancelled) emptyList() else missingMods(hostMods)
             mc.execute {
                 if (cancelled) {
                     route?.close()
@@ -82,16 +92,39 @@ internal class HoplineJoinScreen(
                     button?.message = Component.translatable("gui.back")
                     return@execute
                 }
-                route.closeable?.let { ActiveTunnel.set(it) }
-                HoplineClient.lastJoinWasInvite = true
-                connectToServer(
-                    parent ?: TitleScreen(),
-                    mc,
-                    serverAddress(route.host, route.port),
-                    otherServerData(worldName, "${route.host}:${route.port}"),
-                )
+                if (missing.isEmpty()) return@execute enter(route)
+                mc.show(ModSync.screen(
+                    worldName, missing, source = null,
+                    onBack = {
+                        route.close()
+                        mc.show(parent)
+                    },
+                    onSkip = { enter(route) },
+                ))
             }
         }, "Hopline-Join").apply { isDaemon = true }.start()
+    }
+
+    /** What the host plays with and this game lacks. Waits a moment more for a host that has not answered yet. */
+    private fun missingMods(hostMods: CompletableFuture<SharedModList?>): List<ModChange> = try {
+        hostMods.get(MODS_GRACE_MILLIS, TimeUnit.MILLISECONDS)?.let(ModSync::missing).orEmpty()
+    } catch (_: TimeoutException) {
+        emptyList()
+    } catch (e: Exception) {
+        Hopline.LOG.warn("Could not compare the host's mods: {}", e.toString())
+        emptyList()
+    }
+
+    private fun enter(route: TransportConnector.Route) {
+        val mc = Minecraft.getInstance()
+        route.closeable?.let { ActiveTunnel.set(it) }
+        HoplineClient.lastJoinWasInvite = true
+        connectToServer(
+            parent ?: TitleScreen(),
+            mc,
+            serverAddress(route.host, route.port),
+            otherServerData(worldName, "${route.host}:${route.port}"),
+        )
     }
 
     override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -108,5 +141,10 @@ internal class HoplineJoinScreen(
         cancelled = true
         pending?.close()
         Minecraft.getInstance().show(parent)
+    }
+
+    private companion object {
+        const val MODS_TIMEOUT_MILLIS = 20_000L
+        const val MODS_GRACE_MILLIS = 1_000L
     }
 }

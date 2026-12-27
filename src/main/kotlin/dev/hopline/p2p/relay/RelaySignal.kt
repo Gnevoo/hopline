@@ -13,6 +13,10 @@ internal object RelaySignal {
     const val KIND_PRESENCE: Byte = 0x02
     const val KIND_PRESENCE_ACK: Byte = 0x03
 
+    /** A guest's question about the host's mods, and the answer (see `dev.hopline.mods.ModListQuery`). */
+    const val KIND_MODS: Byte = 0x04
+    const val KIND_MODS_ANSWER: Byte = 0x05
+
     fun encode(kind: Byte, sealedText: String): ByteArray =
         byteArrayOf(MAGIC, kind) + sealedText.toByteArray(Charsets.UTF_8)
 
