@@ -9,6 +9,7 @@ import dev.hopline.client.status.StatusColumn
 import dev.hopline.client.status.StatusButton
 import dev.hopline.client.status.StatusSectionProvider
 import dev.hopline.client.status.StatusSections
+import dev.hopline.compat.InputCodes
 import dev.hopline.compat.currentScreen
 import dev.hopline.compat.openLink
 import dev.hopline.compat.show
@@ -200,7 +201,7 @@ internal class HoplineStatusScreen(private val parent: Screen?) : HoplineScreen(
 
     /** Clicking the ▲ or ▼ scroll arrow scrolls the body by its visible height minus one line. */
     private fun onMouseClick(mouseX: Double, mouseY: Double, button: Int): Boolean {
-        if (button != 0) return false
+        if (button != InputCodes.LEFT_BUTTON) return false
         val max = maxScroll()
         if (max <= 0) return false
         val update = UpdateChecker.available().firstOrNull()
