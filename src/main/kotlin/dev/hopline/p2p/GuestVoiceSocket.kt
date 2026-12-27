@@ -15,7 +15,7 @@ import java.util.concurrent.LinkedBlockingQueue
  * host's port number to be free on this computer, stays for Plasmo Voice and for when the API is not there.
  */
 internal class GuestVoiceLink(
-    val hostPort: Int,
+    @Volatile var hostPort: Int,
     private val toHost: (ByteArray) -> Unit,
     private val onClose: () -> Unit = {},
 ) : AutoCloseable {

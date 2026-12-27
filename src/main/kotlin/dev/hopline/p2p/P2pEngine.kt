@@ -419,7 +419,7 @@ internal class P2pEngine {
 
     // ---------------------------------------------------------------- unreliable datagrams (voice chat)
 
-    /** One handler per datagram channel (0 = Simple Voice Chat, 1 = Plasmo Voice); called on the engine thread. */
+    /** One handler per datagram channel (0 = Simple Voice Chat, 1 = Plasmo Voice, 7 = [VoiceQuery]); called on the engine thread. */
     private val datagramHandlers = java.util.concurrent.atomic.AtomicReferenceArray<((sessionId: Int, data: ByteArray) -> Unit)?>(MAX_DATAGRAM_CHANNELS)
 
     fun setDatagramHandler(channel: Int, handler: ((sessionId: Int, data: ByteArray) -> Unit)?) {
@@ -435,7 +435,7 @@ internal class P2pEngine {
     /**
      * Sends [data] once, unreliably and encrypted, over the session's current path (direct or relay).
      * Only for peers that announced support (a host with a voice port in its offer, or a guest that sent
-     * one first): older versions would take it for a stream.
+     * one first): older versions would take it for a stream. [VoiceQuery]'s channel is the exception.
      */
     fun sendDatagram(sessionId: Int, data: ByteArray, channel: Int = 0) {
         if (channel !in 0 until MAX_DATAGRAM_CHANNELS) return

@@ -457,29 +457,7 @@ class P2pClient(
         P2pDiagnostics.lastResult = "connected"
         val specs = session.host.offer.vc
             ?: session.host.offer.voice?.let { listOf(VoiceSpec(VoiceMod.SVC.id, it, VoiceMod.SVC.channel)) }.orEmpty()
-        val started = ArrayList<AutoCloseable>()
-        val active = ArrayList<VoiceEndpointInternal>()
-        val failed = ArrayList<VoiceEndpointInternal>()
-        for (spec in specs) {
-            val mod = VoiceMod.byId(spec.mod) ?: continue
-            if (!VoiceMods.installed(mod)) continue
-            val bridge = if (mod == VoiceMod.SVC && GuestVoiceLink.available) {
-                GuestVoiceLink.start(eng, sessionId, spec.port, spec.ch)
-            } else {
-                GuestVoiceBridge.start(eng, sessionId, spec.port, spec.ch)
-            }
-            if (bridge == null) {
-                failed.add(VoiceEndpointInternal(mod, spec.port))
-                continue
-            }
-            started.add(bridge)
-            active.add(VoiceEndpointInternal(mod, spec.port))
-        }
-        voiceBridges = started
-        VoiceStatus.guestBridges = active
-        VoiceStatus.guestFailed = failed
-        VoiceStatus.connectedAsGuest = true
-        VoiceStatus.guestNoticePending = true
+        GuestVoices(eng, sessionId, specs).also { voices = it }.start()
         val connectedPunch = eng.punchStats(sessionId) ?: P2pPunchStats(0, 0, emptyMap())
         P2pDiagnostics.lastPunch = connectedPunch.describe()
         P2pDiagnostics.lastPunchAtMillis = System.currentTimeMillis()
@@ -525,7 +503,7 @@ class P2pClient(
     }
 
     @Volatile
-    private var voiceBridges: List<AutoCloseable> = emptyList()
+    private var voices: GuestVoices? = null
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
@@ -539,12 +517,12 @@ class P2pClient(
         acceptThread = null
         relayClient?.let { runCatching { it.close() } }
         relayClient = null
-        voiceBridges.forEach { it.close() }
+        voices?.close()
+        voices = null
         VoiceStatus.guestBridges = emptyList()
         VoiceStatus.guestFailed = emptyList()
         VoiceStatus.connectedAsGuest = false
         VoiceStatus.guestNoticePending = false
-        voiceBridges = emptyList()
         engine?.close()
         engine = null
         signalPath?.let { deleteSignalQuietly(it) }
