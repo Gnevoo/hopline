@@ -37,7 +37,10 @@ repositories {
     }
     exclusiveContent {
         forRepository { maven("https://libraries.minecraft.net") { name = "Mojang" } }
-        filter { includeModule("com.mojang", "brigadier") }
+        filter {
+            includeModule("com.mojang", "brigadier")
+            includeModule("lzma", "lzma")
+        }
     }
     // Simple Voice Chat's API, compile only (see build.forge.gradle.kts)
     exclusiveContent {
