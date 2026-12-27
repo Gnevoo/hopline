@@ -244,6 +244,116 @@ class P2pLoopbackTest {
         }
     }
 
+    private fun preparedHost(tempDir: Path, roomId: String, store: SignalStore? = null) = P2pHost(
+        store = store,
+        roomId = roomId,
+        lanPort = 0,
+        keyFile = tempDir.resolve("p2p-key"),
+        stunServers = emptyList(),
+        includeLoopback = true,
+        candidateTransform = { cands -> cands.filter { it.endpoint.host == "127.0.0.1" } },
+    )
+
+    @Test
+    @Timeout(value = 60, unit = TimeUnit.SECONDS)
+    fun `a prepared host lets guests in once the world opens`(@TempDir tempDir: Path) {
+        val backend = FolderSignalStore(tempDir.resolve("cloud"))
+        EchoServer().use { echo ->
+            val host = preparedHost(tempDir, "world-prepared")
+            try {
+                assertTrue(host.prepare())
+                assertFalse(P2pDiagnostics.listening, "Nobody can enter yet")
+                val offer = host.open(echo.port, backend)
+                assertNotNull(offer)
+                assertTrue(P2pDiagnostics.listening)
+                assertNull(host.open(echo.port, backend), "A world opens once")
+
+                P2pClient(
+                    store = backend,
+                    roomId = "world-prepared",
+                    offer = offer!!,
+                    stunServers = emptyList(),
+                    peerName = "Alex",
+                    includeLoopback = true,
+                    candidateTransform = { cands -> cands.filter { it.endpoint.host == "127.0.0.1" } },
+                ).use { client ->
+                    val localPort = client.connect(timeoutMs = 12_000L)
+                    assertNotNull(localPort)
+                    verifyThreeStreamsEcho(localPort!!, bytesPerStream = 64 * 1024)
+                }
+            } finally {
+                host.stop()
+            }
+        }
+    }
+
+    /** A guest with the invite of an earlier session comes while the world is still loading. */
+    @Test
+    @Timeout(value = 60, unit = TimeUnit.SECONDS)
+    fun `a guest that comes too early waits for the world`(@TempDir tempDir: Path) {
+        val backend = FolderSignalStore(tempDir.resolve("cloud"))
+        val room = "world-early"
+        EchoServer().use { echo ->
+            val udpPort = AtomicInteger()
+            val host = P2pHost(
+                store = backend,
+                roomId = room,
+                lanPort = 0,
+                keyFile = tempDir.resolve("p2p-key"),
+                stunServers = emptyList(),
+                includeLoopback = true,
+                candidateTransform = { cands ->
+                    cands.filter { it.endpoint.host == "127.0.0.1" }.also { udpPort.set(it.first().endpoint.port) }
+                },
+            )
+            try {
+                assertTrue(host.prepare())
+                val pub = Files.readAllBytes(tempDir.resolve("p2p-key")).copyOfRange(Crypto.PRIVATE_KEY_SIZE, 64)
+                val candidate = Candidate("local4", Endpoint("127.0.0.1", udpPort.get()))
+                val invite = P2pSignal.encodeOffer(pub, listOf(candidate), null, null, null, emptyList())
+                P2pClient(
+                    store = backend,
+                    roomId = room,
+                    offer = invite,
+                    stunServers = emptyList(),
+                    peerName = "Alex",
+                    includeLoopback = true,
+                    candidateTransform = { cands -> cands.filter { it.endpoint.host == "127.0.0.1" } },
+                ).use { client ->
+                    val localPort = client.connect(timeoutMs = 12_000L)
+                    assertNotNull(localPort)
+                    Socket(InetAddress.getByName("127.0.0.1"), localPort!!).use { game ->
+                        game.getOutputStream().apply { write("hello".toByteArray()); flush() }
+                        game.soTimeout = 1_500
+                        org.junit.jupiter.api.assertThrows<java.net.SocketTimeoutException> { game.getInputStream().read() }
+
+                        assertNotNull(host.open(echo.port))
+                        game.soTimeout = 10_000
+                        val answer = ByteArray(5)
+                        java.io.DataInputStream(game.getInputStream()).readFully(answer)
+                        assertEquals("hello", String(answer))
+                    }
+                }
+            } finally {
+                host.stop()
+            }
+        }
+    }
+
+    @Test
+    @Timeout(value = 30, unit = TimeUnit.SECONDS)
+    fun `a preparation that is dropped never opens`(@TempDir tempDir: Path) {
+        val host = preparedHost(tempDir, "world-dropped")
+        assertTrue(host.prepare())
+        host.stop()
+        assertNull(host.open(25565))
+        assertFalse(P2pDiagnostics.listening)
+
+        val stoppedFirst = preparedHost(tempDir, "world-dropped")
+        stoppedFirst.stop()
+        assertFalse(stoppedFirst.prepare())
+    }
+
     /**
      * Live (opt-in, HOPLINE_LIVE_RELAY=1): the join request travels through a public n0 relay,
      * which the host lists in its offer, and the session then carries data as usual.

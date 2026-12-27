@@ -190,7 +190,7 @@ a list answers for where that list comes from.
 - `dev.hopline.p2p.P2pBridgePorts` — local ports that belong to live P2P tunnels (`add`, `remove`, `contains`).
 - `dev.hopline.p2p.P2pClient` — joins a host through its P2P offer (`connect`, `stats`, `reportFailure`, `close`).
 - `dev.hopline.p2p.P2pDiagnostics` — last known P2P diagnostic state for status screens.
-- `dev.hopline.p2p.P2pHost` — publishes and runs a P2P host for a room (`start`, `stats`, `stop`, `onGuestP2pFailed`).
+- `dev.hopline.p2p.P2pHost` — publishes and runs a P2P host for a room (`start`, `stats`, `stop`, `onGuestP2pFailed`); from 1.3.0 also in two steps, `prepare` while the world loads and `open` once its port is known.
 - `dev.hopline.p2p.RelayHealth` — health of the relay a P2P engine uses (`ownRelay`, `rateLimited`, `throttledForMs`).
 - `dev.hopline.p2p.P2pSessionStats` — statistics of one P2P session (peer, address, path kind, RTT, bytes in/out, connected).
 - `dev.hopline.p2p.P2pSignal` — signaling wire format helpers (base64, offers, requests, encrypted cloud requests, fail reports, paths).
