@@ -85,6 +85,7 @@ publishMods {
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
         projectId = sc.properties["publish.modrinth"]
         minecraftVersions.addAll(mcReleases)
+        if (minecraft == "1.14.4") requires("mixinbootstrap")
     }
     curseforge {
         accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
@@ -93,6 +94,7 @@ publishMods {
         javaVersions.add(JavaVersion.VERSION_1_8)
         clientRequired = true
         serverRequired = false
+        if (minecraft == "1.14.4") requires("mixinbootstrap")
     }
 }
 

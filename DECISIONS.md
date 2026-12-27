@@ -278,13 +278,22 @@ The versions between the ones already covered, from the same sources: only `//? 
   of 1.21.10, the pause screen of 1.21.8 (PermaLAN) and the join address on Forge 1.19.4. When a version is added, load
   every class with a mixin once with Mixin running before calling it done.
 
-## Minecraft 1.14.4 and 1.15.2 on Fabric (2026-12-27)
+## Minecraft 1.14.4 and 1.15.2 (2026-12-27)
 
 - **Same screens, not a second set.** `compat/legacy/Before116.kt` gives these versions the few 1.16 classes the screens use
   (text styles, `GuiGraphics`, multi-line labels, buttons with a text component), and `stonecutter.gradle.kts` imports it
   below 1.16. A change in a screen reaches 1.14.4 without extra work.
 - **Text has 16 colours**: other colours fall back to the nearest one.
 - **`/hopline` is read from the chat box** (`TypedCommands`), because the Fabric API there has no client commands.
+- **Forge uses the nested build of 1.16.5** (`forge-1.16/`, told the version by `hopline.minecraft`). Each version keeps
+  its own Gradle history (`projectCacheDir`): with a shared one, building two at once deletes each other's classes.
+- **Forge 1.14.4 has no Mixin**, so players install MixinBootstrap. Its jar is not a mod to Forge and `mods.toml` cannot
+  ask for it: Hopline checks at startup and says what to install.
+- **On 1.14.4 a mixin must not extend `Screen`** or name a game widget in a method or field type. Forge loads the
+  superclasses of whatever it looks at, and the class is then "loaded too early" for other mixins. Buttons are made in
+  `MenuButtons` and added through `ScreenAccessor`.
+- **The channels a guest announces at login are remembered** (`HandshakeChannelsMixin`): Forge drops them before 1.16, and
+  the host needs them to know who has the mod.
 
 ## Other mods' packets while the password is missing (2026-12-24)
 
