@@ -107,6 +107,8 @@ fun GuiGraphics.tooltip(font: Font, text: Component, x: Int, y: Int) {
 fun MultiLineLabel.drawCentered(g: GuiGraphics, x: Int, y: Int, lineHeight: Int) {
     //? if >=1.21.11 {
     /*visitLines(net.minecraft.client.gui.TextAlignment.CENTER, x, y, lineHeight, g.textRenderer())
+    *///?} else if >=1.21.9 {
+    /*render(g, MultiLineLabel.Align.CENTER, x, y, lineHeight, true, 0xFFFFFFFF.toInt())
     *///?} else if >=1.20 {
     renderCentered(g, x, y, lineHeight, 0xFFFFFF)
     //?} else
@@ -116,6 +118,8 @@ fun MultiLineLabel.drawCentered(g: GuiGraphics, x: Int, y: Int, lineHeight: Int)
 fun MultiLineLabel.drawLeft(g: GuiGraphics, x: Int, y: Int, lineHeight: Int) {
     //? if >=1.21.11 {
     /*visitLines(net.minecraft.client.gui.TextAlignment.LEFT, x, y, lineHeight, g.textRenderer())
+    *///?} else if >=1.21.9 {
+    /*render(g, MultiLineLabel.Align.LEFT, x, y, lineHeight, true, 0xFFFFFFFF.toInt())
     *///?} else if >=1.20 {
     renderLeftAligned(g, x, y, lineHeight, 0xFFFFFF)
     //?} else
@@ -137,7 +141,7 @@ fun <T : Any> cycleBuilder(label: (T) -> Component, initial: T): CycleButton.Bui
 //?}
 
 fun EditBox.textFormatter(format: (String, Int) -> FormattedCharSequence) {
-    //? if >=1.21.11 {
+    //? if >=1.21.9 {
     /*addFormatter { text, index -> format(text, index) }
     *///?} else
     setFormatter { text, index -> format(text, index) }
@@ -298,10 +302,10 @@ fun openFolder(dir: java.io.File) {
 
 /** Leaves the current world and shows [screen] afterwards. */
 fun Minecraft.leaveWorld(screen: Screen) {
-    //? if >=1.21.9 {
+    //? if >=1.21.6 {
     /*level?.disconnect(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE)
     disconnect(screen, false)
-    *///?} else if >=1.20.5 {
+    *///?} else if >=1.20.2 {
     level?.disconnect()
     disconnect(screen)
     //?} else {
@@ -376,8 +380,10 @@ fun NativeImage.pixelAbgr(x: Int, y: Int): Int =
     getPixelRGBA(x, y)
 
 fun NativeImage.setPixelAbgr(x: Int, y: Int, abgr: Int) {
-    //? if >=1.21.2 {
+    //? if >=1.21.5 {
     /*setPixelABGR(x, y, abgr)
+    *///?} else if >=1.21.2 {
+    /*setPixel(x, y, net.minecraft.util.ARGB.fromABGR(abgr))
     *///?} else
     setPixelRGBA(x, y, abgr)
 }
@@ -446,8 +452,10 @@ internal fun setOnlineLookups(server: MinecraftServer, online: Boolean) {
 }
 
 fun setPvp(server: IntegratedServer, allowed: Boolean) {
-    //? if >=1.21.9 {
+    //? if >=1.21.11 {
     /*server.overworld().gameRules.set(net.minecraft.world.level.gamerules.GameRules.PVP, allowed, server)
+    *///?} else if >=1.21.9 {
+    /*server.overworld().gameRules.getRule(net.minecraft.world.level.GameRules.RULE_PVP).set(allowed, server)
     *///?} else
     server.setPvpAllowed(allowed)
 }
@@ -470,7 +478,7 @@ val ServerPlayer.hostServer: MinecraftServer
 
 /** The address a player's connection comes from. */
 val ServerPlayer.peerAddress: java.net.SocketAddress?
-    //? if >=1.20 {
+    //? if >=1.19.4 {
     get() = connection.remoteAddress
     //?} else
     /*get() = connection.connection.remoteAddress*/
@@ -630,7 +638,7 @@ fun resourceId(namespace: String, path: String): ResourceLocation =
 
 /**
  * Sends one of Hopline's own S2C play packets. From 1.20.5 the payload is a CustomPacketPayload;
- * before, the packet carries the id and the bytes [write] produces.
+ * before 1.20.2, the packet carries the id and the bytes [write] produces.
  */
 fun sendCustomPayload(player: net.minecraft.server.level.ServerPlayer, id: ResourceLocation, payload: Any, write: (net.minecraft.network.FriendlyByteBuf) -> Unit) {
     //? if forge {
@@ -642,7 +650,14 @@ fun sendCustomPayload(player: net.minecraft.server.level.ServerPlayer, id: Resou
     player.connection.send(
         net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(payload as net.minecraft.network.protocol.common.custom.CustomPacketPayload),
     )
-    //?} else {
+    //?} else if >=1.20.2 {
+    /*player.connection.send(
+        net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket(object : net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+            override fun id() = id
+            override fun write(buf: net.minecraft.network.FriendlyByteBuf) = write(buf)
+        }),
+    )
+    *///?} else {
     /*val buf = net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer())
     write(buf)
     player.connection.send(net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket(id, buf))
@@ -650,28 +665,25 @@ fun sendCustomPayload(player: net.minecraft.server.level.ServerPlayer, id: Resou
 }
 
 // ---------------------------------------------------------------- 1.20.1
-// Thresholds below are ">=1.20.5": only 1.20.1 and 1.21+ are built, so the exact version where
-// each API changed between them does not matter yet.
-
-//? if >=1.20.5 {
+//? if >=1.20.2 {
 typealias ToastId = net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId
 //?} else
 /*typealias ToastId = net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds*/
 
 val TOAST_PERIODIC: ToastId =
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION
-    //?} else if >=1.17 {
+    //?} else if >=1.18 {
     /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.PERIODIC_NOTIFICATION
     *///?} else
     /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.TUTORIAL_HINT*/
 
 val TOAST_UNSECURE: ToastId =
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.UNSECURE_SERVER_WARNING
     //?} else if >=1.19 {
     /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING
-    *///?} else if >=1.17 {
+    *///?} else if >=1.18 {
     /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.PERIODIC_NOTIFICATION
     *///?} else
     /*net.minecraft.client.gui.components.toasts.SystemToast.SystemToastIds.TUTORIAL_HINT*/
@@ -683,13 +695,13 @@ typealias MessageScreen = net.minecraft.client.gui.screens.GenericMessageScreen
 
 /** Reads a gzipped NBT file such as level.dat. */
 fun readNbtFile(path: Path): CompoundTag =
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     net.minecraft.nbt.NbtIo.readCompressed(path, net.minecraft.nbt.NbtAccounter.unlimitedHeap())
     //?} else
     /*net.minecraft.nbt.NbtIo.readCompressed(path.toFile())*/
 
 fun writeNbtFile(tag: CompoundTag, path: Path) {
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     net.minecraft.nbt.NbtIo.writeCompressed(tag, path)
     //?} else
     /*net.minecraft.nbt.NbtIo.writeCompressed(tag, path.toFile())*/
@@ -697,7 +709,7 @@ fun writeNbtFile(tag: CompoundTag, path: Path) {
 
 /** A server-list entry that is not LAN or Realms. */
 fun otherServerData(name: String, ip: String): net.minecraft.client.multiplayer.ServerData =
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     net.minecraft.client.multiplayer.ServerData(name, ip, net.minecraft.client.multiplayer.ServerData.Type.OTHER)
     //?} else
     /*net.minecraft.client.multiplayer.ServerData(name, ip, false)*/
@@ -727,15 +739,17 @@ fun connectToServer(
 fun Minecraft.openLocalWorld(levelId: String, lastScreen: Screen?, onCancel: () -> Unit) {
     //? if >=1.20.5 {
     createWorldOpenFlows().openWorld(levelId) { onCancel() }
-    //?} else if >=1.19 {
+    //?} else if >=1.20.2 {
+    /*createWorldOpenFlows().checkForBackupAndLoad(levelId) { onCancel() }
+    *///?} else if >=1.19 {
     /*createWorldOpenFlows().loadLevel(lastScreen ?: net.minecraft.client.gui.screens.TitleScreen(), levelId)
     *///?} else
     /*loadLevel(levelId)*/
 }
 
-/** A server-list icon the game accepts, or null (the check only exists from 1.20.5). */
+/** A server-list icon the game accepts, or null (the check only exists from 1.20.2). */
 fun validServerIcon(bytes: ByteArray): ByteArray? =
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     net.minecraft.client.multiplayer.ServerData.validateIcon(bytes)
     //?} else
     /*bytes*/
@@ -757,21 +771,21 @@ fun markUnreachable(data: net.minecraft.client.multiplayer.ServerData) {
 }
 
 fun EditBox.cursorToEnd() {
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     moveCursorToEnd(false)
     //?} else
     /*moveCursorToEnd()*/
 }
 
 fun multiLineLabel(font: Font, width: Int, maxLines: Int, text: Component): MultiLineLabel =
-    //? if >=1.20.5 {
+    //? if >=1.21 {
     MultiLineLabel.create(font, width, maxLines, text)
     //?} else
     /*MultiLineLabel.create(font, text, width, maxLines)*/
 
 /** The player's latency in ms. */
 fun ServerPlayer.latencyMs(): Int =
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     connection.latency()
     //?} else
     /*latency*/

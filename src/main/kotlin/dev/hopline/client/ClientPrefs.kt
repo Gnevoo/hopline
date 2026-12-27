@@ -44,7 +44,7 @@ internal object ClientPrefs {
             val root = load()
             val hints = root.getAsJsonObject(HINTS) ?: JsonObject().also { root.add(HINTS, it) }
             hints.addProperty(type, enabled)
-            //? if >=1.17 {
+            //? if >=1.18 {
             root.deepCopy()
             //?} else
             /*parseJson(root.toString()).asJsonObject*/

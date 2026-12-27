@@ -67,19 +67,27 @@ Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no
 |---|---|---|---|
 | 1.12.2 | — | — | Sí |
 | 1.16.5 | Sí | — | Sí |
+| 1.17.1 | Sí | — | Sí |
 | 1.18.2 | Sí | — | Sí |
 | 1.19.2 | Sí | — | Sí |
+| 1.19.4 | Sí | — | Sí |
 | 1.20.1 | Sí | — | Sí |
+| 1.20.4 | Sí | — | — |
+| 1.20.6 | Sí | Sí | — |
 | 1.21.1 | Sí | Sí | — |
+| 1.21.4 | Sí | Sí | — |
+| 1.21.5 | Sí | Sí | — |
+| 1.21.8 | Sí | Sí | — |
+| 1.21.10 | Sí | Sí | — |
 | 1.21.11 | Sí | Sí | — |
 | 26.1.2 | Sí | Sí | — |
 | 26.2 | Sí | Sí | — |
 | 26.3 | Sí | Sí | — |
 | 26.4 y 26.4.1 | Sí | Sí | — |
 
-- **Requisitos**: Fabric API y Fabric Language Kotlin en Fabric; Kotlin for Forge en NeoForge y en Forge 1.20.1. Forge 1.16.5, 1.18.2 y 1.19.2 no necesitan nada más. Forge 1.12.2 necesita [MixinBooter](https://modrinth.com/mod/mixinbooter) 10.7 o posterior.
+- **Requisitos**: Fabric API y Fabric Language Kotlin en Fabric; Kotlin for Forge en NeoForge y en Forge 1.20.1. Forge de 1.16.5 a 1.19.4 no necesita nada más. Forge 1.12.2 necesita [MixinBooter](https://modrinth.com/mod/mixinbooter) 10.7 o posterior.
 - **Chat de voz en 1.12.2**: funciona Simple Voice Chat; Plasmo Voice no es compatible en esa versión.
-- **Contraseñas de 1.16.5 a 1.19.2**: si el anfitrión usa contraseñas de jugador, todos necesitan el mismo loader (Fabric o Forge) que él. Sin contraseñas se pueden mezclar.
+- **Contraseñas de 1.16.5 a 1.19.4**: si el anfitrión usa contraseñas de jugador, todos necesitan el mismo loader (Fabric o Forge) que él. Sin contraseñas se pueden mezclar.
 - **Solo en el cliente**: solo lo necesitan los jugadores; funciona con el servidor integrado de vanilla.
 
 ## Privacidad y seguridad

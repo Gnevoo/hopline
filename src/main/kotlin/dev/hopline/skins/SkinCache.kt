@@ -8,7 +8,7 @@ import dev.hopline.Hopline
 import net.minecraft.client.Minecraft
 //? if >=1.21.9 {
 /*import net.minecraft.world.entity.player.PlayerSkin
-*///?} else if >=1.20.5 {
+*///?} else if >=1.20.2 {
 import net.minecraft.client.resources.PlayerSkin
 //?}
 import net.minecraft.resources.ResourceLocation
@@ -16,7 +16,7 @@ import java.io.ByteArrayInputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-//? if >=1.20.5 {
+//? if >=1.20.2 {
 typealias SkinEntry = PlayerSkin
 //?} else
 /*data class SkinEntry(val texture: ResourceLocation, val slim: Boolean)*/
@@ -75,7 +75,7 @@ object SkinCache {
             if (slim) net.minecraft.world.entity.player.PlayerModelType.SLIM else net.minecraft.world.entity.player.PlayerModelType.WIDE,
             true,
         )
-        *///?} else if >=1.20.5 {
+        *///?} else if >=1.20.2 {
         skins[p.playerUuid] = PlayerSkin(location, null, null, null, if (slim) PlayerSkin.Model.SLIM else PlayerSkin.Model.WIDE, true)
         //?} else
         /*skins[p.playerUuid] = SkinEntry(location, slim)*/
@@ -151,7 +151,7 @@ object SkinCache {
     private fun textureOf(skin: SkinEntry): ResourceLocation =
         //? if >=1.21.9 {
         /*skin.body().texturePath()
-        *///?} else if >=1.20.5 {
+        *///?} else if >=1.20.2 {
         skin.texture()
         //?} else
         /*skin.texture*/

@@ -178,7 +178,7 @@ internal class HoplineStatusScreen(private val parent: Screen?) : HoplineScreen(
         }
     }
 
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
         if (maxScroll() <= 0) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
     //?} else {

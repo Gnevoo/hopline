@@ -10,7 +10,7 @@ object VoicePlayers {
     @JvmStatic
     fun voiceHost(player: Any?): String? {
         val connection = (player as? ServerPlayer)?.connection ?: return null
-        //? if >=1.20 {
+        //? if >=1.19.4 {
         val remote = connection.remoteAddress
         //?} else
         /*val remote = connection.connection.remoteAddress*/

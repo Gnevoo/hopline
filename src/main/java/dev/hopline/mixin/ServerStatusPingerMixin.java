@@ -15,7 +15,7 @@ import java.net.UnknownHostException;
 public abstract class ServerStatusPingerMixin {
 
     @Inject(
-        //? if >=1.21.9 {
+        //? if >=1.21.11 {
         /*method = "pingServer(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;Ljava/lang/Runnable;Lnet/minecraft/server/network/EventLoopGroupHolder;)V",
         *///?} else if >=1.20.5 {
         method = "pingServer(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;Ljava/lang/Runnable;)V",
@@ -24,7 +24,7 @@ public abstract class ServerStatusPingerMixin {
         at = @At("HEAD"),
         cancellable = true
     )
-    //? if >=1.21.9 {
+    //? if >=1.21.11 {
     /*private void hopline$pingServer(ServerData data, Runnable onPing, Runnable onDone, net.minecraft.server.network.EventLoopGroupHolder loops, CallbackInfo ci)
     *///?} else if >=1.20.5 {
     private void hopline$pingServer(ServerData data, Runnable onPing, Runnable onDone, CallbackInfo ci)

@@ -8,7 +8,7 @@ import dev.hopline.client.settings.HoplineSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
 import net.minecraftforge.api.distmarker.Dist;
-//? if >=1.17 {
+//? if >=1.18 {
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 //?} else
 /*import net.minecraftforge.client.event.ClientChatEvent;*/
@@ -34,7 +34,7 @@ public class HoplineForge {
         /*ClassPreload.start();*/
         HoplineForgeAuth.register();
         HoplineClient.init();
-        //? if >=1.17 {
+        //? if >=1.18 {
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterClientCommands);
         //?} else
         /*MinecraftForge.EVENT_BUS.addListener(this::onClientChat);*/
@@ -44,8 +44,8 @@ public class HoplineForge {
         });
     }
 
-    //? if <1.17 {
-    /*// Forge 1.16 has no client commands: /hopline is read from what the player sends.
+    //? if <1.18 {
+    /*// Forge has no client commands before 1.18: /hopline is read from what the player sends.
     private void onClientChat(ClientChatEvent event) {
         String[] words = event.getOriginalMessage().trim().split("\\s+");
         if (!words[0].equals("/hopline")) return;
@@ -64,7 +64,7 @@ public class HoplineForge {
     }
     *///?}
 
-    //? if >=1.17 {
+    //? if >=1.18 {
     private void onRegisterClientCommands(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(
             Commands.literal("hopline")

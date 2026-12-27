@@ -7,7 +7,7 @@ import dev.hopline.skins.SkinCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.20.5
+//? if >=1.21
 import net.minecraft.network.DisconnectionDetails;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,8 +23,11 @@ public abstract class ClientDisconnectMixin {
         SkinCache.INSTANCE.clear();
         if (nextScreen instanceof DisconnectedScreen) {
             HoplineClient.setLastJoinWasInvite(false);
+            //? if >=1.21 {
             DisconnectionDetails details = ((HoplineDisconnectedScreenAccessor) nextScreen).hopline$details();
             String reasonKey = dev.hopline.compat.Compat.translationKey(details.reason());
+            //?} else
+            /*String reasonKey = dev.hopline.compat.Compat.translationKey(((HoplineDisconnectedScreenAccessor) nextScreen).hopline$reason());*/
             HoplineClient.setLastDisconnectReasonKey(reasonKey);
             dev.hopline.Hopline.LOG.info("Disconnected from the server, reason: {}", reasonKey);
             if ("hopline.auth.failed".equals(reasonKey)) {
@@ -36,6 +39,9 @@ public abstract class ClientDisconnectMixin {
     /*// Before 1.20.5 leaving the server shows the disconnect screen through setScreen.
     // Leaving a world (Save & Quit, Disconnect) drops the skins of its players. Not on every
     // setScreen: that ran when opening chat or the inventory and wiped every skin (B42 on 1.20.1).
+    //? if >=1.20.2 {
+    /^@Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"))
+    ^///?} else
     @Inject(method = "clearLevel(Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"))
     private void hopline$onClearLevel(Screen nextScreen, CallbackInfo ci) {
         SkinCache.INSTANCE.clear();

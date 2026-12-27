@@ -15,7 +15,7 @@ class HoplineConfirmScreen(
     yes: Component,
     no: Component,
 ) : net.minecraft.client.gui.screens.ConfirmScreen(callback, title, message, yes, no) {
-    //? if >=1.20.5 {
+    //? if >=1.20.2 {
     override fun renderBackground(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick)
     //?} else if >=1.20 {
@@ -28,5 +28,5 @@ class HoplineConfirmScreen(
     *///?}
         guiGraphics.fill(0, 0, width, height, HoplineScreen.BACKGROUND_DIM_COLOR)
     }
-    // No render() override before 1.20.5: ConfirmScreen.render already draws the background there.
+    // No render() override before 1.20.2: ConfirmScreen.render already draws the background there.
 }
