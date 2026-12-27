@@ -109,3 +109,5 @@ publishing {
         maven(rootProject.layout.buildDirectory.dir("repo")) { name = "buildRepo" }
     }
 }
+
+apply(from = rootProject.file("gradle/release-files.gradle"))
