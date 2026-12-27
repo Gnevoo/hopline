@@ -23,6 +23,8 @@ internal data class HopInvite(
     val name: String,
     val room: String,
     val transports: List<Transport>,
+    /** The host answers questions about its mods, so its answer is worth waiting for. Hosts before 1.3.0 do not. */
+    val tellsMods: Boolean = false,
 ) {
     /** Never prints addresses: an invite lets its holder try to join the world. */
     override fun toString(): String = "HopInvite(name=$name, transports=${transports.map { it.type }})"
@@ -50,6 +52,7 @@ internal object HopInviteCodec {
         val name: String? = null,
         val room: String? = null,
         val t: List<RawTransport>? = null,
+        val m: Int? = null,
     )
 
     fun encode(invite: HopInvite): String {
@@ -61,6 +64,7 @@ internal object HopInviteCodec {
                 val offer = if (t.type == P2pSignal.TRANSPORT_TYPE) parseJsonObject(t.addr) else null
                 if (offer != null) RawTransport(t.type, o = offer) else RawTransport(t.type, t.addr)
             },
+            m = if (invite.tellsMods) 1 else null,
         )
         val json = gson.toJson(raw).toByteArray(Charsets.UTF_8)
         val deflated = deflate(json)
@@ -107,7 +111,7 @@ internal object HopInviteCodec {
             }
             .take(MAX_TRANSPORTS)
         if (transports.isEmpty()) return null
-        return HopInvite(name = raw.name.orEmpty().take(MAX_NAME_LENGTH), room = room, transports = transports)
+        return HopInvite(name = raw.name.orEmpty().take(MAX_NAME_LENGTH), room = room, transports = transports, tellsMods = raw.m == 1)
     }
 
     /** Returns [text] as a JSON object when it is one, so a `p2p` offer can be embedded without escaping. */

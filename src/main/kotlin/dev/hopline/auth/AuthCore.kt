@@ -42,6 +42,13 @@ internal object AuthCore {
         }
     }
 
+    /**
+     * The saved seed to answer a challenge with, or null when the player must type a password. A host without a
+     * key for the player ([registered] false) either never saw them or had their password reset: registering the
+     * saved one again without asking would undo the reset.
+     */
+    fun usableSeed(saved: ByteArray?, registered: Boolean): ByteArray? = saved?.takeIf { registered }
+
     @JvmStatic
     fun publicKey(seed: ByteArray): ByteArray {
         require(seed.size == SEED_LEN) { "seed must be 32 bytes" }

@@ -30,7 +30,7 @@ object AuthClient {
         val mc = Minecraft.getInstance()
         val name = mc.user.name
         try {
-            val stored = KeyStore.forWorld(c.worldKey).get(name)
+            val stored = AuthCore.usableSeed(KeyStore.forWorld(c.worldKey).get(name), c.hasPub)
             if (stored != null) {
                 worker.execute { answerWithSeed(name, stored, c, send) }
             } else {

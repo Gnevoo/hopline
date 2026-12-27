@@ -349,6 +349,11 @@ or with the port of an earlier session, had no voice until it got a new invite. 
   values stay. "The host doesn't have it" is only written to the chat after the answer, or after those 10 s.
 - The answer wins over the invite, also when it is empty (the host removed the mod).
 
+## Every variant of Spanish (2026-12-27)
+
+Minecraft shows English when a mod lacks the exact language chosen, so `es_ar` or `es_mx` did not get the texts of
+`es_es`. The build copies `es_es` to every variant the game has (`gradle/spanish.gradle.kts`). Only `es_es` is edited.
+
 ## Getting a world's mods (2026-12-27)
 
 A friend who lacked mods had to find each one by hand. Hopline now compares lists, downloads what is missing and puts it in
@@ -367,6 +372,18 @@ it trusts.
 - **Hopline and PermaLAN are never offered or replaced** by a list, and mods the friend has besides the list stay.
 - **Hopline's own worlds**: the guest asks the host through the relay while it connects (`ModListQuery`, message kinds 4
   and 5), sealed like a presence ping. It works for every route, since LAN and UPnP have no channel but the game's own.
-  An older host ignores the question; the guest then joins as before, at most one second later.
+  The answer often comes after the connection is ready, so the guest waits for it: up to 15 s when the invite says the host
+  answers (`m`), and 3 s otherwise, because an older host ignores the question. Then it joins as before and logs why.
+- **An invite is not given out half made.** One copied in the first seconds had no relay, so its guests could not ask. The
+  code now appears when the P2P part has finished or failed, and after 20 s in any case.
 - **.mrpack** (Prism Launcher, Modrinth App) links the files Modrinth has and carries the others inside.
 - AutoModpack does this for servers. Nothing of it is copied: its licence is LGPL-3.0, and it needs a server address.
+
+## A reset password and a world that becomes permanent (2026-12-27)
+
+- **A saved password only answers a host that knows the player.** The guest used to register its saved password again
+  without asking, so resetting it changed nothing on that PC. Now it asks for a new one. The cost: if a host loses a
+  player's key for another reason, that player also has to choose a password again. The check is in the guest's mod, so
+  a guest with an older Hopline still registers the old one.
+- **Hopline hides its own invite when another mod takes the world over** (`HoplineClient.shownSession`), also from the
+  automatic copy. The session itself keeps running until the world closes: stopping it would cut off friends already inside.

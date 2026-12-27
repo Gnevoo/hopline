@@ -2,6 +2,7 @@
 package dev.hopline.auth
 
 import dev.hopline.client.ui.HoplineScreen
+import dev.hopline.compat.InputCodes
 import dev.hopline.compat.colored
 import dev.hopline.compat.drawCentered
 import dev.hopline.compat.emptyHint
@@ -122,7 +123,7 @@ internal class PasswordScreen(
 
     @Suppress("UNUSED_PARAMETER")
     private fun onKey(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
-        if ((keyCode == KEY_ENTER || keyCode == KEY_KP_ENTER) && okButton?.active == true) {
+        if (InputCodes.isEnter(keyCode) && okButton?.active == true) {
             finish(password.toCharArray())
             return true
         }
@@ -204,7 +205,5 @@ internal class PasswordScreen(
         private const val MAX_LENGTH = 64
         private const val MIN_LENGTH = 4
         private const val COLOR_ERROR = HoplineScreen.ERROR
-        private const val KEY_ENTER = 257
-        private const val KEY_KP_ENTER = 335
     }
 }

@@ -11,6 +11,8 @@ plugins {
     alias(libs.plugins.shadow) apply false
 }
 
+apply(from = "../gradle/spanish.gradle.kts")
+
 // Everything version-specific comes from the main build (build.forge12.gradle.kts).
 fun fromMain(name: String): String = providers.gradleProperty("hopline.$name").get()
 val generated = file(fromMain("sources"))
