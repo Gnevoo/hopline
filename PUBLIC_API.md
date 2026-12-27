@@ -118,6 +118,8 @@ Stable API for add-on routes (another way to reach a host, e.g. an add-on mod). 
 - `dev.hopline.compat.playerListOrNull` — `MinecraftServer.playerListOrNull`: the player list when it exists.
 - `dev.hopline.compat.nameOrNull` — `GameProfile.nameOrNull`: the profile name where mappings expose it as nullable.
 - `dev.hopline.compat.isGameMaster` — true when a command source has game-master (cheat) permissions.
+- `dev.hopline.compat.playerOrNull` — `CommandSourceStack.playerOrNull`: the player running a command, or null. Public since 1.3.0.
+- `dev.hopline.compat.reply` — `CommandSourceStack.reply(message)`: answers only the command's author. Public since 1.3.0.
 - `dev.hopline.compat.scrollY` — `GuiEventListener.scrollY` across versions.
 - `dev.hopline.compat.withId` — copy of a `GameProfile` with another UUID.
 - `dev.hopline.compat.profileWith` — builds a `GameProfile` from id, name and one property.

@@ -4,6 +4,8 @@ import dev.hopline.compat.isGameMaster
 import dev.hopline.compat.isOwner
 import dev.hopline.compat.playerOrNull
 import dev.hopline.compat.reply
+import dev.hopline.players.PlayerHooks
+import dev.hopline.players.SkinAccess
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
@@ -53,16 +55,26 @@ object SkinCommand {
         if (!SkinService.settings.skinsEnabled) {
             return Component.translatable("hopline.skin.error.disabled")
         }
+        return when (access(source)) {
+            SkinAccess.ALL -> null
+            SkinAccess.OWN -> if (requiresAdmin) Component.translatable("hopline.skin.error.admin_only") else null
+            SkinAccess.NONE -> Component.translatable(
+                if (requiresAdmin) "hopline.skin.error.admin_only" else "hopline.skin.error.not_allowed",
+            )
+        }
+    }
+
+    private fun access(source: CommandSourceStack): SkinAccess {
+        val player = source.playerOrNull
+        player?.let { PlayerHooks.skinAccess(it) }?.let { return it }
         // The current host runs the world, so it is an admin here even with commands off
-        // (a permanent world usually has them off, and then nobody would be a game master).
-        val admin = source.isGameMaster() || source.playerOrNull?.let { isOwner(source.server, it) } == true
-        if (requiresAdmin && !admin) {
-            return Component.translatable("hopline.skin.error.admin_only")
+        // (a shared world usually has them off, and then nobody would be a game master).
+        val admin = source.isGameMaster() || player?.let { isOwner(source.server, it) } == true
+        return when {
+            admin -> SkinAccess.ALL
+            SkinService.settings.customSkinCommands -> SkinAccess.OWN
+            else -> SkinAccess.NONE
         }
-        if (!requiresAdmin && !admin && !SkinService.settings.customSkinCommands) {
-            return Component.translatable("hopline.skin.error.not_allowed")
-        }
-        return null
     }
 
     private fun setName(ctx: CommandContext<CommandSourceStack>): Int {
