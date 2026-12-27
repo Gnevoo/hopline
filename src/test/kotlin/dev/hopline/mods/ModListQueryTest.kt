@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.mods
 
+import dev.hopline.invite.HopInvite
+import dev.hopline.invite.HopInviteCodec
+import dev.hopline.transport.Transport
 import org.junit.jupiter.api.Test
+import java.util.concurrent.CompletableFuture
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -44,5 +48,26 @@ class ModListQueryTest {
     fun `answers to somebody else's question are ignored`() {
         val host = ModListQuery.Host(big)
         assertNull(ModListQuery.collect("mine", System.nanoTime() + 200_000_000, ask = {}, next = { host.answer(guest, ModListQuery.question("theirs", 0)) }))
+    }
+
+    private fun invite(tellsMods: Boolean) =
+        HopInvite("World", "5f2f7b0e-7d0b-4c1e-9d57-3c1c1f0a7c11", listOf(Transport("lan", "192.168.1.2:25565")), tellsMods)
+
+    private fun answerAfter(millis: Long) = CompletableFuture.supplyAsync { Thread.sleep(millis); big }
+
+    @Test
+    fun `an answer that comes later than the connection is waited for`() {
+        // Seen in the game: the way to the host was there at once and the answer took over a second more.
+        assertEquals(big, ModListQuery.await(answerAfter(1_500), invite(tellsMods = false)))
+        assertEquals(big, ModListQuery.await(answerAfter(3_500), invite(tellsMods = true)))
+    }
+
+    @Test
+    fun `a host that never answers does not stop the guest`() =
+        assertNull(ModListQuery.await(CompletableFuture(), invite(tellsMods = true), waitMillis = 50))
+
+    @Test
+    fun `an invite says whether its host answers`() {
+        for (tells in listOf(true, false)) assertEquals(invite(tells), HopInviteCodec.decode(HopInviteCodec.encode(invite(tells))))
     }
 }

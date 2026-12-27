@@ -335,6 +335,7 @@ it trusts.
 - **Hopline and PermaLAN are never offered or replaced** by a list, and mods the friend has besides the list stay.
 - **Hopline's own worlds**: the guest asks the host through the relay while it connects (`ModListQuery`, message kinds 4
   and 5), sealed like a presence ping. It works for every route, since LAN and UPnP have no channel but the game's own.
-  An older host ignores the question; the guest then joins as before, at most one second later.
+  The answer often comes after the connection is ready, so the guest waits for it: up to 8 s when the invite says the host
+  answers (`m`), and 3 s otherwise, because an older host ignores the question. Then it joins as before and logs why.
 - **.mrpack** (Prism Launcher, Modrinth App) links the files Modrinth has and carries the others inside.
 - AutoModpack does this for servers. Nothing of it is copied: its licence is LGPL-3.0, and it needs a server address.

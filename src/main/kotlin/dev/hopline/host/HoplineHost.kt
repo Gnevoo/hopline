@@ -78,7 +78,7 @@ internal object HoplineHost {
         fun inviteCode(): String? {
             val t = transports()
             if (t.isEmpty()) return null
-            return HopInviteCodec.encode(HopInvite(worldName, roomId, t))
+            return HopInviteCodec.encode(HopInvite(worldName, roomId, t, tellsMods = true))
         }
 
         /**

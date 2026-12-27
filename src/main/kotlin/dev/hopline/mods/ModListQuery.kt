@@ -16,8 +16,10 @@ import dev.hopline.util.parseJson
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.Base64
+import java.util.concurrent.Future
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
@@ -31,6 +33,8 @@ internal object ModListQuery {
     private const val MAX_PIECES = 64
     private const val MAX_LIST_BYTES = 4 * 1024 * 1024
     private const val RETRY_MILLIS = 700L
+    private const val WAIT_MILLIS = 8_000L
+    private const val WAIT_UNSURE_MILLIS = 3_000L
 
     data class Piece(val n: String, val i: Int, val of: Int, val d: String)
 
@@ -124,11 +128,27 @@ internal object ModListQuery {
         } catch (e: InterruptedException) {
             null
         } catch (e: Exception) {
-            Hopline.LOG.debug("The host's mods could not be asked for: {}", e.toString())
+            Hopline.LOG.warn("The host's mods could not be asked for: {}", e.toString())
             null
         } finally {
             client?.let { runCatching { it.close() } }
         }
+    }
+
+    /**
+     * The answer [asked] for with [invite], once there is a way to the host. The question goes through the relay, which
+     * often takes longer than a direct way: entering without the answer ends in a disconnect when mods are missing.
+     */
+    fun await(
+        asked: Future<SharedModList?>,
+        invite: HopInvite,
+        waitMillis: Long = if (invite.tellsMods) WAIT_MILLIS else WAIT_UNSURE_MILLIS,
+    ): SharedModList? = try {
+        asked.get(waitMillis, TimeUnit.MILLISECONDS)
+            ?: null.also { Hopline.LOG.info("The host did not say which mods it has: joining without comparing them") }
+    } catch (_: TimeoutException) {
+        Hopline.LOG.warn("The host did not say which mods it has within {} ms: joining without comparing them", waitMillis)
+        null
     }
 
     private fun pack(bytes: ByteArray): ByteArray =
