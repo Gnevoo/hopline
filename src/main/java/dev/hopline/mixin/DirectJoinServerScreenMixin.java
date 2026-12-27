@@ -13,8 +13,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Lets "Direct Connection" accept a pasted invite code (vanilla treats it as an invalid address). */
 @Mixin(DirectJoinServerScreen.class)
+//? if >=1.15 {
 public abstract class DirectJoinServerScreenMixin extends net.minecraft.client.gui.screens.Screen {
     protected DirectJoinServerScreenMixin(net.minecraft.network.chat.Component title) { super(title); }
+//?} else {
+/*// Forge 1.14 loads whatever a mixin extends, too early for the mixins of Screen: this one does not extend it.
+public abstract class DirectJoinServerScreenMixin {
+*///?}
 
     @Inject(method = "init()V", at = @At("TAIL"))
     private void hopline$setupInviteField(CallbackInfo ci) {

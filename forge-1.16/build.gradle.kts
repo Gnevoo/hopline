@@ -61,6 +61,9 @@ dependencies {
     mappings(loom.officialMojangMappings())
     "forge"("net.minecraftforge:forge:${fromMain("forge")}")
 
+    // Forge has carried Mixin since 1.15.2; on 1.14.4 players install MixinBootstrap, which brings it (see DECISIONS.md)
+    if (minecraft == "1.14.4") compileOnly("org.spongepowered:mixin:0.8.2")
+
     // Kotlin for Forge is far behind the Kotlin this project uses, and Java 8 lacks the cryptography:
     // the jar carries relocated copies of both, the cryptography trimmed to what is used.
     shade("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")

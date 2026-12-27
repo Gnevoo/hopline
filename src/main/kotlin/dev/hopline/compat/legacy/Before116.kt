@@ -175,6 +175,17 @@ typealias EditBox = net.minecraft.client.gui.components.EditBox
 fun EditBox(font: Font, x: Int, y: Int, width: Int, height: Int, label: Component): EditBox =
     EditBox(font, x, y, width, height, label.coloredString)
 
+/** Adds buttons to a screen from a mixin that does not extend it (see DECISIONS.md, Forge 1.14.4). */
+object ScreenButtons {
+    //? if <1.15 {
+    /*@JvmStatic
+    fun <T : AbstractWidget> add(screen: Any, button: T): T {
+        (screen as dev.hopline.mixin.ScreenAccessor).`hopline$addButton`(button)
+        return button
+    }
+    *///?}
+}
+
 /** Every widget has a height, but only its own class may read it here. */
 val AbstractWidget.height: Int get() = (this as WidgetHeightAccessor).`hopline$height`()
 

@@ -14,8 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Vanilla rejects a invite code as "invalid address": accept it so it can be saved in the server list. */
 @Mixin(EditServerScreen.class)
+//? if >=1.15 {
 public abstract class EditServerScreenMixin extends net.minecraft.client.gui.screens.Screen {
     protected EditServerScreenMixin(net.minecraft.network.chat.Component title) { super(title); }
+//?} else {
+/*// Forge 1.14 loads whatever a mixin extends, too early for the mixins of Screen: this one does not extend it.
+public abstract class EditServerScreenMixin {
+*///?}
 
     @Inject(method = "init()V", at = @At("TAIL"))
     private void hopline$setupInviteField(CallbackInfo ci) {

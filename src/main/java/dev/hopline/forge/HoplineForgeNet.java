@@ -7,9 +7,15 @@ import dev.hopline.auth.AuthChallengePayload;
 import dev.hopline.compat.PayloadRoutes;
 import dev.hopline.skins.SkinCache;
 import dev.hopline.skins.SkinPayload;
+//? if >=1.15
 import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -37,24 +43,24 @@ public final class HoplineForgeNet {
     private HoplineForgeNet() {}
 
     static void register() {
-        CHANNEL.registerMessage(0, AuthChallengePayload.class,
+        message(0, AuthChallengePayload.class,
             (p, buf) -> AuthChallengePayload.write(buf, p),
             AuthChallengePayload::read,
             HoplineForgeAuth::onChallenge,
-            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
-        CHANNEL.registerMessage(1, AuthAnswerPayload.class,
+            NetworkDirection.PLAY_TO_CLIENT);
+        message(1, AuthAnswerPayload.class,
             (p, buf) -> AuthAnswerPayload.write(buf, p),
             AuthAnswerPayload::read,
             HoplineForgeAuth::onAnswer,
-            Optional.of(NetworkDirection.PLAY_TO_SERVER));
-        CHANNEL.registerMessage(2, SkinPayload.class,
+            NetworkDirection.PLAY_TO_SERVER);
+        message(2, SkinPayload.class,
             SkinPayload::write,
             SkinPayload::read,
             (p, ctx) -> {
                 ctx.get().enqueueWork(() -> SkinCache.INSTANCE.apply(p));
                 ctx.get().setPacketHandled(true);
             },
-            Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+            NetworkDirection.PLAY_TO_CLIENT);
 
         // Compat.sendCustomPayload routes through here on Forge: raw custom payload packets are
         // not routed to mods. PayloadRoutes keeps this null-safe — no sender means nothing to route.
@@ -72,6 +78,22 @@ public final class HoplineForgeNet {
         });
         //? if <1.20
         /*receivePlainSkins();*/
+    }
+
+    /** Registers a message that is only accepted in one direction. */
+    private static <M> void message(
+        int id, Class<M> type, BiConsumer<M, FriendlyByteBuf> write, Function<FriendlyByteBuf, M> read,
+        BiConsumer<M, Supplier<NetworkEvent.Context>> handle, NetworkDirection direction
+    ) {
+        //? if >=1.15 {
+        CHANNEL.registerMessage(id, type, write, read, handle, Optional.of(direction));
+        //?} else {
+        /*// Forge does not check it yet
+        CHANNEL.registerMessage(id, type, write, read, (message, context) -> {
+            if (context.get().getDirection() == direction) handle.accept(message, context);
+            else context.get().setPacketHandled(true);
+        });
+        *///?}
     }
 
     //? if <1.20 {

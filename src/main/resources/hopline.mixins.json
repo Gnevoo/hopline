@@ -28,6 +28,7 @@
     "PlayerInfoSkinMixin",
     "PlayerListMixin",
     "PlayerTabOverlayMixin",
+    "ScreenAccessor",
     "ScreenChatMixin",
     "ServerAddressMixin",
     "ServerListMixin",

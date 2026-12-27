@@ -28,6 +28,12 @@ public class HoplineForge {
         // dedicated server it stays inert.
         if (FMLEnvironment.dist != Dist.CLIENT) return;
 
+        //? if <1.15 {
+        /*// Forge has no Mixin of its own here, and mods.toml cannot ask for MixinBootstrap: it is not a mod to Forge.
+        if (!dev.hopline.mixin.ScreenAccessor.class.isAssignableFrom(net.minecraft.client.gui.screens.Screen.class)) {
+            throw new IllegalStateException("Hopline needs MixinBootstrap: get it at modrinth.com/mod/mixinbootstrap and put it in the mods folder too");
+        }
+        *///?}
         Hopline.setModList(() -> ModList.get().getMods().stream()
             .map(mod -> mod.getModId() + "@" + mod.getVersion())
             .collect(java.util.stream.Collectors.toList()));
