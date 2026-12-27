@@ -70,6 +70,7 @@ dependencies {
     if (bundlesCrypto) {
         compileOnly(libs.bouncycastle)
         testImplementation(libs.bouncycastle)
+        "localRuntime"(libs.bouncycastle)
         shade(libs.bouncycastle)
     }
     compileOnly(libs.voicechat.api)
