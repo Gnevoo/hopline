@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.players
 
 /** Small per-world files about players (identities, skins). Hopline alone: a folder in the world;

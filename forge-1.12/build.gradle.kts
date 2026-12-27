@@ -170,6 +170,9 @@ tasks {
 
     withType<Jar> {
         from("../LICENSE") { rename { "${it}_Hopline" } }
+        from("../NOTICE.md") { rename { "NOTICE_Hopline.md" } }
+        from("../licenses/GPL-3.0.txt") { rename { "GPL-3.0_Hopline.txt" } }
+        from("../THIRD_PARTY_NOTICES.md") { rename { "THIRD_PARTY_NOTICES_Hopline.md" } }
     }
 
     val shadedJar = register<ShadowJar>("shadedJar") {
