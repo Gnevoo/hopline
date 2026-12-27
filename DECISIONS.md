@@ -225,6 +225,8 @@ Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
   (same names, so the callers only change imports; PermaLAN uses them too), and X25519, Ed25519 and ChaCha20-Poly1305 come
   from a relocated Bouncy Castle. Keys are stored in the same DER formats. Old Java 8 runtimes lack
   recent root certificates: `assets/hopline/certs/extra-roots.pem` is trusted in addition to theirs.
+  AES-256-GCM (the join requests) also comes from Bouncy Castle: before 8u161 Java refuses AES keys over
+  128 bits, and Mojang's launcher installs 8u51 on Windows. The format of the messages is the same.
 - **Forge 1.16.5 is a nested build** (`forge-1.16/`). ModDevGradle starts at 1.17, and Architectury Loom
   cannot share a build with Fabric Loom. Stonecutter generates the sources in `:1.16.5-forge`, which
   runs the nested build. It publishes to the stores and to Maven like the others.

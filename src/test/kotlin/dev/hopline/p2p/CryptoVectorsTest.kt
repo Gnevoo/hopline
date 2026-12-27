@@ -14,6 +14,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * Published vectors, the same for every Minecraft version: Java 8 (1.16.5) does these with Bouncy
@@ -50,6 +53,54 @@ class CryptoVectorsTest {
         assertArrayEquals(sealed, Crypto.sealAead(key, nonce, plain, aad))
         assertArrayEquals(plain, Crypto.openAead(key, nonce, sealed, aad))
         assertNull(Crypto.openAead(key, nonce, sealed.copyOf().also { it[0] = (it[0] + 1).toByte() }, aad))
+    }
+
+    /** Test cases 13 to 15 of the GCM specification (McGrew and Viega), in the format of the join requests. */
+    @Test
+    fun `join requests match the aes 256 gcm vectors`() {
+        val key = hex("feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308")
+        val plain = hex(
+            "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72" +
+                "1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255",
+        )
+        val sealed = hex(
+            "cafebabefacedbaddecaf888" +
+                "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa" +
+                "8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662898015ad" +
+                "b094dac5d93471bdec1a502270e3cc6c",
+        )
+        fun open(key: ByteArray, payload: ByteArray) =
+            SignalCrypto.open(key, Base64.getUrlEncoder().withoutPadding().encodeToString(payload))
+
+        assertArrayEquals(plain, open(key, sealed))
+        for (i in sealed.indices) assertNull(open(key, sealed.copyOf().also { it[i] = (it[i] + 1).toByte() }), "byte $i changed")
+        val zeros = ByteArray(32)
+        assertArrayEquals(ByteArray(0), open(zeros, ByteArray(12) + hex("530f8afbc74536b9a963b4f1c4cb738b")))
+        assertArrayEquals(
+            ByteArray(16),
+            open(zeros, ByteArray(12) + hex("cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919")),
+        )
+    }
+
+    /** What released versions do with javax.crypto, against what this one does on the Java of this Minecraft version. */
+    @Test
+    fun `join requests are understood by released versions and the other way round`() {
+        val random = java.util.Random(7)
+        fun bytes(size: Int) = ByteArray(size).also(random::nextBytes)
+        fun java(mode: Int, key: ByteArray, nonce: ByteArray, input: ByteArray) = Cipher.getInstance("AES/GCM/NoPadding").run {
+            init(mode, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
+            doFinal(input)
+        }
+        for (size in (0..70) + listOf(255, 256, 257, 1000, 4096, 20_000)) {
+            val key = bytes(32)
+            val plain = bytes(size)
+            val sealed = Base64.getUrlDecoder().decode(SignalCrypto.seal(key, plain))
+            assertArrayEquals(plain, java(Cipher.DECRYPT_MODE, key, sealed.copyOf(12), sealed.copyOfRange(12, sealed.size)), "sealed here, $size bytes")
+
+            val nonce = bytes(12)
+            val released = Base64.getUrlEncoder().withoutPadding().encodeToString(nonce + java(Cipher.ENCRYPT_MODE, key, nonce, plain))
+            assertArrayEquals(plain, SignalCrypto.open(key, released), "sealed by javax.crypto, $size bytes")
+        }
     }
 
     @Test
