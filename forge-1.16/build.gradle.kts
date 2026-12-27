@@ -134,6 +134,8 @@ tasks {
 
     // What other mods compile against: the same classes with the usual names of the libraries (see DECISIONS.md)
     register<RemapJarTask>("remapApiJar") {
+        // Both use the same mappings service: together, one can close its files while the other reads them
+        mustRunAfter("remapJar")
         inputFile = jar.flatMap { it.archiveFile }
         archiveClassifier = "api"
     }
