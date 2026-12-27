@@ -94,7 +94,8 @@ stonecutter parameters {
         }
         // Before 1.16 screens draw without a PoseStack and take plain strings: stand-ins and extension functions
         // with the newer names (dev.hopline.compat.legacy, Before116.kt)
-        string(current.parsed < "1.16") {
+        // An `if`, not a condition: when inactive these would be applied the other way round
+        if (current.parsed >= "1.13" && current.parsed < "1.16") string(true) {
             for (name in listOf(
                 "auth", "client", "client.status", "client.ui", "client.settings", "commands", "compat", "players", "skins", "host",
             )) replace("package dev.hopline.$name\n", "package dev.hopline.$name\n\nimport dev.hopline.compat.legacy.*\n")

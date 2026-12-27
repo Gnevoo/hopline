@@ -46,7 +46,10 @@ sourceSets {
     }
 }
 kotlin.sourceSets {
-    main { kotlin.setSrcDirs(listOf(generated.resolve("main/kotlin"), generated.resolve("main/java"))) }
+    main {
+        kotlin.setSrcDirs(listOf(generated.resolve("main/kotlin"), generated.resolve("main/java")))
+        kotlin.exclude("dev/hopline/compat/legacy/Before116.kt")
+    }
     test { kotlin.setSrcDirs(listOf(generated.resolve("test/kotlin"))) }
 }
 

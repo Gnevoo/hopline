@@ -144,7 +144,7 @@ object SkinCache {
         textures.release(location)
         //?} else if >=1.17 {
         /*textures.getTexture(location, null)?.close()
-        *///?} else if >=1.16 {
+        *///?} else if >=1.16 || <1.13 {
         /*textures.getTexture(location)?.close()
         *///?} else
         /*textures.closeTexture(location)*/
