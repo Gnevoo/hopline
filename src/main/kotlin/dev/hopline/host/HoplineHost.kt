@@ -117,6 +117,13 @@ internal object HoplineHost {
             val host = P2pHost(store = null, roomId = room, lanPort = port, keyFile = keyDir.resolve("p2p-key"), useUpnp = true)
             host.onRelayChanged = { s.p2pTransport = it }
             host.canSwitchRelay = { !s.offerHandedOut }
+            Thread({
+                try {
+                    host.modList = dev.hopline.mods.ModListQuery.Host(dev.hopline.mods.InstalledMods.shared())
+                } catch (e: Exception) {
+                    Hopline.LOG.warn("Friends cannot ask for this game's mods: {}", e.toString())
+                }
+            }, "Hopline-Mod-List").apply { isDaemon = true }.start()
             val offer = try {
                 host.start()
             } catch (e: Exception) {

@@ -160,6 +160,7 @@ object HoplineClient {
             thread.start()
         }
         ModConflicts.tick(mc)
+        dev.hopline.mods.ModSync.tick(mc)
         val inWorld = mc.level != null
         if (inWorld) lastJoinWasInvite = false
         ActiveTunnel.tick(inWorld)

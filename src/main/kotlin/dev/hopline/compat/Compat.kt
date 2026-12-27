@@ -172,6 +172,9 @@ fun Minecraft.longToast(id: ToastId, title: Component, body: Component) {
     toastSink.addToast(net.minecraft.client.gui.components.toasts.SystemToast.multiline(this, id, title, body))
 }
 
+/** Leaves the game as its quit button does: an open world is saved first. */
+fun closeGame(mc: Minecraft) = mc.stop()
+
 /** Opens [screen] (or closes the current one); the screen moved to `Gui` in 26.2. */
 fun Minecraft.show(screen: Screen?) {
     //? if >=26.2 {

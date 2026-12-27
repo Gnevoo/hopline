@@ -30,6 +30,10 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
         val rows = ArrayList<Row>()
         rows.add(Row("hopline.settings.general"))
         rows.add(Row(null) { x, y -> updateToggle(x, y) })
+        rows.add(Row(null) { x, y ->
+            Button.builder(Component.translatable("hopline.mods.tools")) { Minecraft.getInstance().show(ModToolsScreen(this)) }
+                .bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT).build()
+        })
         val world = HoplinePlayers.current()
         val server = Minecraft.getInstance().singleplayerServer
         if (world != null && HoplineClient.ownsPlayers() && server != null) {
