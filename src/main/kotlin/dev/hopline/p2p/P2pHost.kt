@@ -183,6 +183,7 @@ class P2pHost(
         offerCandidates = candidates
         offerVoicePort = voicePort
         offerVoices = voiceSpecs
+        VoiceQuery.answer(eng, voiceSpecs)
         val relay = if (stopped.get()) null else startRelay(pubRaw, keyPair, candidates)
 
         Hopline.LOG.info("P2P host listening on UDP port {} with {} candidate(s)", eng.localPort, candidates.size)

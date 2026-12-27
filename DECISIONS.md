@@ -40,6 +40,11 @@ nested in its jar (user decision, 2026-12-19): players install PermaLAN + Hoplin
 remapping of included-build mods and Stonecutter's per-tree projects make it fragile, while plain
 Maven coordinates work the same locally, in CI and from a future public Maven repository.
 
+Forge before 1.20.1 is the exception to "the same jar": the installed one has its libraries renamed (see
+"Minecraft 1.16.5, 1.18.2 and 1.19.2"), and a mod cannot be compiled against `dev.hopline.shadow.kotlin`. Maven gets the
+classes with Kotlin's usual names and without the libraries. The mod compiles against those and relocates `kotlin` to
+`dev.hopline.shadow.kotlin` in its own jar, so in the game both use the copy inside Hopline.
+
 ## 4. Kotlin, not pure Java (user decision)
 
 Decided by the user: keep things exactly as PermaLAN has them. Hopline stays in Kotlin (no Java
@@ -209,15 +214,16 @@ program.
 Same sources, same wire protocol, same `hop1:` invites. What differs, and why:
 
 - **Forge jars before 1.20.1 carry Kotlin.** Kotlin for Forge stops at Kotlin 1.8 there, so those jars
-  contain the part of the standard library they use, relocated to `dev.hopline.shadow.kotlin`, and
-  need no other mod. 1.20.1 and later still use Kotlin for Forge.
+  contain the standard library, relocated to `dev.hopline.shadow.kotlin`, and need no other mod. It is
+  there whole, not only the part Hopline uses: PermaLAN runs on the same copy (since 1.2.3 also on
+  1.16.5 and 1.12.2). 1.20.1 and later still use Kotlin for Forge.
 - **1.16.5 runs on Java 8.** `compat/java8` has small stand-ins for `java.net.http` and its WebSocket
-  (same names, so the callers only change imports), and X25519, Ed25519 and ChaCha20-Poly1305 come
+  (same names, so the callers only change imports; PermaLAN uses them too), and X25519, Ed25519 and ChaCha20-Poly1305 come
   from a relocated Bouncy Castle. Keys are stored in the same DER formats. Old Java 8 runtimes lack
   recent root certificates: `assets/hopline/certs/extra-roots.pem` is trusted in addition to theirs.
 - **Forge 1.16.5 is a nested build** (`forge-1.16/`). ModDevGradle starts at 1.17, and Architectury Loom
   cannot share a build with Fabric Loom. Stonecutter generates the sources in `:1.16.5-forge`, which
-  runs the nested build. It publishes to the stores but has no Maven artifact.
+  runs the nested build. It publishes to the stores and to Maven like the others.
 - **Fabric and Forge players can mix below 1.20.** Forge would refuse a client without its channel, so
   the channel is optional there, and skins also travel as the plain packet Fabric uses. The password
   challenge still needs the same loader: a guest without the channel is kicked with
@@ -262,3 +268,21 @@ On Forge up to 1.20.1 the guest is already in the world when the password is ask
 then was dropped. Simple Voice Chat asks for its key once, on joining, so a world with passwords had no voice for
 guests. Those packets now wait (`HeldPackets`, 64 packets or 256 KB per guest) and are handled once the password is
 right; after a wrong one they are thrown away.
+
+## Voice with an invite older than the host's voice mod (2026-12-24)
+
+The voice servers were only named in the invite. A guest with a saved one, from before the host installed a voice mod
+or with the port of an earlier session, had no voice until it got a new invite. Now the guest asks the host.
+
+- **Where:** over the established P2P session, encrypted, on datagram channel 7 (`VoiceQuery`). Considered and dropped:
+  the handshake's `WELCOME` (released guests only accept its exact acknowledgement), the signaling (it only goes from
+  guest to host; an answer would need a new path on the relay, ntfy and the cloud) and a KCP stream (an older host would
+  connect it to the game's port).
+- **Only the guest starts, and the host only answers**, so neither side has to know the other's version. Every released
+  host ignores the question: from 1.1.0 the channel has no handler, and in 1.0.0 its number is even, which never opens
+  a stream. A new channel for another purpose must also be an odd one (3, 5) to keep that.
+- **Nothing waits for the answer** (`GuestVoices`). The bridges start with what the invite says and are corrected when
+  the answer comes, normally one round trip after connecting. The question is repeated for 10 s: datagrams get lost, and
+  a host that just opened its world may still be waiting for its voice server's port. Without an answer the invite's
+  values stay. "The host doesn't have it" is only written to the chat after the answer, or after those 10 s.
+- The answer wins over the invite, also when it is empty (the host removed the mod).

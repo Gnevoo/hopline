@@ -2,6 +2,7 @@ plugins {
     // Only for the source sets Stonecutter generates; the compiling happens in the forge-1.12 build
     java
     kotlin("jvm")
+    `maven-publish`
     id("me.modmuss50.mod-publish-plugin")
 }
 
@@ -28,7 +29,7 @@ fun nested(name: String, vararg nestedTasks: String) = tasks.register<GradleBuil
     )
 }
 
-val forgeJar = nested("forgeJar", "reobfJar")
+val forgeJar = nested("forgeJar", "reobfJar", "reobfApiJar")
 val forgeTest = nested("forgeTest", "test")
 forgeTest {
     mustRunAfter(forgeJar)
@@ -86,5 +87,25 @@ publishMods {
         clientRequired = true
         serverRequired = false
         requires("mixin-booter")
+    }
+}
+
+// Maven artifact, as in build.forge.gradle.kts: dev.hopline:hopline-forge-1.12.2:<version>. It is not the jar
+// to play with: Kotlin keeps its names there, so that mods built on Hopline can compile against it.
+publishing {
+    publications {
+        register<MavenPublication>("mod") {
+            groupId = sc.properties["mod.group"]
+            artifactId = "hopline-forge-1.12.2"
+            version = sc.properties["mod.version"]
+            artifact(rootProject.file("forge-1.12/build/libs/hopline-forge-1.12.2-${sc.properties["mod.version"]}-api.jar")) {
+                classifier = ""
+                extension = "jar"
+                builtBy(forgeJar)
+            }
+        }
+    }
+    repositories {
+        maven(rootProject.layout.buildDirectory.dir("repo")) { name = "buildRepo" }
     }
 }
