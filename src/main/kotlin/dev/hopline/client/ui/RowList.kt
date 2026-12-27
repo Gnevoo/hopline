@@ -15,10 +15,11 @@ abstract class RowList<E : ContainerObjectSelectionList.Entry<E>>(
     y: Int,
     itemHeight: Int,
 )
+// Below 1.20.2 the height is the screen's: what hides the rows under the list is drawn down to it.
 //? if >=1.20.2 {
     : ContainerObjectSelectionList<E>(mc, width, height, y, itemHeight)
 //?} else
-/*    : ContainerObjectSelectionList<E>(mc, width, height, y, y + height, itemHeight)*/
+/*    : ContainerObjectSelectionList<E>(mc, width, mc.window.guiScaledHeight, y, y + height, itemHeight)*/
 {
 
     /** Width of the row column in the middle of the list; also fixes the scrollbar position. */

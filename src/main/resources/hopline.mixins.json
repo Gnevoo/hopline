@@ -16,6 +16,7 @@
   "client": [
     "ClientDisconnectMixin",
     "ClientTickMixin",
+    "CommandSuggestionsMixin",
     "ConnectScreenMixin",
     "DirectJoinServerScreenMixin",
     "EditBoxMixin",
