@@ -51,8 +51,12 @@ internal object Presence {
     }
 }
 
-/** Host side: answers presence pings, rate-limited. Pure except for the injected clock. */
-internal class PresenceResponder(private val now: () -> Long = System::currentTimeMillis) {
+/** Host side: how often presence pings (and other questions that come through the relay) get an answer. Pure except for the injected clock. */
+internal class PresenceResponder(
+    private val sourceLimit: Int = SOURCE_LIMIT,
+    private val globalLimit: Int = GLOBAL_LIMIT,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
     private val lock = Any()
     private val globalTimes = ArrayDeque<Long>()
     private val perSource = LinkedHashMap<String, ArrayDeque<Long>>()
@@ -61,11 +65,11 @@ internal class PresenceResponder(private val now: () -> Long = System::currentTi
     fun allow(source: ByteArray): Boolean = synchronized(lock) {
         val t = now()
         prune(globalTimes, t, GLOBAL_WINDOW_MS)
-        if (globalTimes.size >= GLOBAL_LIMIT) return false
+        if (globalTimes.size >= globalLimit) return false
         val key = source.joinToString("") { "%02x".format(it) }
         val times = perSource.remove(key) ?: ArrayDeque()
         prune(times, t, SOURCE_WINDOW_MS)
-        if (times.size >= SOURCE_LIMIT) {
+        if (times.size >= sourceLimit) {
             perSource[key] = times
             return false
         }

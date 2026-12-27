@@ -286,6 +286,19 @@ then was dropped. Simple Voice Chat asks for its key once, on joining, so a worl
 guests. Those packets now wait (`HeldPackets`, 64 packets or 256 KB per guest) and are handled once the password is
 right; after a wrong one they are thrown away.
 
+## Preparing the host before the world opens (1.3.0)
+
+Finding the router, the public address and the relay takes seconds and does not depend on the world. `P2pHost.prepare`
+does it while the world is still loading and `P2pHost.open` adds what does: the game port, the voice servers and the
+offer. `start` is both in a row. The idea comes from KorahX365's fork StageHop; the code is new.
+
+- **Nobody enters early.** A guest that already knows this host (its key and relay stay the same) can connect during the
+  preparation. Its connection waits up to 20 s for the world, less than the 30 s the game waits, and is then closed.
+  Presence questions stay unanswered: "online" means a world to enter.
+- **The offer is made in `open`**, never before, so it names the relay in use at that moment and the real voice ports.
+- **Only one caller**: PermaLAN, when somebody takes over a permanent world. Hopline alone shares a world that is already
+  open, so it has nothing to wait for.
+
 ## Voice with an invite older than the host's voice mod (2026-12-24)
 
 The voice servers were only named in the invite. A guest with a saved one, from before the host installed a voice mod
@@ -303,3 +316,25 @@ or with the port of an earlier session, had no voice until it got a new invite. 
   a host that just opened its world may still be waiting for its voice server's port. Without an answer the invite's
   values stay. "The host doesn't have it" is only written to the chat after the answer, or after those 10 s.
 - The answer wins over the invite, also when it is empty (the host removed the mod).
+
+## Getting a world's mods (2026-12-27)
+
+A friend who lacked mods had to find each one by hand. Hopline now compares lists, downloads what is missing and puts it in
+place (`dev.hopline.mods`). It does not know who may decide a world's mods: PermaLAN checks that and hands over a list
+it trusts.
+
+- **Identity is the SHA-512 of the file.** The name, version and size in a list are only for showing. Modrinth is asked
+  "do you have this file?", so a list cannot point anywhere else, and what is downloaded is checked again. A file Modrinth
+  does not have is marked as not verified and left out unless the player turns it on.
+- **"Modrinth did not answer" is not "Modrinth does not have it".** In the first case nothing is offered.
+- **Changes wait for the game to close**: Windows locks the jars of a running game. The game keeps a file lock while it
+  runs; on exit it starts a small Java process (`ModChangeHelper`, one class copied out of the jar, because the jar of
+  Hopline itself must not stay open) that waits for the lock and moves the files, all or none. If the game is killed the
+  change waits for the next exit. Loading mods into a running game was discarded: no loader supports it.
+- **Undo** keeps the replaced jars of the last five changes in `hopline/mods/replaced`.
+- **Hopline and PermaLAN are never offered or replaced** by a list, and mods the friend has besides the list stay.
+- **Hopline's own worlds**: the guest asks the host through the relay while it connects (`ModListQuery`, message kinds 4
+  and 5), sealed like a presence ping. It works for every route, since LAN and UPnP have no channel but the game's own.
+  An older host ignores the question; the guest then joins as before, at most one second later.
+- **.mrpack** (Prism Launcher, Modrinth App) links the files Modrinth has and carries the others inside.
+- AutoModpack does this for servers. Nothing of it is copied: its licence is LGPL-3.0, and it needs a server address.
