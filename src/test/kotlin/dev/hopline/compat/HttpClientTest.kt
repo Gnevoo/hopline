@@ -54,7 +54,8 @@ class HttpClientTest {
             exchange.sendResponseHeaders(200, -1)
         } else {
             exchange.sendResponseHeaders(200, body.size.toLong().let { if (it == 0L) -1L else it })
-            exchange.responseBody.write(body)
+            // Without content even an empty write fails on Java 8, and its server then closes the connection just after answering
+            if (body.isNotEmpty()) exchange.responseBody.write(body)
         }
     }
 
