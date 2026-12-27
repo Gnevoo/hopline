@@ -35,6 +35,7 @@ internal class HoplineStatusScreen(private val parent: Screen?) : HoplineScreen(
     private var scrollOffset: Int = 0
     /** Top y of the highest bottom-button row of the latest [init]. */
     private var buttonsTop: Int = 0
+    private var copyButton: Button? = null
     private val extraButtons = ArrayList<Pair<Button, StatusButton>>()
 
     override fun init() {
@@ -62,6 +63,7 @@ internal class HoplineStatusScreen(private val parent: Screen?) : HoplineScreen(
         }
         val hasInvite = BuiltinStatusSections.activeInviteCode() != null || HoplineHost.current() != null
         extraButtons.clear()
+        copyButton = null
         val extra = StatusSections.visibleSorted().flatMap { it.buttons() }.take(EXTRA_BUTTON_MAX)
 
         // All bottom buttons go into one flow, in this order: invite actions,
@@ -74,7 +76,10 @@ internal class HoplineStatusScreen(private val parent: Screen?) : HoplineScreen(
         if (hasInvite) {
             val copyLabel = Component.translatable("hopline.invite.copy")
             add(copyLabel, EXTRA_BUTTON_MAX_WIDTH) { x, y, w ->
-                Button.builder(copyLabel) { copyInvite() }.bounds(x, y, w, BUTTON_HEIGHT).build()
+                Button.builder(copyLabel) { copyInvite() }.bounds(x, y, w, BUTTON_HEIGHT).build().also {
+                    it.active = BuiltinStatusSections.activeInviteCode() != null
+                    copyButton = it
+                }
             }
             // No Show/Hide here (B51): the code stays masked; Copy is all the player needs.
         }
@@ -169,6 +174,7 @@ internal class HoplineStatusScreen(private val parent: Screen?) : HoplineScreen(
 
     override fun tick() {
         super.tick()
+        copyButton?.active = BuiltinStatusSections.activeInviteCode() != null
         for ((widget, sb) in extraButtons) syncExtra(widget, sb)
         val s = HoplineHost.current() ?: return
         // Copy once the internet path is settled, so the copied code has every way in.

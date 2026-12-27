@@ -22,8 +22,6 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.network.chat.Component
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 
 /** Connecting to a `hop1:` invite: tries the host's transports, then hands the address to vanilla. */
 internal class HoplineJoinScreen(
@@ -81,6 +79,7 @@ internal class HoplineJoinScreen(
                 Hopline.LOG.warn("Hopline join failed: {}", e.message)
                 null
             }
+            if (route != null && !hostMods.isDone) status = Component.translatable("hopline.join.mods")
             val missing = if (route == null || cancelled) emptyList() else missingMods(hostMods)
             mc.execute {
                 if (cancelled) {
@@ -106,11 +105,9 @@ internal class HoplineJoinScreen(
         }, "Hopline-Join").apply { isDaemon = true }.start()
     }
 
-    /** What the host plays with and this game lacks. Waits a moment more for a host that has not answered yet. */
+    /** What the host plays with and this game lacks. */
     private fun missingMods(hostMods: CompletableFuture<SharedModList?>): List<ModChange> = try {
-        hostMods.get(MODS_GRACE_MILLIS, TimeUnit.MILLISECONDS)?.let(ModSync::missing).orEmpty()
-    } catch (_: TimeoutException) {
-        emptyList()
+        ModListQuery.await(hostMods, invite)?.let(ModSync::missing).orEmpty()
     } catch (e: Exception) {
         Hopline.LOG.warn("Could not compare the host's mods: {}", e.toString())
         emptyList()
@@ -146,6 +143,5 @@ internal class HoplineJoinScreen(
 
     private companion object {
         const val MODS_TIMEOUT_MILLIS = 20_000L
-        const val MODS_GRACE_MILLIS = 1_000L
     }
 }
