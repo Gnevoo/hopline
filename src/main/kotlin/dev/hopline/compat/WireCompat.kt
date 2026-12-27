@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.compat
 /**
  * Frozen protocol identifiers. They still say "permalan" because PermaLAN 1.2.1 clients and hosts use the exact same bytes;

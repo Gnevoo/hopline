@@ -4,7 +4,7 @@ mod.name = "Hopline"
 mod.version = "1.2.3"
 mod.group = "dev.hopline"
 mod.author = "Gnevoo"
-mod.license = "MIT"
+mod.license = "LGPL-3.0-only"
 mod.description = "Play your singleplayer world with friends in one click: no accounts, no port forwarding."
 
 deps.fabric_loader = "0.20.1"
