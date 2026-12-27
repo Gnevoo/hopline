@@ -307,7 +307,7 @@ Forge only: Fabric starts at 1.14. Same sources and same nested build as 1.14.4,
   supports. `dev.hopline.forge.boot` runs it as a plain ModLauncher transformer: `MixinBoot` reads `MixinConfigs` from the
   manifest of every jar in `mods`, so mods built on Hopline need nothing of their own. A jar with a ModLauncher service is
   not a mod to Forge any more: `OwnJarLocator` offers it again.
-- **Buttons and text boxes are not the same kind of thing** in 1.13. `HoplineScreen` draws the text boxes and passes on the
+- **Buttons and text boxes are not the same kind of thing** in 1.13. `HoplineScreen` draws the text boxes, moves between them with Tab and passes on the
   mouse wheel, and `Before116.kt` has a `Button` with 1.14's shape.
 - **Hover texts are drawn after the whole screen** below 1.16 (`Tooltips`): drawn with their button, the next one covers them.
 

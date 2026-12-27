@@ -730,8 +730,11 @@ val TOAST_UNSECURE: ToastId =
 typealias MessageScreen = net.minecraft.client.gui.screens.GenericMessageScreen
 //?} else if >=1.14 {
 /*typealias MessageScreen = net.minecraft.client.gui.screens.GenericDirtMessageScreen
-*///?} else
-/*class MessageScreen(text: Component) : net.minecraft.client.gui.GuiDirtMessageScreen(text.coloredString)*/
+*///?} else {
+/*typealias MessageScreen = net.minecraft.client.gui.screens.GenericDirtMessageScreen
+
+fun MessageScreen(text: Component): MessageScreen = MessageScreen(text.coloredString)
+*///?}
 
 /** Reads a gzipped NBT file such as level.dat. */
 fun readNbtFile(path: Path): CompoundTag =

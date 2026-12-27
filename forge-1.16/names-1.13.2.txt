@@ -7,6 +7,7 @@ net/minecraft/client/gui/GuiSlot net/minecraft/client/gui/components/AbstractSel
 net/minecraft/client/gui/GuiListExtended net/minecraft/client/gui/components/ContainerObjectSelectionList
 net/minecraft/client/gui/GuiListExtended$IGuiListEntry net/minecraft/client/gui/components/ContainerObjectSelectionList$Entry
 net/minecraft/client/gui/GuiEventHandler net/minecraft/client/gui/components/events/AbstractContainerEventHandler
+net/minecraft/client/gui/GuiDirtMessageScreen net/minecraft/client/gui/screens/GenericDirtMessageScreen
 net/minecraft/client/gui/GuiDownloadTerrain net/minecraft/client/gui/screens/ReceivingLevelScreen
 func_73863_a render
 field_146297_k minecraft
@@ -96,3 +97,14 @@ func_78851_b remove
 func_195171_a onEdited
 func_184102_h getServer
 func_179140_f disableLighting
+func_195074_b children
+func_205700_b focusChanged
+func_148131_a isSelectedItem
+func_194999_a render
+func_74782_a put
+func_71267_a saveAllChunks
+func_175583_aK getRunningThread
+func_178779_a getThreadedIOInstance
+func_75735_a queueIO
+func_75734_a waitForFinish
+field_73247_e chunkLoader

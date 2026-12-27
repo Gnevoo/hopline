@@ -59,19 +59,18 @@ kotlin.sourceSets {
 }
 
 // Mojang has no names for 1.13.2: they are worked out here (see DECISIONS.md)
-if (minecraft == "1.13.2") apply(from = "mappings-1.13.2.gradle.kts")
-val mappings1132 by lazy { extra["mappings1132"] as File }
 if (minecraft == "1.13.2") {
+    apply(from = "mappings-1.13.2.gradle.kts")
     // Loom looks here before it asks Mojang
     val known = dev.architectury.loom.forge.dependency.SrgProvider::class.java.getDeclaredField("mojmapTsrg2Map")
     known.isAccessible = true
     @Suppress("UNCHECKED_CAST")
-    (known.get(null) as MutableMap<String, java.nio.file.Path>)[minecraft] = mappings1132.resolve("mojmap.tsrg2").toPath()
+    (known.get(null) as MutableMap<String, java.nio.file.Path>)[minecraft] = (extra["names1132ForLoom"] as File).toPath()
 }
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft")
-    if (minecraft == "1.13.2") mappings(files(mappings1132.resolve("mappings.jar"))) else mappings(loom.officialMojangMappings())
+    if (minecraft == "1.13.2") mappings(project.extra["names1132"] as String) else mappings(loom.officialMojangMappings())
     "forge"("net.minecraftforge:forge:${fromMain("forge")}")
 
     // Forge has carried Mixin since 1.15.2; on 1.14.4 players install MixinBootstrap, which brings it (see DECISIONS.md)

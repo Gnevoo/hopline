@@ -196,7 +196,7 @@ fun generate(byHand: File, folder: File) {
 
     // Loom also wants Fabric's in-between names, which start at 1.14: any unique ones will do
     val numbers = old.classes.keys.withIndex().associate { (number, name) -> name to "net/minecraft/class_$number" }
-    ZipOutputStream(folder.resolve("mappings.jar").outputStream()).use { zip ->
+    ZipOutputStream(folder.resolve("names.jar").outputStream()).use { zip ->
         zip.putNextEntry(ZipEntry("mappings/mappings.tiny"))
         val out = zip.bufferedWriter()
         out.write("tiny\t2\t0\tofficial\tintermediary\tnamed\n")
@@ -228,10 +228,23 @@ fun generate(byHand: File, folder: File) {
 val names = file("names-1.13.2.txt")
 val script = file("mappings-1.13.2.gradle.kts")
 val key = MessageDigest.getInstance("SHA-1").digest(names.readBytes() + script.readBytes()).joinToString("") { "%02x".format(it) }.take(12)
-val folder = gradle.gradleUserHomeDir.resolve("caches/hopline/mappings-1.13.2-$key")
+val folder = gradle.gradleUserHomeDir.resolve("caches/hopline/names/1.13.2-$key")
 if (!folder.resolve("done").exists()) {
     folder.mkdirs()
     generate(names, folder)
     folder.resolve("done").createNewFile()
 }
-extra["mappings1132"] = folder
+// As a dependency with a version of its own: Loom keeps what it makes for each one
+repositories {
+    exclusiveContent {
+        forRepository {
+            ivy(folder.parentFile) {
+                patternLayout { artifact("[revision]/[artifact].[ext]") }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule("dev.hopline", "names") }
+    }
+}
+extra["names1132"] = "dev.hopline:names:${folder.name}"
+extra["names1132ForLoom"] = folder.resolve("mojmap.tsrg2")

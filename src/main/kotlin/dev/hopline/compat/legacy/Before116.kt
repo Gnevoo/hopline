@@ -339,10 +339,37 @@ class LevelResource private constructor(internal val name: String) {
 }
 
 fun MinecraftServer.getWorldPath(resource: LevelResource): Path =
-    //? if >=1.14 {
     storageSource.baseDir.resolve(levelIdName).resolve(resource.name).normalize()
-    //?} else
-    /*storageSource.getLevelPath(levelIdName).resolve(resource.name).normalize()*/
+
+//? if <1.14 {
+/*/^* The folder with the worlds. ^/
+val net.minecraft.world.level.storage.LevelStorageSource.baseDir: Path get() = getLevelPath("")
+
+/^* A widget with a text box inside: Tab reaches it, as it does the game's own. ^/
+interface TextInput {
+    val reachable: Boolean
+}
+
+/^* The text box that [keyCode] moves to, or null when it is not Tab: 1.13 leaves that to each screen. ^/
+fun nextTextBox(
+    widgets: List<net.minecraft.client.gui.components.events.GuiEventListener>,
+    current: net.minecraft.client.gui.components.events.GuiEventListener?,
+    keyCode: Int,
+): net.minecraft.client.gui.components.events.GuiEventListener? {
+    if (keyCode != org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) return null
+    val boxes = widgets.filter {
+        (it as? net.minecraft.client.gui.components.EditBox)?.isVisible ?: (it as? TextInput)?.reachable ?: false
+    }
+    if (boxes.isEmpty()) return null
+    val step = if (net.minecraft.client.gui.screens.Screen.hasShiftDown()) -1 else 1
+    val at = boxes.indexOf(current)
+    return boxes[if (at < 0) 0 else Math.floorMod(at + step, boxes.size)]
+}
+
+/^* Runs [action] on the server's thread. ^/
+fun MinecraftServer.submit(action: Runnable): java.util.concurrent.CompletableFuture<Void> =
+    java.util.concurrent.CompletableFuture.runAsync(action, java.util.concurrent.Executor { execute(it) })
+*///?}
 
 class WorldData internal constructor(private val server: MinecraftServer) {
     val difficulty: Difficulty get() = server.getLevel(DimensionType.OVERWORLD).levelData.difficulty

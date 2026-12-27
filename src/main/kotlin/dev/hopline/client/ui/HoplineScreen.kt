@@ -75,14 +75,23 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
     /^¹* Only the focused box shows the cursor. ¹^/
     override fun setFocused(widget: net.minecraft.client.gui.components.events.GuiEventListener?) {
         super.setFocused(widget)
-        for (box in boxes) box.setFocus(box === widget)
+        for (child in children) child.focusChanged(child === widget)
+    }
+
+    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+        val next = nextTextBox(children, focused, keyCode) ?: return super.keyPressed(keyCode, scanCode, modifiers)
+        focused = next
+        return true
     }
 
     /^¹* 1.13 gives the wheel to the screen alone and does not say where the mouse is. ¹^/
     final override fun mouseScrolled(amount: Double): Boolean = mouseScrolled(mouseX.toDouble(), mouseY.toDouble(), amount)
 
     open fun mouseScrolled(mouseX: Double, mouseY: Double, scrollY: Double): Boolean =
-        lists.any { mouseY >= it.y0 && mouseY <= it.y1 && it.mouseScrolled(scrollY) }
+        lists.any { mouseY >= it.y0 && mouseY <= it.y1 && it.mouseScrolled(scrollY) } || buttons.any {
+            it.visible && mouseX >= it.x && mouseX < it.x + it.width && mouseY >= it.y && mouseY < it.y + it.height &&
+                it.mouseScrolled(scrollY)
+        }
     ^///?}
 
     protected fun removeWidget(widget: net.minecraft.client.gui.components.events.GuiEventListener) {
