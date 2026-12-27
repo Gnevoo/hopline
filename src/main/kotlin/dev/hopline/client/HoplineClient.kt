@@ -31,6 +31,8 @@ import java.nio.file.Files
 
 /** Client side of Hopline: the invite flow for the host and housekeeping every tick. */
 object HoplineClient {
+    private const val SHOWN_ANSWER_MS = 250L
+
     /** True while Hopline itself started the player services for the shared world (PermaLAN keeps its own). */
     @Volatile
     private var ownsPlayers = false
@@ -62,26 +64,48 @@ object HoplineClient {
     @Volatile
     private var lastStoppedServer: java.lang.ref.WeakReference<Any>? = null // weak: never keep a stopped world in memory (B52)
 
-    /** Hopline's own status source: active while HoplineHost shares the current world. */
+    private var shownAnswer = false
+    private var shownAskedFor: HoplineHost.Session? = null
+    private var shownAskedAt = 0L
+
+    /**
+     * The running session, or null when another mod took the world over while it was shared (PermaLAN: made
+     * permanent). The session keeps running then, so nobody inside is cut off, but its invite must not be
+     * offered beside the other mod's: it only works while this player hosts. Asked every frame, and the other
+     * mod may read a file to answer, so an answer is kept for [SHOWN_ANSWER_MS]. Client thread only.
+     */
+    internal fun shownSession(): HoplineHost.Session? {
+        val session = HoplineHost.current() ?: return null
+        val now = System.nanoTime() / 1_000_000
+        if (shownAskedFor !== session || now - shownAskedAt >= SHOWN_ANSWER_MS) {
+            val server = session.server as? IntegratedServer
+            shownAnswer = server == null || !HoplineHooks.inviteHandledElsewhere(server)
+            shownAskedFor = session
+            shownAskedAt = now
+        }
+        return if (shownAnswer) session else null
+    }
+
+    /** Hopline's own status source: active while Hopline's own invite is the one to share (see [shownSession]). */
     private val hostStatusSource = object : HostStatusSource {
-        override fun isActive(): Boolean = HoplineHost.current() != null
+        override fun isActive(): Boolean = shownSession() != null
 
         override fun routes(): List<String> {
-            val session = HoplineHost.current() ?: return emptyList()
+            val session = shownSession() ?: return emptyList()
             return session.transports().map { routeName(it.type) }.distinct()
         }
 
         override fun players(): List<StatusPlayer> {
-            val session = HoplineHost.current() ?: return emptyList()
+            val session = shownSession() ?: return emptyList()
             val server = session.server as? IntegratedServer ?: return emptyList()
             val mc = Minecraft.getInstance()
             return StatusPlayers.collect(server, mc.accountId, session.p2pHost?.stats() ?: emptyList())
         }
 
-        override fun inviteCode(): String? = HoplineHost.current()?.inviteCode()
+        override fun inviteCode(): String? = shownSession()?.inviteCode()
 
         override fun onInviteShared() {
-            HoplineHost.current()?.markInviteShared()
+            shownSession()?.markInviteShared()
         }
     }
 
@@ -178,6 +202,7 @@ object HoplineClient {
         val session = HoplineHost.current()
         if (session != null && mc.singleplayerServer !== session.server && serverStopped(session.server)) {
             HoplineHost.stop()
+            shownAskedFor = null
             if (ownsPlayers) {
                 ownsPlayers = false
                 HoplinePlayers.deactivate()
