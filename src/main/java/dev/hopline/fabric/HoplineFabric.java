@@ -19,6 +19,7 @@ public class HoplineFabric implements ClientModInitializer {
             .map(mod -> mod.getMetadata().getId() + "@" + mod.getMetadata().getVersion().getFriendlyString())
             .collect(java.util.stream.Collectors.toList()));
         Hopline.init("fabric");
+        HoplineFabricMods.register();
         HoplineFabricAuth.register();
         HoplineClient.init();
         //? if >=1.19 {

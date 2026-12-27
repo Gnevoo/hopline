@@ -54,7 +54,7 @@ dependencies {
     implementation(mixin) { isTransitive = false }
     annotationProcessor(mixin)
 
-    // The jar carries relocated copies of what 1.12.2 and Java 8 lack, all but Kotlin trimmed to what is used.
+    // The jar carries relocated copies of what 1.12.2 and Java 8 lack, all but Kotlin and Brigadier trimmed to what is used.
     shade("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")
     shade(libs.bouncycastle)
     shade(libs.brigadier)
@@ -194,8 +194,11 @@ tasks {
             "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/services/java.security.Provider", "org/bouncycastle/**/*.properties",
         )
         sourceSetsClassesDirs.from(sourceSets.main.map { it.output.classesDirs })
-        // All of Kotlin: the mods built on Hopline use this copy, each a different part of it
-        minimize { exclude(dependency("org.jetbrains.kotlin:kotlin-stdlib:.*")) }
+        // All of Kotlin and Brigadier: the mods built on Hopline use these copies, each a different part of them
+        minimize {
+            exclude(dependency("org.jetbrains.kotlin:kotlin-stdlib:.*"))
+            exclude(dependency("com.mojang:brigadier:.*"))
+        }
     }
 
     // What other mods compile against: the same classes with the usual names of the libraries (see DECISIONS.md)

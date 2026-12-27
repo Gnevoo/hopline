@@ -37,6 +37,7 @@ public class HoplineForge {
             .map(mod -> mod.getModId() + "@" + mod.getVersion())
             .collect(Collectors.toList()));
         Hopline.init("forge");
+        HoplineForgeMods.register();
         HoplineForgeAuth.register();
         HoplineClient.init();
         ClientCommandHandler.instance.registerCommand(new HoplineCommand());
