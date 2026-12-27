@@ -57,7 +57,7 @@ El relay de Europa lo dona [Jesús Rodríguez (@Jelosus2)](https://github.com/Je
 | Amigos no premium | **Sí**, conservan su inventario | No incluido | No | Sin documentar |
 | Los amigos entran sin el mod | No | **Sí** | No | **Sí**, por IP |
 | Versiones de Minecraft | 1.12.2 a 26.4.1 (las principales) | 1.17 a 26.3 | **1.8.9 a 26.4.1** | 1.16.1 a 1.21.5 |
-| Licencia | MIT | MIT | Código visible, no libre | MIT |
+| Licencia | LGPL-3.0 | MIT | Código visible, no libre | MIT |
 
 Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no premium. Si tus amigos no quieren instalar nada, te conviene más e4mc; si buscas lista de amigos y cosméticos, Essential. [Comparativa completa, con fuentes](https://github.com/Gnevoo/hopline/wiki/Comparison) (en inglés, diciembre de 2026).
 
@@ -132,4 +132,4 @@ Hopline es gratuito y de código abierto. Si te ahorra pagar un servidor, puedes
 
 ## Licencia
 
-MIT © Gnevoo (ver [LICENSE](LICENSE)).
+Hopline se publica bajo la [GNU LGPL, versión 3](LICENSE) © 2026 **Gnevoo**. Puedes usarlo, modificarlo y redistribuirlo (también en modpacks). Si publicas una versión modificada, da crédito a Gnevoo como indica [NOTICE.md](NOTICE.md), señala tus cambios y comparte su código fuente con la misma licencia. Enlaza también, por favor, el [servidor de Discord](https://discord.gg/bYCJXYBxtj). Otros mods pueden usar Hopline como dependencia y conservar su propia licencia. Las versiones hasta la 1.2.3 se publicaron con licencia MIT.

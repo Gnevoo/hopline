@@ -57,7 +57,7 @@ The Europe relay is donated by [Jesús Rodríguez (@Jelosus2)](https://github.co
 | Non-premium friends | **Yes**, they keep their inventory | Not built in | No | Not documented |
 | Friends can join without the mod | No | **Yes** | No | **Yes**, by IP |
 | Minecraft versions | 1.12.2 to 26.4.1 (main ones) | 1.17 to 26.3 | **1.8.9 to 26.4.1** | 1.16.1 to 1.21.5 |
-| License | MIT | MIT | Source available | MIT |
+| License | LGPL-3.0 | MIT | Source available | MIT |
 
 Hopline is the one that has direct routes, a relay, both voice chat mods and non-premium friends together. If your friends do not want to install anything, e4mc suits you better; if you want a friends list and cosmetics, Essential. [Full comparison, with sources](https://github.com/Gnevoo/hopline/wiki/Comparison) (December 2026).
 
@@ -132,4 +132,4 @@ Hopline is free and open source. If it saves you a server bill, you can support 
 
 ## License
 
-MIT © Gnevoo (see [LICENSE](LICENSE)).
+Hopline is released under the [GNU LGPL, version 3](LICENSE) © 2026 **Gnevoo**. You may use, modify and redistribute it (also in modpacks). If you publish a modified version, credit Gnevoo as [NOTICE.md](NOTICE.md) says, state your changes and share its source code under the same license. Please also link the [Discord server](https://discord.gg/bYCJXYBxtj). Other mods can depend on Hopline and keep their own license. Versions up to 1.2.3 were released under the MIT License.
