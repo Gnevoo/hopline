@@ -290,3 +290,25 @@ or with the port of an earlier session, had no voice until it got a new invite. 
   a host that just opened its world may still be waiting for its voice server's port. Without an answer the invite's
   values stay. "The host doesn't have it" is only written to the chat after the answer, or after those 10 s.
 - The answer wins over the invite, also when it is empty (the host removed the mod).
+
+## Getting a world's mods (2026-12-27)
+
+A friend who lacked mods had to find each one by hand. Hopline now compares lists, downloads what is missing and puts it in
+place (`dev.hopline.mods`). It does not know who may decide a world's mods: PermaLAN checks that and hands over a list
+it trusts.
+
+- **Identity is the SHA-512 of the file.** The name, version and size in a list are only for showing. Modrinth is asked
+  "do you have this file?", so a list cannot point anywhere else, and what is downloaded is checked again. A file Modrinth
+  does not have is marked as not verified and left out unless the player turns it on.
+- **"Modrinth did not answer" is not "Modrinth does not have it".** In the first case nothing is offered.
+- **Changes wait for the game to close**: Windows locks the jars of a running game. The game keeps a file lock while it
+  runs; on exit it starts a small Java process (`ModChangeHelper`, one class copied out of the jar, because the jar of
+  Hopline itself must not stay open) that waits for the lock and moves the files, all or none. If the game is killed the
+  change waits for the next exit. Loading mods into a running game was discarded: no loader supports it.
+- **Undo** keeps the replaced jars of the last five changes in `hopline/mods/replaced`.
+- **Hopline and PermaLAN are never offered or replaced** by a list, and mods the friend has besides the list stay.
+- **Hopline's own worlds**: the guest asks the host through the relay while it connects (`ModListQuery`, message kinds 4
+  and 5), sealed like a presence ping. It works for every route, since LAN and UPnP have no channel but the game's own.
+  An older host ignores the question; the guest then joins as before, at most one second later.
+- **.mrpack** (Prism Launcher, Modrinth App) links the files Modrinth has and carries the others inside.
+- AutoModpack does this for servers. Nothing of it is copied: its licence is LGPL-3.0, and it needs a server address.

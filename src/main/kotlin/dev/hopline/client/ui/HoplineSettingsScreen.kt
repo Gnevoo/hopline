@@ -31,7 +31,11 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
     override fun init() {
         val rows = ArrayList<Row>()
         rows.add(Row("hopline.settings.general"))
-        rows.add(Row(null, { x, y, w -> updateToggle(x, y, w) }))
+        rows.add(Row(null, { x, y, w -> updateToggle(x, y, w) }, { x, y, w ->
+            Button.builder(Component.translatable("hopline.mods.tools")) { Minecraft.getInstance().show(ModToolsScreen(this)) }
+                .bounds(x, y, w, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("hopline.mods.tools.tooltip"))).build()
+        }))
         val world = HoplinePlayers.current()
         val server = Minecraft.getInstance().singleplayerServer
         // A world another mod took over while it was open (now permanent, with PermaLAN) has its settings there.
