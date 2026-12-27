@@ -273,6 +273,19 @@ then was dropped. Simple Voice Chat asks for its key once, on joining, so a worl
 guests. Those packets now wait (`HeldPackets`, 64 packets or 256 KB per guest) and are handled once the password is
 right; after a wrong one they are thrown away.
 
+## Preparing the host before the world opens (1.3.0)
+
+Finding the router, the public address and the relay takes seconds and does not depend on the world. `P2pHost.prepare`
+does it while the world is still loading and `P2pHost.open` adds what does: the game port, the voice servers and the
+offer. `start` is both in a row. The idea comes from KorahX365's fork StageHop; the code is new.
+
+- **Nobody enters early.** A guest that already knows this host (its key and relay stay the same) can connect during the
+  preparation. Its connection waits up to 20 s for the world, less than the 30 s the game waits, and is then closed.
+  Presence questions stay unanswered: "online" means a world to enter.
+- **The offer is made in `open`**, never before, so it names the relay in use at that moment and the real voice ports.
+- **Only one caller**: PermaLAN, when somebody takes over a permanent world. Hopline alone shares a world that is already
+  open, so it has nothing to wait for.
+
 ## Voice with an invite older than the host's voice mod (2026-12-24)
 
 The voice servers were only named in the invite. A guest with a saved one, from before the host installed a voice mod
