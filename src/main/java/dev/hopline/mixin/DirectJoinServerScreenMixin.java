@@ -23,6 +23,7 @@ public abstract class DirectJoinServerScreenMixin extends net.minecraft.client.g
         /*if (ipEdit != null) ipEdit.setFocus(true);*/
     }
 
+    //? if >=1.15
     @Shadow @org.spongepowered.asm.mixin.Final private net.minecraft.client.gui.screens.Screen lastScreen;
 
     /**
@@ -34,6 +35,8 @@ public abstract class DirectJoinServerScreenMixin extends net.minecraft.client.g
         if (ipEdit == null || !InviteFields.isInvite(ipEdit.getValue())) return;
         String invite = ipEdit.getValue().trim();
         String name = InviteFields.nameOf(invite);
+        //? if <1.15
+        /*net.minecraft.client.gui.screens.Screen lastScreen = new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new net.minecraft.client.gui.screens.TitleScreen());*/
         InviteFields.join(lastScreen, dev.hopline.compat.Compat.otherServerData(name != null ? name : "Hopline", invite));
         ci.cancel();
     }

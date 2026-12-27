@@ -28,8 +28,10 @@ public abstract class EditServerScreenMixin extends net.minecraft.client.gui.scr
 
     //? if >=1.17 {
     @Inject(method = "updateAddButtonStatus()V", at = @At("TAIL"))
-    //?} else
-    /*@Inject(method = "cleanUp()V", at = @At("TAIL"))*/
+    //?} else if >=1.15 {
+    /*@Inject(method = "cleanUp()V", at = @At("TAIL"))
+    *///?} else
+    /*@Inject(method = "onEdited(Ljava/lang/String;)V", at = @At("TAIL"))*/
     private void hopline$acceptInvite(CallbackInfo ci) {
         if (ipEdit != null) InviteFields.stripBeforeInvite(ipEdit);
         if (addButton != null && ipEdit != null && InviteFields.isInvite(ipEdit.getValue())) {

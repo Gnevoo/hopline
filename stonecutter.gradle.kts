@@ -92,6 +92,25 @@ stonecutter parameters {
             replace("addRenderableWidget(\n            Button", "addButton(\n            Button")
             replace("this.addRenderableWidget(", "this.addButton(")
         }
+        // Before 1.16 screens draw without a PoseStack and take plain strings: stand-ins and extension functions
+        // with the newer names (dev.hopline.compat.legacy, Before116.kt)
+        string(current.parsed < "1.16") {
+            for (name in listOf(
+                "auth", "client", "client.status", "client.ui", "client.settings", "commands", "compat", "players", "skins", "host",
+            )) replace("package dev.hopline.$name\n", "package dev.hopline.$name\n\nimport dev.hopline.compat.legacy.*\n")
+            for (name in listOf(
+                "client.gui.components.MultiLineLabel", "client.gui.components.EditBox", "util.FormattedCharSequence",
+                "network.chat.MutableComponent", "network.chat.TextColor", "world.level.storage.LevelResource",
+            )) replace("import net.minecraft.$name\n", "import dev.hopline.compat.legacy.${name.substringAfterLast('.')}\n")
+            replace("net.minecraft.client.gui.components.MultiLineLabel", "dev.hopline.compat.legacy.MultiLineLabel")
+            replace("net.minecraft.util.FormattedCharSequence.", "dev.hopline.compat.legacy.FormattedCharSequence.")
+            replace("net.minecraft.network.chat.TextColor.", "dev.hopline.compat.legacy.TextColor.")
+            replace("Style.EMPTY", "Style()")
+            replace("SystemToast.add(\n", "SystemToast.addOrUpdate(\n")
+            replace("text.copy()", "text.copyAll()")
+            replace("title.copy()", "title.copyAll()")
+            replace("label.copy()", "label.copyAll()")
+        }
         string(current.parsed < "1.19.4") {
             replace("import net.minecraft.client.gui.components.Button\n", "import dev.hopline.compat.legacy.Button\n")
             replace("import net.minecraft.client.gui.components.Tooltip\n", "import dev.hopline.compat.legacy.Tooltip\n")

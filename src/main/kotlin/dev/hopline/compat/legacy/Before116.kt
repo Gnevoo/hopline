@@ -1,0 +1,257 @@
+package dev.hopline.compat.legacy
+
+import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.GuiComponent
+import net.minecraft.client.renderer.texture.DynamicTexture
+import net.minecraft.client.renderer.texture.TextureManager
+import net.minecraft.locale.Language
+import net.minecraft.network.chat.ClickEvent
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
+import net.minecraft.network.chat.Style
+import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.MinecraftServer
+import org.lwjgl.opengl.GL11
+import java.nio.file.Path
+
+// Only compiled before Minecraft 1.16 (see build.fabric.gradle.kts). There every text is mutable, screens draw
+// without a PoseStack, the font and the widgets take plain strings, and text has 16 colours. The build adds
+// `import dev.hopline.compat.legacy.*` to the files that need the extension functions below.
+
+typealias MutableComponent = Component
+
+/** Text ready to draw: here a string with formatting codes. */
+typealias FormattedCharSequence = String
+
+@Suppress("UNUSED_PARAMETER")
+fun String.Companion.forward(text: String, style: Style): FormattedCharSequence = text
+
+// ---------------------------------------------------------------- texts
+
+/** Like `copy()` from 1.16 on. The method of that name here leaves the style and the appended texts out. */
+fun Component.copyAll(): MutableComponent = deepCopy()
+
+/** The closest of the 16 colours a text can have. */
+class TextColor private constructor(internal val format: ChatFormatting) {
+    companion object {
+        @JvmStatic
+        fun fromRgb(rgb: Int): TextColor = TextColor(
+            ChatFormatting.values().filter { it.color != null }.minByOrNull { distance(it.color!!, rgb) }!!,
+        )
+
+        private fun distance(a: Int, b: Int): Int = intArrayOf(16, 8, 0).sumOf { shift ->
+            val diff = (a shr shift and 0xFF) - (b shr shift and 0xFF)
+            diff * diff
+        }
+    }
+}
+
+fun Style.withColor(color: TextColor): Style = setColor(color.format)
+
+fun Style.withColor(color: ChatFormatting): Style = setColor(color)
+
+fun Style.withUnderlined(underlined: Boolean): Style = setUnderlined(underlined)
+
+fun Style.withClickEvent(event: ClickEvent): Style = setClickEvent(event)
+
+fun Style.withHoverEvent(event: HoverEvent): Style = setHoverEvent(event)
+
+fun Language.has(key: String): Boolean = exists(key)
+
+// ---------------------------------------------------------------- drawing
+
+/** The part of 1.16's PoseStack the screens use, on OpenGL's own matrix. */
+class PoseStack {
+    fun pushPose() = GL11.glPushMatrix()
+
+    fun popPose() = GL11.glPopMatrix()
+
+    fun translate(x: Double, y: Double, z: Double) = GL11.glTranslated(x, y, z)
+}
+
+/** Minecraft 1.20's drawing helper. */
+class GuiGraphics {
+    private val pose = PoseStack()
+
+    fun pose(): PoseStack = pose
+
+    fun fill(x1: Int, y1: Int, x2: Int, y2: Int, color: Int) = GuiComponent.fill(x1, y1, x2, y2, color)
+
+    fun drawString(font: Font, text: String, x: Int, y: Int, color: Int, shadow: Boolean) {
+        if (shadow) font.drawShadow(text, x.toFloat(), y.toFloat(), color)
+        else font.draw(text, x.toFloat(), y.toFloat(), color)
+    }
+
+    fun drawString(font: Font, text: Component, x: Int, y: Int, color: Int, shadow: Boolean) =
+        drawString(font, text.coloredString, x, y, color, shadow)
+
+    fun drawCenteredString(font: Font, text: String, x: Int, y: Int, color: Int) =
+        drawString(font, text, x - font.width(text) / 2, y, color, true)
+
+    fun drawCenteredString(font: Font, text: Component, x: Int, y: Int, color: Int) =
+        drawCenteredString(font, text.coloredString, x, y, color)
+
+    /** Clips everything drawn until [disableScissor] to this rectangle (GUI coordinates). */
+    fun enableScissor(x1: Int, y1: Int, x2: Int, y2: Int) {
+        val window = Minecraft.getInstance().window
+        val scale = window.guiScale
+        GL11.glEnable(GL11.GL_SCISSOR_TEST)
+        GL11.glScissor(
+            (x1 * scale).toInt(),
+            (window.height - y2 * scale).toInt(),
+            ((x2 - x1) * scale).toInt().coerceAtLeast(0),
+            ((y2 - y1) * scale).toInt().coerceAtLeast(0),
+        )
+    }
+
+    fun disableScissor() = GL11.glDisable(GL11.GL_SCISSOR_TEST)
+
+    fun renderTooltip(@Suppress("UNUSED_PARAMETER") font: Font, text: Component, x: Int, y: Int) {
+        Minecraft.getInstance().screen?.renderTooltip(text.coloredString, x, y)
+    }
+}
+
+fun Font.width(text: Component): Int = width(text.coloredString)
+
+fun Font.split(text: Component, maxWidth: Int): List<FormattedCharSequence> = split(text.coloredString, maxWidth)
+
+fun Font.plainSubstrByWidth(text: String, maxWidth: Int): String = substrByWidth(text, maxWidth)
+
+/** 1.16's wrapped text. */
+class MultiLineLabel private constructor(private val font: Font, private val lines: List<String>) {
+    fun getLineCount(): Int = lines.size
+
+    fun renderCentered(@Suppress("UNUSED_PARAMETER") pose: PoseStack, x: Int, y: Int, lineHeight: Int, color: Int): Int =
+        draw(y, lineHeight, color) { x - font.width(it) / 2 }
+
+    fun renderLeftAligned(@Suppress("UNUSED_PARAMETER") pose: PoseStack, x: Int, y: Int, lineHeight: Int, color: Int): Int =
+        draw(y, lineHeight, color) { x }
+
+    private fun draw(top: Int, lineHeight: Int, color: Int, left: (String) -> Int): Int {
+        var y = top
+        for (line in lines) {
+            font.drawShadow(line, left(line).toFloat(), y.toFloat(), color)
+            y += lineHeight
+        }
+        return y
+    }
+
+    companion object {
+        @JvmStatic
+        fun create(font: Font, text: Component, width: Int, maxLines: Int): MultiLineLabel =
+            MultiLineLabel(font, font.split(text, width).take(maxLines))
+    }
+}
+
+// ---------------------------------------------------------------- widgets
+
+typealias EditBox = net.minecraft.client.gui.components.EditBox
+
+/** Vanilla's text box, named with a text as from 1.16 on. */
+fun EditBox(font: Font, x: Int, y: Int, width: Int, height: Int, label: Component): EditBox =
+    EditBox(font, x, y, width, height, label.coloredString)
+
+/** Not readable here. The boxes this is asked for are those of vanilla's server screens. */
+val EditBox.height: Int get() = 20
+
+/** Vanilla's button with the builder and wrapped tooltip it has from Minecraft 1.19.3 on. */
+class Button private constructor(
+    x: Int,
+    y: Int,
+    width: Int,
+    height: Int,
+    label: Component,
+    private val hover: Tooltip?,
+    press: Press,
+) : net.minecraft.client.gui.components.Button(x, y, width, height, label.coloredString, OnPress { press.onPress(it as Button) }) {
+    fun interface Press {
+        fun onPress(button: Button)
+    }
+
+    var message: Component = label
+        @JvmName("label") get
+        @JvmName("label")
+        set(value) {
+            field = value
+            super.setMessage(value.coloredString)
+        }
+
+    override fun renderToolTip(mouseX: Int, mouseY: Int) {
+        val text = hover?.text ?: return
+        val mc = Minecraft.getInstance()
+        // Focused with the keyboard: next to the button, as the mouse may be anywhere.
+        val overButton = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height
+        mc.screen?.renderTooltip(
+            mc.font.split(text, TOOLTIP_WIDTH),
+            if (overButton) mouseX else x,
+            if (overButton) mouseY else y + height,
+        )
+    }
+
+    class Builder internal constructor(private val label: Component, private val press: Press) {
+        private var x = 0
+        private var y = 0
+        private var width = 150
+        private var height = 20
+        private var hover: Tooltip? = null
+
+        fun bounds(x: Int, y: Int, width: Int, height: Int): Builder {
+            this.x = x
+            this.y = y
+            this.width = width
+            this.height = height
+            return this
+        }
+
+        fun tooltip(tooltip: Tooltip?): Builder {
+            hover = tooltip
+            return this
+        }
+
+        fun build(): Button = Button(x, y, width, height, label, hover, press)
+    }
+
+    companion object {
+        private const val TOOLTIP_WIDTH = 170
+
+        @JvmStatic
+        fun builder(label: Component, press: Press): Builder = Builder(label, press)
+    }
+}
+
+/** Minecraft 1.19.3's hover text of a widget. */
+class Tooltip private constructor(internal val text: Component) {
+    companion object {
+        @JvmStatic
+        fun create(text: Component): Tooltip = Tooltip(text)
+    }
+}
+
+// ---------------------------------------------------------------- worlds
+
+/** Where a world keeps its files. */
+class LevelResource private constructor(internal val name: String) {
+    companion object {
+        @JvmField val ROOT = LevelResource("")
+        @JvmField val PLAYER_DATA_DIR = LevelResource("playerdata")
+        @JvmField val LEVEL_DATA_FILE = LevelResource("level.dat")
+    }
+}
+
+fun MinecraftServer.getWorldPath(resource: LevelResource): Path =
+    storageSource.baseDir.resolve(levelIdName).resolve(resource.name).normalize()
+
+class WorldData internal constructor(private val server: MinecraftServer) {
+    val levelName: String get() = server.levelName
+}
+
+val MinecraftServer.worldData: WorldData get() = WorldData(this)
+
+/** Forgets the texture and deletes it. */
+fun TextureManager.closeTexture(location: ResourceLocation) {
+    val texture = getTexture(location) as? DynamicTexture ?: return
+    texture.close()
+    texture.releaseId()
+}

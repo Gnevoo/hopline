@@ -7,7 +7,7 @@ import net.fabricmc.api.ClientModInitializer;
 //? if >=1.19 {
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-//?} else
+//?} else if >=1.16
 /*import net.fabricmc.fabric.api.client.command.v1.ClientCommandManager;*/
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -22,6 +22,8 @@ public class HoplineFabric implements ClientModInitializer {
         HoplineFabricMods.register();
         HoplineFabricAuth.register();
         HoplineClient.init();
+        // Before 1.16 there are no client commands: see ScreenChatMixin.
+        //? if >=1.16 {
         //? if >=1.19 {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(
@@ -46,6 +48,7 @@ public class HoplineFabric implements ClientModInitializer {
         //? if >=1.19
             )
         );
+        //?}
         //? if >=1.19 {
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
         //?} else

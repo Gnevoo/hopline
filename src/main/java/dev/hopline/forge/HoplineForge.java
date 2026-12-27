@@ -46,20 +46,9 @@ public class HoplineForge {
     //? if <1.18 {
     /*// Forge has no client commands before 1.18: /hopline is read from what the player sends.
     private void onClientChat(ClientChatEvent event) {
-        String[] words = event.getOriginalMessage().trim().split("\\s+");
-        if (!words[0].equals("/hopline")) return;
+        if (!dev.hopline.client.TypedCommands.run(event.getOriginalMessage())) return;
         event.setCanceled(true);
-        Minecraft mc = Minecraft.getInstance();
-        mc.gui.getChat().addRecentChat(event.getOriginalMessage());
-        if (words.length == 2 && words[1].equals("invite")) {
-            HoplineClient.openNextTick(() -> HoplineClient.invite(mc));
-        } else if (words.length == 2 && words[1].equals("settings")) {
-            HoplineClient.openNextTick(() -> HoplineSettings.open(null));
-        } else if (words.length == 4 && words[1].equals("hint") && words[2].equals("off")) {
-            dev.hopline.client.RouteHints.turnOff(mc, words[3]);
-        } else {
-            dev.hopline.compat.Compat.chatMessage(mc, net.minecraft.network.chat.Component.nullToEmpty("/hopline invite | settings | hint off <type>"));
-        }
+        Minecraft.getInstance().gui.getChat().addRecentChat(event.getOriginalMessage());
     }
     *///?}
 

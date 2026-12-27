@@ -18,8 +18,10 @@ public abstract class ServerStatusPingerMixin {
         /*method = "pingServer(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;Ljava/lang/Runnable;Lnet/minecraft/server/network/EventLoopGroupHolder;)V",
         *///?} else if >=1.20.5 {
         method = "pingServer(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;Ljava/lang/Runnable;)V",
-        //?} else
-        /*method = "pingServer(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;)V",*/
+        //?} else if >=1.16 {
+        /*method = "pingServer(Lnet/minecraft/client/multiplayer/ServerData;Ljava/lang/Runnable;)V",
+        *///?} else
+        /*method = "pingServer(Lnet/minecraft/client/multiplayer/ServerData;)V",*/
         at = @At("HEAD"),
         cancellable = true
     )
@@ -27,8 +29,10 @@ public abstract class ServerStatusPingerMixin {
     /*private void hopline$pingServer(ServerData data, Runnable onPing, Runnable onDone, net.minecraft.server.network.EventLoopGroupHolder loops, CallbackInfo ci)
     *///?} else if >=1.20.5 {
     private void hopline$pingServer(ServerData data, Runnable onPing, Runnable onDone, CallbackInfo ci)
-    //?} else
-    /*private void hopline$pingServer(ServerData data, Runnable onPing, CallbackInfo ci)*/
+    //?} else if >=1.16 {
+    /*private void hopline$pingServer(ServerData data, Runnable onPing, CallbackInfo ci)
+    *///?} else
+    /*private void hopline$pingServer(ServerData data, CallbackInfo ci)*/
         throws UnknownHostException {
         if (InviteFields.isInvite(data.ip)) {
             //? if >=1.20.5 {
@@ -37,8 +41,10 @@ public abstract class ServerStatusPingerMixin {
                 onPing.run();
                 onDone.run();
             });
-            //?} else
-            /*InviteFields.ping(data, onPing);*/
+            //?} else if >=1.16 {
+            /*InviteFields.ping(data, onPing);
+            *///?} else
+            /*InviteFields.ping(data);*/
             ci.cancel();
         }
     }

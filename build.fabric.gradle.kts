@@ -37,6 +37,12 @@ if (sc.current.parsed >= "1.17") kotlin.sourceSets.main { kotlin.exclude("dev/ho
 // Stand-ins for the buttons Minecraft has from 1.19.4 on, and for other classes it has from 1.20 on.
 if (sc.current.parsed >= "1.19.4") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/Widgets.kt") }
 if (sc.current.parsed >= "1.20") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
+if (sc.current.parsed >= "1.16") {
+    kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/Before116.kt") }
+} else {
+    // Before116.kt has its own GuiGraphics, Button and Tooltip
+    kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/GuiGraphics.kt", "dev/hopline/compat/legacy/Widgets.kt") }
+}
 
 repositories {
     // Simple Voice Chat's API: compile only, its plugin class is loaded by Simple Voice Chat itself.
