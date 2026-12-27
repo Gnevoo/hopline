@@ -30,8 +30,8 @@ public final class HoplineForgeNet {
         VERSION::equals);
         //?} else {
         /*// A guest or host on another loader does not have this channel, and Forge would refuse them.
-        NetworkRegistry.acceptMissingOr(VERSION),
-        NetworkRegistry.acceptMissingOr(VERSION));
+        acceptMissing(),
+        acceptMissing());
         *///?}
 
     private HoplineForgeNet() {}
@@ -78,7 +78,7 @@ public final class HoplineForgeNet {
     /*/^* A host on Fabric sends the skins as a plain packet, not through {@link #CHANNEL}. ^/
     private static void receivePlainSkins() {
         net.minecraftforge.network.event.EventNetworkChannel plain = NetworkRegistry.newEventChannel(
-            SkinPayload.ID, () -> VERSION, NetworkRegistry.acceptMissingOr(VERSION), NetworkRegistry.acceptMissingOr(VERSION));
+            SkinPayload.ID, () -> VERSION, acceptMissing(), acceptMissing());
         plain.addListener((net.minecraftforge.network.NetworkEvent.ServerCustomPayloadEvent event) -> {
             if (event.getPayload() == null) return;
             SkinPayload payload = SkinPayload.read(event.getPayload());
@@ -89,7 +89,26 @@ public final class HoplineForgeNet {
 
     /^* True when the player's client has Hopline for Forge. ^/
     static boolean isPresent(ServerPlayer player) {
+        //? if >=1.16 {
         return CHANNEL.isRemotePresent(player.connection.connection);
+        //?} else
+        /^return player.connection.connection.channel().attr(PRESENT).get() != null;^/
+    }
+
+    private static java.util.function.Predicate<String> acceptMissing() {
+        //? if >=1.16 {
+        return NetworkRegistry.acceptMissingOr(VERSION);
+        //?} else
+        /^return version -> VERSION.equals(version) || NetworkRegistry.ABSENT.equals(version) || NetworkRegistry.ACCEPTVANILLA.equals(version);^/
+    }
+    *///?}
+
+    //? if <1.16 {
+    /*private static final io.netty.util.AttributeKey<Boolean> PRESENT = io.netty.util.AttributeKey.valueOf("hopline:present");
+
+    /^* Called by HandshakeChannelsMixin while a guest logs in, with the channels their client has. ^/
+    public static void rememberChannels(net.minecraft.network.Connection connection, java.util.Set<net.minecraft.resources.ResourceLocation> channels) {
+        if (channels.contains(dev.hopline.compat.Compat.resourceId(Hopline.MOD_ID, "main"))) connection.channel().attr(PRESENT).set(true);
     }
     *///?}
 }

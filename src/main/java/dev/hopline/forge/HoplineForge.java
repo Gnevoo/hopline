@@ -13,7 +13,10 @@ import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 //?} else
 /*import net.minecraftforge.client.event.ClientChatEvent;*/
 import net.minecraftforge.common.MinecraftForge;
+//? if >=1.16 {
 import net.minecraftforge.event.RegisterCommandsEvent;
+//?} else
+/*import net.minecraftforge.fml.event.server.FMLServerStartingEvent;*/
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -38,10 +41,15 @@ public class HoplineForge {
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterClientCommands);
         //?} else
         /*MinecraftForge.EVENT_BUS.addListener(this::onClientChat);*/
-        MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> {
-            dev.hopline.commands.PingCommand.INSTANCE.register(event.getDispatcher());
-            dev.hopline.skins.SkinCommand.INSTANCE.register(event.getDispatcher());
-        });
+        //? if >=1.16 {
+        MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> registerCommands(event.getDispatcher()));
+        //?} else
+        /*MinecraftForge.EVENT_BUS.addListener((FMLServerStartingEvent event) -> registerCommands(event.getCommandDispatcher()));*/
+    }
+
+    private static void registerCommands(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
+        dev.hopline.commands.PingCommand.INSTANCE.register(dispatcher);
+        dev.hopline.skins.SkinCommand.INSTANCE.register(dispatcher);
     }
 
     //? if <1.18 {
