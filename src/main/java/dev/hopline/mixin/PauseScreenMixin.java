@@ -2,9 +2,8 @@
 package dev.hopline.mixin;
 
 import dev.hopline.client.HoplineClient;
+import dev.hopline.client.ui.MenuButtons;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -17,26 +16,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Adds "Invite friends" to the pause menu of a singleplayer world (top-left corner). */
 @Mixin(PauseScreen.class)
+//? if >=1.15 {
 public abstract class PauseScreenMixin extends Screen {
+    protected PauseScreenMixin(Component title) {
+        super(title);
+    }
+//?} else {
+/*// Forge 1.14 loads whatever a mixin extends, too early for the mixins of Screen: this one does not extend it.
+public abstract class PauseScreenMixin {
+*///?}
 
     @Shadow
     @Final
     private boolean showPauseMenu;
-
-    protected PauseScreenMixin(Component title) {
-        super(title);
-    }
 
     @Inject(method = "init()V", at = @At("TAIL"))
     private void hopline$addInviteButton(CallbackInfo ci) {
         if (!showPauseMenu) return;
         Minecraft mc = Minecraft.getInstance();
         if (!HoplineClient.canInvite(mc)) return;
-        addRenderableWidget(
-            Button.builder(Component.translatable("hopline.invite.button"), btn -> HoplineClient.invite(mc))
-                .bounds(5, 5, 110, 20)
-                .tooltip(Tooltip.create(Component.translatable("hopline.invite.button_tooltip")))
-                .build()
-        );
+        this.addRenderableWidget(MenuButtons.invite(mc));
     }
 }

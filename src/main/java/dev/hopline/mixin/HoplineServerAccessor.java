@@ -8,6 +8,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(MinecraftServer.class)
 public interface HoplineServerAccessor {
+    //? if >=1.16 {
     @Accessor("storageSource")
     LevelStorageSource.LevelStorageAccess hopline$getStorageSource();
+    //?}
 }

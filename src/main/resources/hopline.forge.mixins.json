@@ -4,7 +4,9 @@
   "refmap": "hopline.refmap.json",
   "package": "dev.hopline.forge.mixin",
   "compatibilityLevel": "${mixin_java}",
-  "mixins": [],
+  "mixins": [
+    "HandshakeChannelsMixin"
+  ],
   "client": [
     "AuthFreezeMixin"
   ],

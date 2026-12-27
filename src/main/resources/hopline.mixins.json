@@ -28,9 +28,12 @@
     "PlayerInfoSkinMixin",
     "PlayerListMixin",
     "PlayerTabOverlayMixin",
+    "ScreenAccessor",
+    "ScreenChatMixin",
     "ServerAddressMixin",
     "ServerListMixin",
-    "ServerStatusPingerMixin"
+    "ServerStatusPingerMixin",
+    "WidgetHeightAccessor"
   ],
   "server": [],
   "injectors": {

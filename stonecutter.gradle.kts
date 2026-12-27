@@ -89,17 +89,33 @@ stonecutter parameters {
             replace("net.minecraft.client.multiplayer.resolver.ServerAddress", "net.minecraft.client.multiplayer.ServerAddress")
             replace("net.minecraftforge.network.", "net.minecraftforge.fml.network.")
             // Java mixins only; Kotlin screens get addRenderableWidget from HoplineScreen
-            replace("addRenderableWidget(\n            Button", "addButton(\n            Button")
-            replace("this.addRenderableWidget(", "this.addButton(")
+            // On 1.14 they do not extend Screen: Forge would load it too early (see DECISIONS.md)
+            val outside = current.parsed >= "1.13" && current.parsed < "1.15"
+            replace("this.addRenderableWidget(", if (outside) "dev.hopline.compat.legacy.ScreenButtons.add(this, " else "this.addButton(")
+        }
+        // Before 1.16 screens draw without a PoseStack and take plain strings: stand-ins and extension functions
+        // with the newer names (dev.hopline.compat.legacy, Before116.kt)
+        // An `if`, not a condition: when inactive these would be applied the other way round
+        if (current.parsed >= "1.13" && current.parsed < "1.16") string(true) {
+            for (name in listOf(
+                "auth", "client", "client.status", "client.ui", "client.settings", "commands", "compat", "players", "skins", "host",
+            )) replace("package dev.hopline.$name\n", "package dev.hopline.$name\n\nimport dev.hopline.compat.legacy.*\n")
+            for (name in listOf(
+                "client.gui.components.MultiLineLabel", "client.gui.components.EditBox", "util.FormattedCharSequence",
+                "network.chat.MutableComponent", "network.chat.TextColor", "world.level.storage.LevelResource",
+            )) replace("import net.minecraft.$name\n", "import dev.hopline.compat.legacy.${name.substringAfterLast('.')}\n")
+            replace("net.minecraft.client.gui.components.MultiLineLabel", "dev.hopline.compat.legacy.MultiLineLabel")
+            replace("net.minecraft.util.FormattedCharSequence.", "dev.hopline.compat.legacy.FormattedCharSequence.")
+            replace("net.minecraft.network.chat.TextColor.", "dev.hopline.compat.legacy.TextColor.")
+            replace("Style.EMPTY", "Style()")
+            replace("SystemToast.add(\n", "SystemToast.addOrUpdate(\n")
+            replace("text.copy()", "text.copyAll()")
+            replace("title.copy()", "title.copyAll()")
+            replace("label.copy()", "label.copyAll()")
         }
         string(current.parsed < "1.19.4") {
             replace("import net.minecraft.client.gui.components.Button\n", "import dev.hopline.compat.legacy.Button\n")
             replace("import net.minecraft.client.gui.components.Tooltip\n", "import dev.hopline.compat.legacy.Tooltip\n")
-            // Only the mixins that build buttons also import Tooltip; the others shadow vanilla's Button.
-            replace(
-                "import net.minecraft.client.gui.components.Button;\nimport net.minecraft.client.gui.components.Tooltip;",
-                "import dev.hopline.compat.legacy.Button;\nimport dev.hopline.compat.legacy.Tooltip;",
-            )
         }
         string(current.parsed < "1.19") {
             replace("Component.literal(", "dev.hopline.compat.legacy.Texts.literal(")

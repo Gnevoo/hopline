@@ -41,7 +41,7 @@ internal object HopScheme : InviteScheme {
         val invite = HopInviteCodec.decode(data.ip)
         if (invite == null) {
             Minecraft.getInstance().execute {
-                data.motd = Component.translatable("hopline.serverlist.invalid").withStyle(ChatFormatting.RED)
+                data.showMotd(Component.translatable("hopline.serverlist.invalid").withStyle(ChatFormatting.RED))
                 fill(data)
                 data.ping = 0L
                 markPinged(data)
@@ -61,7 +61,7 @@ internal object HopScheme : InviteScheme {
                     val view = presenceView(result)
                     Minecraft.getInstance().execute {
                         try {
-                            data.motd = Component.translatable(view.motdKey).withStyle(view.motdColor)
+                            data.showMotd(Component.translatable(view.motdKey).withStyle(view.motdColor))
                             fill(data)
                             data.ping = view.ping
                             if (view.reachable) markPinged(data) else markUnreachable(data)
@@ -76,14 +76,27 @@ internal object HopScheme : InviteScheme {
         }
     }
 
+    private fun ServerData.showMotd(text: Component) {
+        //? if >=1.16 || <1.13 {
+        motd = text
+        //?} else
+        /*motd = text.coloredString*/
+    }
+
     private fun fill(data: ServerData) {
+        //? if >=1.16 {
         data.status = Component.literal("Hopline")
-        //? if >=1.13 {
         data.playerList = emptyList()
         data.version = Component.literal(mcVersionName())
         data.protocol = mcProtocolVersion()
-        //?} else {
-        /*data.playerList = ""
+        //?} else if >=1.13 {
+        /*data.status = "Hopline"
+        data.playerList = ""
+        data.version = mcVersionName()
+        data.protocol = mcProtocolVersion()
+        *///?} else {
+        /*data.status = Component.literal("Hopline")
+        data.playerList = ""
         data.gameVersion = mcVersionName()
         data.version = mcProtocolVersion()
         *///?}

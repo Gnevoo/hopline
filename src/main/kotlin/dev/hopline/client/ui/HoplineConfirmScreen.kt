@@ -14,13 +14,23 @@ class HoplineConfirmScreen(
     message: Component,
     yes: Component,
     no: Component,
-) : net.minecraft.client.gui.screens.ConfirmScreen(callback, title, message, yes, no) {
+)
+//? if >=1.16 {
+    : net.minecraft.client.gui.screens.ConfirmScreen(callback, title, message, yes, no)
+//?} else
+/*    : net.minecraft.client.gui.screens.ConfirmScreen(callback, title, message, yes.coloredString, no.coloredString)*/
+{
     //? if >=1.20.2 {
     override fun renderBackground(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         super.renderBackground(guiGraphics, mouseX, mouseY, partialTick)
     //?} else if >=1.20 {
     /*override fun renderBackground(guiGraphics: GuiGraphics) {
         super.renderBackground(guiGraphics)
+    *///?} else if <1.16 {
+    /*// This is the one that draws; the one without a parameter calls it.
+    override fun renderBackground(offset: Int) {
+        super.renderBackground(offset)
+        val guiGraphics = GuiGraphics()
     *///?} else {
     /*override fun renderBackground(poseStack: com.mojang.blaze3d.vertex.PoseStack) {
         super.renderBackground(poseStack)

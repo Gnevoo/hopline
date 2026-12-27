@@ -13,7 +13,10 @@ import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 //?} else
 /*import net.minecraftforge.client.event.ClientChatEvent;*/
 import net.minecraftforge.common.MinecraftForge;
+//? if >=1.16 {
 import net.minecraftforge.event.RegisterCommandsEvent;
+//?} else
+/*import net.minecraftforge.fml.event.server.FMLServerStartingEvent;*/
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
@@ -25,6 +28,12 @@ public class HoplineForge {
         // dedicated server it stays inert.
         if (FMLEnvironment.dist != Dist.CLIENT) return;
 
+        //? if <1.15 {
+        /*// Forge has no Mixin of its own here, and mods.toml cannot ask for MixinBootstrap: it is not a mod to Forge.
+        if (!dev.hopline.mixin.ScreenAccessor.class.isAssignableFrom(net.minecraft.client.gui.screens.Screen.class)) {
+            throw new IllegalStateException("Hopline needs MixinBootstrap: get it at modrinth.com/mod/mixinbootstrap and put it in the mods folder too");
+        }
+        *///?}
         Hopline.setModList(() -> ModList.get().getMods().stream()
             .map(mod -> mod.getModId() + "@" + mod.getVersion())
             .collect(java.util.stream.Collectors.toList()));
@@ -38,29 +47,23 @@ public class HoplineForge {
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterClientCommands);
         //?} else
         /*MinecraftForge.EVENT_BUS.addListener(this::onClientChat);*/
-        MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> {
-            dev.hopline.commands.PingCommand.INSTANCE.register(event.getDispatcher());
-            dev.hopline.skins.SkinCommand.INSTANCE.register(event.getDispatcher());
-        });
+        //? if >=1.16 {
+        MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) -> registerCommands(event.getDispatcher()));
+        //?} else
+        /*MinecraftForge.EVENT_BUS.addListener((FMLServerStartingEvent event) -> registerCommands(event.getCommandDispatcher()));*/
+    }
+
+    private static void registerCommands(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
+        dev.hopline.commands.PingCommand.INSTANCE.register(dispatcher);
+        dev.hopline.skins.SkinCommand.INSTANCE.register(dispatcher);
     }
 
     //? if <1.18 {
     /*// Forge has no client commands before 1.18: /hopline is read from what the player sends.
     private void onClientChat(ClientChatEvent event) {
-        String[] words = event.getOriginalMessage().trim().split("\\s+");
-        if (!words[0].equals("/hopline")) return;
+        if (!dev.hopline.client.TypedCommands.run(event.getOriginalMessage())) return;
         event.setCanceled(true);
-        Minecraft mc = Minecraft.getInstance();
-        mc.gui.getChat().addRecentChat(event.getOriginalMessage());
-        if (words.length == 2 && words[1].equals("invite")) {
-            HoplineClient.openNextTick(() -> HoplineClient.invite(mc));
-        } else if (words.length == 2 && words[1].equals("settings")) {
-            HoplineClient.openNextTick(() -> HoplineSettings.open(null));
-        } else if (words.length == 4 && words[1].equals("hint") && words[2].equals("off")) {
-            dev.hopline.client.RouteHints.turnOff(mc, words[3]);
-        } else {
-            dev.hopline.compat.Compat.chatMessage(mc, net.minecraft.network.chat.Component.nullToEmpty("/hopline invite | settings | hint off <type>"));
-        }
+        Minecraft.getInstance().gui.getChat().addRecentChat(event.getOriginalMessage());
     }
     *///?}
 

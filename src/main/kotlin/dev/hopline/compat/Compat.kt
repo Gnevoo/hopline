@@ -89,6 +89,13 @@ fun GuiGraphics.blitTexture(
     /*com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, id)
     com.mojang.blaze3d.systems.RenderSystem.enableBlend()
     net.minecraft.client.gui.GuiComponent.blit(pose(), x, y, w, h, u, v, regionW, regionH, texW, texH)
+    *///?} else if <1.16 {
+    /*Minecraft.getInstance().textureManager.bind(id)
+    //? if >=1.15 {
+    com.mojang.blaze3d.systems.RenderSystem.enableBlend()
+    //?} else
+    /^com.mojang.blaze3d.platform.GlStateManager.enableBlend()^/
+    net.minecraft.client.gui.GuiComponent.blit(x, y, w, h, u, v, regionW, regionH, texW, texH)
     *///?} else {
     /*Minecraft.getInstance().textureManager.bind(id)
     com.mojang.blaze3d.systems.RenderSystem.enableBlend()
@@ -173,8 +180,10 @@ val Minecraft.toastSink
 fun Minecraft.longToast(id: ToastId, title: Component, body: Component) {
     //? if >=26.2 {
     /*net.minecraft.client.gui.components.toasts.SystemToast.add(toastSink, id, title, body)
-    *///?} else
+    *///?} else if >=1.16 {
     toastSink.addToast(net.minecraft.client.gui.components.toasts.SystemToast.multiline(this, id, title, body))
+    //?} else
+    /*toastSink.addToast(net.minecraft.client.gui.components.toasts.SystemToast(id, title, body))*/
 }
 
 /** Leaves the game as its quit button does: an open world is saved first. */
@@ -332,8 +341,15 @@ fun runCommandClick(command: String): ClickEvent =
 fun copyClick(text: String): ClickEvent =
     //? if >=1.21.5 {
     /*ClickEvent.CopyToClipboard(text)
-    *///?} else
+    *///?} else if >=1.15 {
     ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, text)
+    //?} else
+    /*ClickEvent(ClickEvent.Action.CHANGE_PAGE, COPY_PREFIX + text)*/
+
+//? if <1.15 {
+/*/^* 1.14 cannot copy from the chat: these clicks use an action only books have, and ScreenCopyMixin does the copying. ^/
+private const val COPY_PREFIX = "hopline-copy:"
+*///?}
 
 fun openFileClick(path: Path): ClickEvent =
     //? if >=1.21.5 {
@@ -352,8 +368,10 @@ fun copiedText(click: ClickEvent?): String? {
     if (click == null) return null
     //? if >=1.21.5 {
     /*return (click as? ClickEvent.CopyToClipboard)?.value()
-    *///?} else
+    *///?} else if >=1.15 {
     return if (click.action == ClickEvent.Action.COPY_TO_CLIPBOARD) click.value else null
+    //?} else
+    /*return if (click.action == ClickEvent.Action.CHANGE_PAGE && click.value.startsWith(COPY_PREFIX)) click.value.removePrefix(COPY_PREFIX) else null*/
 }
 
 // ---------------------------------------------------------------- NBT
@@ -697,14 +715,18 @@ typealias MessageScreen = net.minecraft.client.gui.screens.GenericMessageScreen
 fun readNbtFile(path: Path): CompoundTag =
     //? if >=1.20.2 {
     net.minecraft.nbt.NbtIo.readCompressed(path, net.minecraft.nbt.NbtAccounter.unlimitedHeap())
-    //?} else
-    /*net.minecraft.nbt.NbtIo.readCompressed(path.toFile())*/
+    //?} else if >=1.16 {
+    /*net.minecraft.nbt.NbtIo.readCompressed(path.toFile())
+    *///?} else
+    /*java.nio.file.Files.newInputStream(path).use { net.minecraft.nbt.NbtIo.readCompressed(it) }*/
 
 fun writeNbtFile(tag: CompoundTag, path: Path) {
     //? if >=1.20.2 {
     net.minecraft.nbt.NbtIo.writeCompressed(tag, path)
-    //?} else
-    /*net.minecraft.nbt.NbtIo.writeCompressed(tag, path.toFile())*/
+    //?} else if >=1.16 {
+    /*net.minecraft.nbt.NbtIo.writeCompressed(tag, path.toFile())
+    *///?} else
+    /*java.nio.file.Files.newOutputStream(path).use { net.minecraft.nbt.NbtIo.writeCompressed(tag, it) }*/
 }
 
 /** A server-list entry that is not LAN or Realms. */
@@ -743,8 +765,10 @@ fun Minecraft.openLocalWorld(levelId: String, lastScreen: Screen?, onCancel: () 
     /*createWorldOpenFlows().checkForBackupAndLoad(levelId) { onCancel() }
     *///?} else if >=1.19 {
     /*createWorldOpenFlows().loadLevel(lastScreen ?: net.minecraft.client.gui.screens.TitleScreen(), levelId)
+    *///?} else if >=1.16 {
+    /*loadLevel(levelId)
     *///?} else
-    /*loadLevel(levelId)*/
+    /*selectLevel(levelId, levelSource.getDataTagFor(levelId)?.levelName ?: levelId, null)*/
 }
 
 /** A server-list icon the game accepts, or null (the check only exists from 1.20.2). */
@@ -792,4 +816,7 @@ fun ServerPlayer.latencyMs(): Int =
 
 /** The name of the folder of the world that [server] runs. */
 fun levelIdOf(server: MinecraftServer): String? =
+    //? if >=1.16 {
     (server as? dev.hopline.mixin.HoplineServerAccessor)?.`hopline$getStorageSource`()?.levelId
+    //?} else
+    /*server.levelIdName*/

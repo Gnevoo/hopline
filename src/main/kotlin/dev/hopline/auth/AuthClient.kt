@@ -109,7 +109,11 @@ object AuthClient {
             super.render(guiGraphics, mouseX, mouseY, partialTick)
             //?} else
             /*renderBackground(guiGraphics)*/
-        //?} else {
+        //?} else if <1.16 {
+        /*override fun render(mouseX: Int, mouseY: Int, delta: Float) {
+            renderBackground()
+            val guiGraphics = GuiGraphics()
+        *///?} else {
         /*override fun render(poseStack: com.mojang.blaze3d.vertex.PoseStack, mouseX: Int, mouseY: Int, delta: Float) {
             renderBackground(poseStack)
             val guiGraphics = GuiGraphics(poseStack)

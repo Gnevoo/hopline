@@ -35,6 +35,7 @@ if (sc.current.parsed >= "1.17") kotlin.sourceSets.main { kotlin.exclude("dev/ho
 // Stand-ins for the buttons Minecraft has from 1.19.4 on, and for other classes it has from 1.20 on.
 if (sc.current.parsed >= "1.19.4") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/Widgets.kt") }
 if (sc.current.parsed >= "1.20") kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/**") }
+kotlin.sourceSets.main { kotlin.exclude("dev/hopline/compat/legacy/Before116.kt") }
 
 repositories {
     maven("https://thedarkcolour.github.io/KotlinForForge/") { name = "KotlinForForge" }

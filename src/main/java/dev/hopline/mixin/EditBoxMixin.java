@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.hopline.client.InviteFields;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Style;
+//? if >=1.16
 import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,7 +47,7 @@ public abstract class EditBoxMixin {
         if (text instanceof String && firstIndex instanceof Integer && InviteFields.isInvite(value)) {
             String s = (String) text;
             String masked = InviteFields.maskedInvite(s, (Integer) firstIndex, value);
-            if (!masked.equals(s)) return FormattedCharSequence.forward(masked, Style.EMPTY);
+            if (!masked.equals(s)) return /*? if >=1.16 {*/FormattedCharSequence.forward(masked, Style.EMPTY)/*?} else {*//*masked*//*?}*/;
         }
         return original.call(formatter, text, firstIndex);
     }

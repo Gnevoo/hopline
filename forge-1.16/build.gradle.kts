@@ -16,8 +16,10 @@ apply(from = "../gradle/spanish.gradle.kts")
 fun fromMain(name: String): String = providers.gradleProperty("hopline.$name").get()
 val generated = file(fromMain("sources"))
 
+val minecraft = fromMain("minecraft")
+
 version = fromMain("mod_version")
-base.archivesName = "hopline-forge-1.16.5"
+base.archivesName = "hopline-forge-$minecraft"
 layout.buildDirectory = file(fromMain("build"))
 
 val shade: Configuration by configurations.creating { isTransitive = false }
@@ -48,14 +50,21 @@ sourceSets {
     }
 }
 kotlin.sourceSets {
-    main { kotlin.setSrcDirs(listOf(generated.resolve("main/kotlin"), generated.resolve("main/java"))) }
+    main {
+        kotlin.setSrcDirs(listOf(generated.resolve("main/kotlin"), generated.resolve("main/java")))
+        if (minecraft == "1.16.5") kotlin.exclude("dev/hopline/compat/legacy/Before116.kt")
+        else kotlin.exclude("dev/hopline/compat/legacy/GuiGraphics.kt", "dev/hopline/compat/legacy/Widgets.kt")
+    }
     test { kotlin.setSrcDirs(listOf(generated.resolve("test/kotlin"))) }
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:1.16.5")
+    minecraft("com.mojang:minecraft:$minecraft")
     mappings(loom.officialMojangMappings())
     "forge"("net.minecraftforge:forge:${fromMain("forge")}")
+
+    // Forge has carried Mixin since 1.15.2; on 1.14.4 players install MixinBootstrap, which brings it (see DECISIONS.md)
+    if (minecraft == "1.14.4") compileOnly("org.spongepowered:mixin:0.8.2")
 
     // Kotlin for Forge is far behind the Kotlin this project uses, and Java 8 lacks the cryptography:
     // the jar carries relocated copies of both, the cryptography trimmed to what is used.

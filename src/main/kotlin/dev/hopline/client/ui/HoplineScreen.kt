@@ -17,6 +17,9 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
     //?} else if >=1.20 {
     /*override fun renderBackground(guiGraphics: GuiGraphics) {
         super.renderBackground(guiGraphics)
+    *///?} else if <1.16 {
+    /*open fun renderBackground(@Suppress("UNUSED_PARAMETER") guiGraphics: GuiGraphics) {
+        super.renderBackground()
     *///?} else {
     /*open fun renderBackground(guiGraphics: GuiGraphics) {
         super.renderBackground(guiGraphics.pose())
@@ -42,6 +45,14 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
         lists.add(list)
         return addWidget(list)
     }
+
+    //? if <1.16 {
+    /^// Reached by the mouse and the keyboard, but drawn by the screen itself.
+    protected fun <T : net.minecraft.client.gui.components.events.GuiEventListener> addWidget(widget: T): T {
+        children.add(widget)
+        return widget
+    }
+    ^///?}
 
     protected fun removeWidget(widget: net.minecraft.client.gui.components.events.GuiEventListener) {
         if (focused === widget) focused = null
@@ -71,7 +82,16 @@ abstract class HoplineScreen(title: Component) : Screen(title) {
     }
     *///?}
 
-    //? if <1.20 {
+    //? if <1.16 {
+    /*// Before 1.16 there is not even a PoseStack.
+    final override fun render(mouseX: Int, mouseY: Int, delta: Float) = render(GuiGraphics(), mouseX, mouseY, delta)
+
+    open fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
+        renderBackground(guiGraphics)
+        for (list in lists.toTypedArray()) list.render(mouseX, mouseY, partialTick)
+        super.render(mouseX, mouseY, partialTick)
+    }
+    *///?} else if <1.20 {
     /*// Before 1.20 vanilla draws on a bare PoseStack: hand it to the 1.20-style methods screens override.
     final override fun render(poseStack: com.mojang.blaze3d.vertex.PoseStack, mouseX: Int, mouseY: Int, delta: Float) {
         render(GuiGraphics(poseStack), mouseX, mouseY, delta)

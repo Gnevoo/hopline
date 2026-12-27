@@ -3,9 +3,6 @@ package dev.hopline.mixin;
 
 import dev.hopline.Hopline;
 import dev.hopline.client.InviteFields;
-import dev.hopline.client.settings.HoplineSettings;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -18,8 +15,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(JoinMultiplayerScreen.class)
+//? if >=1.15 {
 public abstract class JoinMultiplayerScreenMixin extends Screen {
     protected JoinMultiplayerScreenMixin(Component title) { super(title); }
+//?} else {
+/*// Forge 1.14 loads whatever a mixin extends, too early for the mixins of Screen: this one does not extend it.
+public abstract class JoinMultiplayerScreenMixin {
+*///?}
 
     @Shadow
     protected net.minecraft.client.gui.screens.multiplayer.ServerSelectionList serverSelectionList;
@@ -48,12 +50,7 @@ public abstract class JoinMultiplayerScreenMixin extends Screen {
             serverSelectionList.updateOnlineServers(servers);
         }
         dev.hopline.join.ActiveTunnel.closeIfDisconnected(net.minecraft.client.Minecraft.getInstance().level != null);
-        addRenderableWidget(
-            Button.builder(Component.literal("\u2699"), btn -> HoplineSettings.open((Screen) this))
-                .bounds(width - 24, 4, 20, 20)
-                .tooltip(Tooltip.create(Component.translatable("hopline.settings.title")))
-                .build()
-        );
+        this.addRenderableWidget(dev.hopline.client.ui.MenuButtons.settings((Screen) (Object) this));
     }
 
     @Inject(method = "join(Lnet/minecraft/client/multiplayer/ServerData;)V", at = @At("HEAD"), cancellable = true)
