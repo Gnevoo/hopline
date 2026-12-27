@@ -9,13 +9,16 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.KeyPair
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
 
 class P2pHost(
     /** Extra signaling through a shared folder (PermaLAN's cloud); null = relay and ntfy only. */
-    private val store: SignalStore?,
+    @Volatile
+    private var store: SignalStore?,
     private val roomId: String,
+    /** The game port [start] opens; not used with [prepare] and [open]. */
     private val lanPort: Int,
     private val keyFile: Path,
     private val stunServers: List<Endpoint> = Candidates.DEFAULT_STUN_SERVERS,
@@ -26,6 +29,10 @@ class P2pHost(
 ) {
     private val started = AtomicBoolean(false)
     private val stopped = AtomicBoolean(false)
+    private val opened = AtomicBoolean(false)
+
+    /** The game port, once the world is open. Guests that come earlier wait for it. */
+    private val gamePort = CompletableFuture<Int>()
     private val presenceResponder = PresenceResponder()
     private val handledSignals = HashSet<String>()
     private val readAttempts = HashMap<String, Int>()
@@ -50,6 +57,12 @@ class P2pHost(
     private var offerPubRaw: ByteArray? = null
     @Volatile
     private var offerCandidates: List<Candidate>? = null
+    @Volatile
+    private var hostKeys: KeyPair? = null
+
+    /** Set once [open] made the offer: a relay change before that needs no new one. */
+    @Volatile
+    private var offerReady = false
     @Volatile
     private var offerVoicePort: Int? = null
     @Volatile
@@ -84,8 +97,16 @@ class P2pHost(
     @Volatile
     private var upnpMapping: UpnpMapping? = null
 
-    fun start(): Transport? {
-        if (stopped.get() || !started.compareAndSet(false, true)) return null
+    /** Hosts a world that is already open. Returns the offer for the guests, or null when P2P cannot start. */
+    fun start(): Transport? = if (prepare()) open(lanPort) else null
+
+    /**
+     * Does everything slow (router, public address, relay) while the world is still loading, so that [open] has the
+     * offer at once. Blocks for some seconds. False when P2P cannot start. Guests that already know this host may
+     * connect from here on: they wait for [open].
+     */
+    fun prepare(): Boolean {
+        if (stopped.get() || !started.compareAndSet(false, true)) return false
         P2pDiagnostics.reset()
 
         val keyPair = loadOrCreateKeyPair(keyFile)
@@ -95,7 +116,7 @@ class P2pHost(
             P2pEngine()
         } catch (e: Exception) {
             Hopline.LOG.warn("Failed to open P2P UDP socket: {}", e.message)
-            return null
+            return false
         }
 
         val effectiveUpnp = if (useUpnp && upnpUdp == null) {
@@ -125,7 +146,7 @@ class P2pHost(
         } catch (e: Exception) {
             Hopline.LOG.warn("Failed to gather P2P candidates: {}", e.message)
             eng.close()
-            return null
+            return false
         }
 
         val kindCounts = Candidates.formatKindCounts(candidates)
@@ -138,19 +159,12 @@ class P2pHost(
 
         if (stopped.get()) {
             eng.close()
-            return null
+            return false
         }
 
         eng.start()
         engine = eng
-
-        if (store != null) {
-            val thread = Thread({
-                runPollLoop(store, eng, keyPair, candidates)
-            }, "Hopline-P2P-Signal").apply { isDaemon = true }
-            pollThread = thread
-            thread.start()
-        }
+        store?.let { startPolling(it, eng, keyPair, candidates) }
 
         // Carrier-grade NATs drop idle UDP mappings in as little as ~30 s. The public address we
         // publish in the offer must stay valid until a guest joins, so keep the mapping warm by
@@ -176,23 +190,66 @@ class P2pHost(
             }
         }
 
-        val voices = VoiceMods.hostEndpoints(lanPort)
-        val voicePort = voices.firstOrNull { it.mod == VoiceMod.SVC }?.port
-        val voiceSpecs = voices.map { VoiceSpec(it.mod.id, it.port, it.mod.channel) }
+        hostKeys = keyPair
         offerPubRaw = pubRaw
         offerCandidates = candidates
-        offerVoicePort = voicePort
-        offerVoices = voiceSpecs
-        VoiceQuery.answer(eng, voiceSpecs)
-        val relay = if (stopped.get()) null else startRelay(pubRaw, keyPair, candidates)
-
+        if (!stopped.get()) startRelay(pubRaw, keyPair, candidates)
         Hopline.LOG.info("P2P host listening on UDP port {} with {} candidate(s)", eng.localPort, candidates.size)
+        return !releaseIfStopped()
+    }
+
+    /**
+     * The world is open on [port]: lets the guests in and returns the offer for them, or null when [prepare] did not
+     * succeed. [cloud] is the shared folder of a host created without one, so that it is not polled while nobody can
+     * come through it. May wait a few seconds for a voice chat server: never call it on a game thread.
+     */
+    fun open(port: Int, cloud: SignalStore? = null): Transport? {
+        val eng = engine ?: return null
+        val keyPair = hostKeys ?: return null
+        val pubRaw = offerPubRaw ?: return null
+        val candidates = offerCandidates ?: return null
+        if (stopped.get() || !opened.compareAndSet(false, true)) return null
+        gamePort.complete(port)
         P2pDiagnostics.listening = true
         TunnelGuests.hosting = true
+
+        if (cloud != null && store == null) {
+            store = cloud
+            startPolling(cloud, eng, keyPair, candidates)
+        }
+
+        val voices = VoiceMods.hostEndpoints(port)
+        val voiceSpecs = voices.map { VoiceSpec(it.mod.id, it.port, it.mod.channel) }
+        VoiceQuery.answer(eng, voiceSpecs)
         voiceBridges = voices.map { HostVoiceBridge(eng, it.port, it.mod.channel) }
         VoiceStatus.hosting = voices
-        return P2pSignal.encodeOffer(pubRaw, candidates, relay?.relayUrl, relay?.let { relayIdentity?.endpointId }, voicePort, voiceSpecs)
+        // The relay may have changed since prepare(), or be changing now.
+        val offer = synchronized(relayRestartLock) {
+            offerVoicePort = voices.firstOrNull { it.mod == VoiceMod.SVC }?.port
+            offerVoices = voiceSpecs
+            offerReady = true
+            encodeOffer(pubRaw, candidates, relayClient?.relayUrl)
+        }
+        return if (releaseIfStopped()) null else offer
     }
+
+    private fun startPolling(store: SignalStore, eng: P2pEngine, keyPair: KeyPair, candidates: List<Candidate>) {
+        val thread = Thread({
+            runPollLoop(store, eng, keyPair, candidates)
+        }, "Hopline-P2P-Signal").apply { isDaemon = true }
+        pollThread = thread
+        thread.start()
+    }
+
+    /** [stop] may have run while [prepare] or [open] were still starting things: ends those too. */
+    private fun releaseIfStopped(): Boolean {
+        if (!stopped.get()) return false
+        release()
+        return true
+    }
+
+    private fun encodeOffer(pubRaw: ByteArray, candidates: List<Candidate>, relayUrl: String?): Transport =
+        P2pSignal.encodeOffer(pubRaw, candidates, relayUrl, relayUrl?.let { relayIdentity?.endpointId }, offerVoicePort, offerVoices)
 
     @Volatile
     private var relayIdentity: dev.hopline.p2p.relay.RelayIdentity? = null
@@ -287,7 +344,8 @@ class P2pHost(
         sealed: String,
     ) {
         try {
-            if (relay == null) return
+            // Online means a world to enter, not one that is still loading.
+            if (relay == null || !opened.get()) return
             val plain = NtfySignal.open(signalKey, sealed) ?: return
             val nonce = Presence.decodePing(plain) ?: return
             if (!presenceResponder.allow(source)) return
@@ -356,8 +414,7 @@ class P2pHost(
     private fun publishOffer(relayUrl: String?) {
         val pubRaw = offerPubRaw ?: return
         val candidates = offerCandidates ?: return
-        val offer = P2pSignal.encodeOffer(pubRaw, candidates, relayUrl, relayIdentity?.endpointId, offerVoicePort, offerVoices)
-        onRelayChanged?.invoke(offer)
+        if (offerReady) onRelayChanged?.invoke(encodeOffer(pubRaw, candidates, relayUrl))
     }
 
     /** Schedules the one-time home-relay re-check [RELAY_RECHECK_DELAY_MS] after start. */
@@ -457,6 +514,11 @@ class P2pHost(
 
     fun stop() {
         if (!stopped.compareAndSet(false, true)) return
+        release()
+    }
+
+    private fun release() {
+        gamePort.cancel(false)
         // Keep the relay and the engine open until the guests' last packets (the "Server closed"
         // disconnect when the host quits) have left every KCP buffer, relay queue and bridge socket.
         val eng = engine
@@ -466,8 +528,11 @@ class P2pHost(
             val elapsedMs = (System.nanoTime() - startedNs) / 1_000_000L
             Hopline.LOG.debug("P2P host stop: drained in {} ms (timed out: {})", elapsedMs, !drained)
         }
-        P2pDiagnostics.listening = false
-        TunnelGuests.hosting = false
+        if (opened.get()) {
+            P2pDiagnostics.listening = false
+            TunnelGuests.hosting = false
+            VoiceStatus.hosting = emptyList()
+        }
         val sub = ntfySubscriber
         ntfySubscriber = null
         P2pDiagnostics.ntfyStateProvider = null
@@ -487,7 +552,6 @@ class P2pHost(
         recheckThread?.interrupt()
         recheckThread = null
         voiceBridges.forEach { it.close() }
-        VoiceStatus.hosting = emptyList()
         voiceBridges = emptyList()
         engine?.close()
         engine = null
@@ -740,7 +804,7 @@ class P2pHost(
             hostStaticPrivate = keyPair.private,
             expectedClientPub = eph,
             peerCandidates = peerCandidates,
-            lanPort = lanPort,
+            gamePort = gamePort,
             localCandidates = localCandidates,
             // The guest's id on our relay: the session may start there and move to a direct path.
             relayPeer = if (relayClient != null) {

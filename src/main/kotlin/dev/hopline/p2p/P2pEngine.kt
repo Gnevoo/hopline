@@ -17,9 +17,13 @@ import java.nio.channels.Selector
 import java.security.MessageDigest
 import java.security.PrivateKey
 import java.security.PublicKey
+import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Future
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -272,7 +276,8 @@ internal class P2pEngine {
         hostStaticPrivate: PrivateKey,
         expectedClientPub: ByteArray,
         peerCandidates: List<Candidate>,
-        lanPort: Int,
+        /** Completed when the world is open; guests' connections wait for it up to [WORLD_OPEN_WAIT_MS]. */
+        gamePort: Future<Int>,
         localCandidates: List<Candidate> = emptyList(),
         relayPeer: ByteArray? = null,
     ) {
@@ -292,7 +297,7 @@ internal class P2pEngine {
                 candidates = resolved,
                 hostStaticPrivate = hostStaticPrivate,
                 expectedClientPub = pubCopy,
-                lanPort = lanPort,
+                gamePort = gamePort,
                 localCandidateKinds = localKinds,
                 punch = punch,
                 createdAtMs = nowMs,
@@ -764,7 +769,7 @@ internal class P2pEngine {
                 stream.opened = true
                 val socket = Socket().apply { tcpNoDelay = true } // no Nagle on the bridge (latency)
                 stream.socket = socket
-                startTcpWriter(session, stream, socket, connectPort = session.lanPort)
+                startTcpWriter(session, stream, socket, connectPort = session.gamePort)
                 continue
             }
 
@@ -996,16 +1001,24 @@ internal class P2pEngine {
         t.start()
     }
 
+    private fun awaitGamePort(port: Future<Int>): Int = try {
+        port.get(WORLD_OPEN_WAIT_MS, TimeUnit.MILLISECONDS)
+    } catch (_: TimeoutException) {
+        throw IOException("The world is still not open")
+    } catch (_: CancellationException) {
+        throw IOException("The world was not opened")
+    }
+
     private fun startTcpWriter(
         session: SessionState,
         stream: StreamState,
         socket: Socket,
-        connectPort: Int?,
+        connectPort: Future<Int>?,
     ) {
         val t = Thread({
             try {
                 if (connectPort != null) {
-                    socket.connect(InetSocketAddress(dev.hopline.util.Loopback.V4, connectPort), TCP_CONNECT_TIMEOUT_MS)
+                    socket.connect(InetSocketAddress(dev.hopline.util.Loopback.V4, awaitGamePort(connectPort)), TCP_CONNECT_TIMEOUT_MS)
                     P2pBridgePorts.add(socket.localPort)
                     if (stream.socketClosed || stream.closing) {
                         closeQuietly(socket)
@@ -1398,7 +1411,7 @@ internal class P2pEngine {
         val punch: PunchAccumulator,
         val hostStaticPrivate: PrivateKey? = null,
         val expectedClientPub: ByteArray? = null,
-        val lanPort: Int = 0,
+        val gamePort: Future<Int>? = null,
         val hostStaticPublic: PublicKey? = null,
         val clientHello: Handshake.ClientHello? = null,
         private val onConnected: ((Boolean) -> Unit)? = null,
@@ -1565,6 +1578,9 @@ internal class P2pEngine {
         private const val TCP_INBOUND_QUEUE_CAP = 256
         private const val TCP_CHUNK_SIZE = 8192
         private const val TCP_CONNECT_TIMEOUT_MS = 3_000
+
+        /** How long a guest's connection waits for a world that is still loading: less than the 30 s its game waits. */
+        private const val WORLD_OPEN_WAIT_MS = 20_000L
         private const val MAX_TRACKED_PROBES = 128
         private val EMPTY_BYTES = ByteArray(0)
         private val OPEN_MARKER = byteArrayOf(0x01)
