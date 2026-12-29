@@ -79,13 +79,13 @@ internal object HoplineHost {
 
         /**
          * The current `hop1:` code, or null while it is being prepared: without the P2P offer it works only for some
-         * friends, and they cannot ask for this host's mods. Reading it does not count as sharing it.
+         * friends. Reading it does not count as sharing it.
          */
         fun inviteCode(): String? {
             if (!p2pFinished && System.nanoTime() - inviteDeadlineNanos < 0) return null
             val t = transports()
             if (t.isEmpty()) return null
-            return HopInviteCodec.encode(HopInvite(worldName, roomId, t, tellsMods = true))
+            return HopInviteCodec.encode(HopInvite(worldName, roomId, t))
         }
 
         /**
@@ -125,13 +125,6 @@ internal object HoplineHost {
             val host = P2pHost(store = null, roomId = room, lanPort = port, keyFile = keyDir.resolve("p2p-key"), useUpnp = true)
             host.onRelayChanged = { s.p2pTransport = it }
             host.canSwitchRelay = { !s.offerHandedOut }
-            Thread({
-                try {
-                    host.modList = dev.hopline.mods.ModListQuery.Host(dev.hopline.mods.InstalledMods.shared())
-                } catch (e: Exception) {
-                    Hopline.LOG.warn("Friends cannot ask for this game's mods: {}", e.toString())
-                }
-            }, "Hopline-Mod-List").apply { isDaemon = true }.start()
             val offer = try {
                 host.start()
             } catch (e: Exception) {
