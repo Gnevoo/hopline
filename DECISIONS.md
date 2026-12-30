@@ -389,3 +389,8 @@ it trusts.
   a guest with an older Hopline still registers the old one.
 - **Hopline hides its own invite when another mod takes the world over** (`HoplineClient.shownSession`), also from the
   automatic copy. The session itself keeps running until the world closes: stopping it would cut off friends already inside.
+
+## Clicked `/hopline` commands (2026-12-30)
+
+- Forge 1.19 to 1.20.1 and NeoForge up to 1.21.1 run the client commands that are typed, but send the clicked ones to
+  the server, which does not know them: "Don't show again" did nothing. `ScreenChatMixin` runs Hopline's own there.

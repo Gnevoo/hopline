@@ -11,9 +11,19 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+*///?} else if (forge && >=1.19) || (neoforge && <1.21.2) {
+/*import dev.hopline.client.TypedCommands;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Style;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 *///?}
 
-/** Stands in for client commands before 1.16, and for "copy to clipboard" clicks before 1.15. */
+/**
+ * Stands in for client commands before 1.16, for "copy to clipboard" clicks before 1.15, and for clicked
+ * client commands where the loader only runs the typed ones.
+ */
 @Mixin(Screen.class)
 public abstract class ScreenChatMixin {
     //? if <1.16 {
@@ -34,5 +44,13 @@ public abstract class ScreenChatMixin {
         cir.setReturnValue(true);
     }
     ^///?}
+    *///?} else if (forge && >=1.19) || (neoforge && <1.21.2) {
+    /*// These loaders run the client commands that are typed, but send the clicked ones to the server.
+    @Inject(method = "handleComponentClicked", at = @At("HEAD"), cancellable = true)
+    private void hopline$clickedCommand(Style style, CallbackInfoReturnable<Boolean> cir) {
+        ClickEvent click = style == null || Screen.hasShiftDown() ? null : style.getClickEvent();
+        if (click == null || click.getAction() != ClickEvent.Action.RUN_COMMAND) return;
+        if (TypedCommands.run(click.getValue())) cir.setReturnValue(true);
+    }
     *///?}
 }
