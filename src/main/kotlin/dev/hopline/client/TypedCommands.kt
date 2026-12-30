@@ -6,7 +6,10 @@ import dev.hopline.compat.chatMessage
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
-/** `/hopline` where the loader has no client commands: it is read from what the player sends. */
+/**
+ * `/hopline` where the loader has no client commands, or does not run the clicked ones: it is read from what the
+ * player sends or clicks.
+ */
 object TypedCommands {
     /** Runs [message] if it is `/hopline`; false means it is not and has to be sent. */
     @JvmStatic
