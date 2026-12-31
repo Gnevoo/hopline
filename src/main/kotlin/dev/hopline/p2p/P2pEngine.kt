@@ -92,6 +92,11 @@ internal class P2pEngine {
     @Volatile
     private var pendingCheckedAtNs: Long = 0L
 
+    /** The last explanation of a missing direct path, as written to the log. */
+    @Volatile
+    var directReport: String? = null
+        private set
+
     private val punchAccumulators = ConcurrentHashMap<Int, PunchAccumulator>()
 
     init {
@@ -585,6 +590,7 @@ internal class P2pEngine {
             return
         }
         session.punch.received.incrementAndGet()
+        if (!isRelay(sender)) session.directProbesIn++
         session.lastValidPacketMs = nowMs
         session.bytesIn += rawSize
 
@@ -607,6 +613,18 @@ internal class P2pEngine {
         session.punch.recordSent(session.localCandidateKinds, kind)
     }
 
+    /** Says once per session, in the log, why it has no direct path (see [DirectPathReport]). */
+    private fun reportNoDirectPath(session: SessionState) {
+        if (session.directReported || relayOnly) return
+        session.directReported = true
+        val tried = session.candidates.any { !isRelay(it.address) }
+        // A guest's session carries its own name, not the host's.
+        val peer = if (session.isClient) "the host" else "'${session.peerName}'"
+        val text = DirectPathReport.describe(peer, tried, session.directProbesIn, session.directAnswersIn)
+        directReport = text
+        Hopline.LOG.info("P2P session {}: {}", session.sessionId, text)
+    }
+
     private fun handleProbeAck(
         session: SessionState,
         frame: Frame.ProbeAck,
@@ -619,6 +637,7 @@ internal class P2pEngine {
             return
         }
         session.punch.received.incrementAndGet()
+        if (!isRelay(sender)) session.directAnswersIn++
         session.lastValidPacketMs = nowMs
         session.bytesIn += rawSize
 
@@ -811,6 +830,7 @@ internal class P2pEngine {
                     P2pDiagnostics.lastPunchAtMillis = System.currentTimeMillis()
                     P2pDiagnostics.lastResult = "failed"
                 }
+                if (!session.handshakeDone) reportNoDirectPath(session)
                 closeSession(session, notifyFailedClient = true)
                 iter.remove()
                 refreshStats()
@@ -864,6 +884,12 @@ internal class P2pEngine {
             if (peer != null && session.handshakeDone && nowMs - session.lastKeepaliveSentMs >= keepaliveEvery) {
                 session.lastKeepaliveSentMs = nowMs
                 sendUdp(session, Frames.encode(Frame.Keepalive(session.sessionId)), peer)
+            }
+
+            if (!session.directReported && session.handshakeDone && isRelay(peer) &&
+                nowMs - session.createdAtMs >= DIRECT_REPORT_AFTER_MS
+            ) {
+                reportNoDirectPath(session)
             }
 
             flushRelay(session, nowNs)
@@ -1183,7 +1209,10 @@ internal class P2pEngine {
     }
 
     private fun teardownAllSessions() {
+        val nowMs = monotonicMs()
         for (session in sessions.values) {
+            // A guest that gave up waiting for the host.
+            if (!session.handshakeDone && nowMs - session.createdAtMs >= DIRECT_REPORT_AFTER_MS) reportNoDirectPath(session)
             val peer = session.peerAddress
             if (peer != null && session.handshakeDone) {
                 sendUdp(session, Frames.encode(Frame.Close(session.sessionId)), peer)
@@ -1430,6 +1459,11 @@ internal class P2pEngine {
         var secureChannel: SecureChannel? = null
         var cachedWelcomePacket: ByteArray? = null
 
+        /** Direct probes of the peer that reached us, and its direct answers to ours. */
+        var directProbesIn: Int = 0
+        var directAnswersIn: Int = 0
+        var directReported: Boolean = false
+
         var lastPunchSentMs: Long = 0L
         var lastHelloSentMs: Long = 0L
         var lastKeepaliveSentMs: Long = 0L
@@ -1562,6 +1596,8 @@ internal class P2pEngine {
         /** Keepalives on a direct path that has the relay as fallback, and the silence that triggers it. */
         private const val DIRECT_KEEPALIVE_WITH_RELAY_MS = 2_000L
         private const val DIRECT_SILENCE_MS = 6_500L
+        /** How long a session may look for a direct path before the log says why there is none. */
+        private const val DIRECT_REPORT_AFTER_MS = 10_000L
         /** Measured on n0's public relay: it signals RateLimited from ~128 KB/s and throttles above. */
         private const val RELAY_BURST_MIN_BYTES = 8 * 1024
         private const val RELAY_QUEUE_MAX = 512
