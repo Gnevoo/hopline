@@ -401,3 +401,6 @@ it trusts.
   heard them took the direct path, left the relay that worked, and its answers were lost. Receiving a probe is no longer
   enough: that side probes back and changes path only when the answer arrives.
 - Probes do not keep a direct path alive either, because a peer on the relay keeps sending them.
+- **The log says why there is no direct path** (`DirectPathReport`), once per session, after 10 s without one: whose
+  packets do not arrive and the likely causes. Hopline cannot see what drops them (firewall, antivirus or router), so it
+  does not claim to know. Nothing is sent anywhere.
