@@ -18,7 +18,10 @@ import net.minecraft.network.chat.Component
  * the announced one, not who announced it.
  */
 object ModSync {
-    internal val changes: ModChanges by lazy { ModChanges(InstalledMods.gameDir().resolve("hopline/mods"), { InstalledMods.folder() }) }
+    internal val changes: ModChanges by lazy { ModChanges(InstalledMods.gameDir().resolve("hopline/mods"), { InstalledMods.folder() }, { ownJar }) }
+
+    /** Hopline's jar in the mods folder; null when another mod carries it inside. */
+    private val ownJar: java.nio.file.Path? by lazy { InstalledMods.jars().firstOrNull { "hopline" in it.ids }?.file }
 
     private var started = false
     private var told = false
@@ -33,13 +36,13 @@ object ModSync {
     fun onModrinth(mods: List<SharedMod>): Set<String> = ModrinthFiles().find(mods.map { it.sha512 }).keys
 
     /**
-     * The screen that shows [wanted] and installs them if the player agrees. [from]: the world they are for. [source]
-     * is not used any more: only files Modrinth has are installed. [onSkip] adds a button to go on without them.
+     * The screen that shows [wanted] and installs them if the player agrees. [from]: the world they are for. [source]:
+     * where to get what Modrinth does not have; the player is warned and has to turn those on. [onSkip] adds a button to
+     * go on without them.
      */
-    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun screen(from: String, wanted: List<ModChange>, source: ModSource?, onBack: () -> Unit, onSkip: (() -> Unit)?): Screen =
-        ModSyncScreen(from, wanted, onBack, onSkip)
+        ModSyncScreen(from, wanted, source, onBack, onSkip)
 
     /** Opens the mods folder and a text with the files to delete there: the player reads it once the game is closed. */
     internal fun openToDelete() {

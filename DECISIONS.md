@@ -412,9 +412,11 @@ about these points ([rules](https://support.curseforge.com/support/solutions/art
 
 - **The host's mod list is shared only if the host turns it on** (`ModSharing`, off by default). Otherwise the answer to a
   guest is "not shared", so that the guest does not wait, and the mods are not even read.
-- **Only files Modrinth has are installed.** `ModSource` (a world's cloud) is ignored, and Modrinth's addresses are fixed in
-  the code.
-- **No helper process.** The files are moved in a shutdown hook of the game itself (`ModMoves`). Linux and macOS allow
-  moving the jars of a running game. Windows does not, so there the new jar goes in beside the old one, a copy of the old one
-  is kept for the undo, and the player is told which files to delete: on the last screen, in a text file that stays open when
-  the game closes, and in the next games while they are still there.
+- **Hopline itself downloads only from Modrinth**, and its addresses are fixed in the code. A mod built on Hopline may hand
+  over other files (`ModSource`; PermaLAN, from the world's cloud): they are marked as not verified and left out unless the
+  player turns them on.
+- **Nothing executable is written to the disk.** The files are moved in a shutdown hook of the game itself. Only on Windows,
+  and only when a jar has to be replaced (it is locked until the game is gone), the game's Java runs `ModChangeHelper`
+  straight from Hopline's installed jar, which is never one of the files that change. When Hopline has no jar of its own
+  (inside another mod's jar) the new file goes in beside the old one and the player is told which files to delete.
+- The mod's page has to explain all of this when a version with it is published.

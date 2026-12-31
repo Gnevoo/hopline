@@ -54,8 +54,9 @@ Si un amigo no tiene los mods del anfitrión, Hopline puede ayudarle a conseguir
 
 - **Decide el anfitrión.** "Compartir mi lista de mods" está en los ajustes de Hopline y viene desactivado. Si lo activas, quien tenga tu invitación sabrá qué mods tienes: nombres, versiones, nombres de archivo, tamaños y hashes. No se envía nada más, y va cifrado hasta ese amigo.
 - **También decide el amigo.** Antes de descargar nada, una pantalla enseña cada mod con su tamaño. No se instala nada sin pulsar Instalar.
-- **Solo desde Modrinth.** Hopline pide a la API de Modrinth los archivos exactos por su hash SHA-512, los descarga de Modrinth y vuelve a comprobar el hash. Los mods que no están ahí aparecen en la lista para que se los pidas al anfitrión.
-- **Cuándo ocurre.** La carpeta mods cambia al cerrar el juego, y Hopline no abre ningún otro programa para hacerlo. Windows no deja que un juego abierto borre sus propios mods: si un mod cambia de versión, se coloca el archivo nuevo y Hopline te dice qué archivos antiguos tienes que borrar.
+- **Desde Modrinth.** Hopline pide a la API de Modrinth los archivos exactos por su hash SHA-512, los descarga de Modrinth y vuelve a comprobar el hash. Los mods que no están ahí aparecen en la lista para que se los pidas al anfitrión.
+- **Desde la nube de un mundo permanente, solo con PermaLAN.** Si el anfitrión subió a la nube del mundo un mod que no está en Modrinth, aparece como "Sin verificar", con un aviso, y no se instala si el amigo no lo activa.
+- **Cuándo ocurre.** La carpeta mods cambia al cerrar el juego. Windows no deja que un juego abierto sustituya sus propios mods, así que ahí, y solo si un mod cambia de versión, Hopline ejecuta un momento una pequeña parte de su propio jar con el Java del juego justo después de cerrarlo. Mueve esos archivos y termina; su registro es `hopline/mods/helper.log`.
 - **Deshacer.** En los ajustes de Hopline, Mods, se deshace el último cambio. Ahí también puedes empaquetar tus mods en un archivo `.mrpack` para un amigo.
 
 ## Comparado con mods parecidos

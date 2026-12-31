@@ -2,17 +2,23 @@
 package dev.hopline.mods
 
 import dev.hopline.Hopline
+import dev.hopline.mods.apply.ModChangeHelper
 import dev.hopline.util.Json
 import dev.hopline.util.readUtf8
 import dev.hopline.util.writeUtf8
+import java.io.File
+import java.io.RandomAccessFile
+import java.nio.channels.FileLock
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
+import java.util.Base64
 
 /**
  * A file a change puts in the mods folder ([target]) or takes out of it. [stored]: where it is while it is not there.
- * [byHand]: the player has to delete it, because the system does not let go of the jars of a running game; [stored] is a copy.
+ * [byHand]: the player has to delete it, because the jar is locked until the game closes and there is no Hopline jar to run
+ * [ModChangeHelper] from; [stored] is a copy.
  */
 internal data class MovedMod(
     val ids: List<String>,
@@ -34,12 +40,15 @@ internal data class ModChangeSet(
 
 /**
  * The changes to the mods folder: they wait in [root] until the game is closed, and the jars they replace stay there so
- * that they can be put back. One [ModChangeSet] can be waiting at a time; a new one joins it. Where the jars of a running
- * game are locked, the new ones are put in and the player deletes the old ones: see [toDelete].
+ * that they can be put back. One [ModChangeSet] can be waiting at a time; a new one joins it. The game moves the
+ * files while it closes. Where the jars of a running game are locked, [ModChangeHelper] does it right after, from [ownJar];
+ * without that jar the new ones are put in and the player deletes the old ones: see [toDelete].
  */
 internal class ModChanges(
     private val root: Path,
     private val modsFolder: () -> Path,
+    /** Hopline's jar (or its folder of classes), or null when it is not a file of its own. */
+    private val ownJar: () -> Path?,
     /** Windows locks the jars of a running game: they cannot be moved nor deleted before it has closed completely. */
     private val jarsAreLocked: Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows"),
     private val now: () -> Long = System::currentTimeMillis,
@@ -54,6 +63,7 @@ internal class ModChanges(
     enum class Outcome { DONE, UNDONE, FAILED }
 
     private var state: State = load()
+    private var gameLock: FileLock? = null
 
     fun stagedFile(sha512: String): Path = root.resolve("downloads").resolve("$sha512.jar")
 
@@ -114,7 +124,7 @@ internal class ModChanges(
 
     @Synchronized
     fun cancelPending() {
-        Files.deleteIfExists(root.resolve(ModMoves.PENDING))
+        Files.deleteIfExists(root.resolve(ModChangeHelper.PENDING))
         val copies = state.pending?.removed.orEmpty().filter { it.byHand }.map { Paths.get(it.stored) }
         state.pending = null
         save()
@@ -126,11 +136,12 @@ internal class ModChanges(
     private fun leaving(mod: MovedMod, id: Long): MovedMod {
         val file = Paths.get(mod.target)
         val stored = backup(id, file)
-        if (jarsAreLocked) {
+        val byHand = jarsAreLocked && ownJar() == null
+        if (byHand) {
             Files.createDirectories(stored.parent)
             Files.copy(file, stored, StandardCopyOption.REPLACE_EXISTING)
         }
-        return mod.copy(stored = stored.toString(), byHand = jarsAreLocked)
+        return mod.copy(stored = stored.toString(), byHand = byHand)
     }
 
     private fun newId(): Long = maxOf(now(), (state.history.orEmpty().maxOfOrNull { it.id } ?: 0L) + 1)
@@ -139,22 +150,24 @@ internal class ModChanges(
 
     private fun wait(change: ModChangeSet) {
         Files.createDirectories(root)
-        val moves = change.removed.filter { !it.byHand }.map { it.target to it.stored } + change.added.map { it.stored to it.target }
+        fun line(from: String, to: String) = listOf(from, to).joinToString("\t") { Base64.getEncoder().encodeToString(it.toByteArray(Charsets.UTF_8)) }
+        val lines = listOf(ModChangeHelper.HEADER) + change.removed.filter { !it.byHand }.map { line(it.target, it.stored) } +
+            change.added.map { line(it.stored, it.target) }
         state.pending = change
         save()
-        replace(root.resolve(ModMoves.PENDING), ModMoves.encode(moves))
+        replace(root.resolve(ModChangeHelper.PENDING), lines.joinToString("\n"))
     }
 
     /** When the game starts: what happened to the change that was waiting, or null when nothing did. */
     @Synchronized
     fun settle(): Pair<Outcome, ModChangeSet>? {
-        val resultFile = root.resolve(ModMoves.RESULT)
+        val resultFile = root.resolve(ModChangeHelper.RESULT)
         if (!Files.exists(resultFile)) return null
         val result = readUtf8(resultFile)
         val change = state.pending
         state.pending = null
         var outcome: Pair<Outcome, ModChangeSet>? = null
-        if (change != null && result == ModMoves.OK) {
+        if (change != null && result == ModChangeHelper.OK) {
             if (change.undoes != null) {
                 state.history = state.history.orEmpty().filter { it.id != change.undoes }
                 outcome = Outcome.UNDONE to change
@@ -182,16 +195,41 @@ internal class ModChanges(
         return outcome
     }
 
-    /** Moves the files when the game closes, inside the game itself: Hopline starts no other program. */
+    /**
+     * Moves the files when the game closes: inside the game itself or, if it would have to move jars that are locked until
+     * the game is gone, with [ModChangeHelper], which waits for the lock this takes.
+     */
     fun watchGame() {
         Files.createDirectories(root)
+        if (jarsAreLocked) ownJar() // looked for now: later the game is closing
+        gameLock = RandomAccessFile(root.resolve(ModChangeHelper.LOCK).toFile(), "rw").channel.tryLock()
         Runtime.getRuntime().addShutdownHook(Thread({
             try {
-                ModMoves.run(root)
+                val waiting = pending() ?: return@Thread
+                if (jarsAreLocked && waiting.removed.any { !it.byHand }) startHelper() else ModChangeHelper.run(root, 0)
             } catch (e: Throwable) {
                 Hopline.LOG.warn("The mods will be changed another time: {}", e.toString())
             }
         }, "Hopline-Mod-Changes"))
+    }
+
+    /**
+     * The Java that runs the game runs [ModChangeHelper] from the jar already installed: nothing is written to the disk for
+     * it. The paths are relative because Java for Windows misreads some letters in its arguments.
+     */
+    private fun startHelper() {
+        val folder = root.toAbsolutePath().normalize()
+        val jar = (ownJar() ?: throw IllegalStateException("Hopline's jar is gone")).toAbsolutePath().normalize()
+        val from = if (jar.root == folder.root) folder.relativize(jar) else jar
+        ProcessBuilder(java(), "-Xmx64m", "-cp", from.toString(), ModChangeHelper::class.java.name, ".")
+            .directory(folder.toFile())
+            .redirectErrorStream(true).redirectOutput(folder.resolve("helper.log").toFile())
+            .start()
+    }
+
+    private fun java(): String {
+        val bin = File(System.getProperty("java.home"), "bin")
+        return listOf("javaw.exe", "java.exe", "java").map { File(bin, it) }.firstOrNull { it.isFile }?.path ?: "java"
     }
 
     private fun load(): State = try {

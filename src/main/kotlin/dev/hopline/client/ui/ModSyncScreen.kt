@@ -7,6 +7,7 @@ import dev.hopline.mods.CancelledDownload
 import dev.hopline.mods.ModChange
 import dev.hopline.mods.ModDownloads
 import dev.hopline.mods.ModOrigin
+import dev.hopline.mods.ModSource
 import dev.hopline.mods.ModSync
 import dev.hopline.mods.ModrinthFiles
 import dev.hopline.mods.PlannedMod
@@ -17,12 +18,13 @@ import net.minecraft.network.chat.Component
 
 /**
  * What would be installed to play in a world, before anything is downloaded: each mod, its size and whether Modrinth
- * has that very file. Nothing else is installed. Where the old jars cannot be replaced while the game runs, it ends with
+ * has that very file. Files nobody has checked are left out unless the player asks for them. Where the old jars cannot be replaced while the game runs, it ends with
  * the files the player has to delete.
  */
 internal class ModSyncScreen(
     private val from: String,
     private val wanted: List<ModChange>,
+    private val source: ModSource?,
     private val onBack: () -> Unit,
     private val onSkip: (() -> Unit)?,
 ) : HoplineScreen(Component.translatable("hopline.mods.title")) {
@@ -30,6 +32,7 @@ internal class ModSyncScreen(
 
     private var step = Step.LOOKING
     private var plan: List<PlannedMod> = emptyList()
+    private var includeUnverified = false
     private var page = 0
     private var pageRows = 1
     private var toDelete: List<String> = emptyList()
@@ -43,7 +46,7 @@ internal class ModSyncScreen(
     private var downloaded = 0L
 
     private val chosen: List<PlannedMod>
-        get() = plan.filter { it.origin == ModOrigin.MODRINTH }
+        get() = plan.filter { it.origin == ModOrigin.MODRINTH || (includeUnverified && it.origin == ModOrigin.SOURCE) }
 
     override fun init() {
         if (!started) {
@@ -62,6 +65,13 @@ internal class ModSyncScreen(
                 val x = width / 2 + column() / 2
                 addRenderableWidget(Button.builder(Component.literal("<")) { turn(-1) }.bounds(x - 44, listBottom + 2, 20, 20).build()).active = page > 0
                 addRenderableWidget(Button.builder(Component.literal(">")) { turn(1) }.bounds(x - 20, listBottom + 2, 20, 20).build()).active = page < lastPage()
+            }
+            if (plan.any { it.origin == ModOrigin.SOURCE }) {
+                val label = if (includeUnverified) "hopline.mods.unverified.on" else "hopline.mods.unverified.off"
+                addRenderableWidget(Button.builder(Component.translatable(label)) {
+                    includeUnverified = !includeUnverified
+                    rebuildWidgets()
+                }.bounds(width / 2 - column() / 2, listBottom + 2, (column() - 50).coerceAtMost(220), 20).build())
             }
         }
         val buttons = ArrayList<Pair<Component, () -> Unit>>()
@@ -112,7 +122,7 @@ internal class ModSyncScreen(
         }, "Hopline-Mod-Sync").apply { isDaemon = true }.start()
     }
 
-    private fun downloads() = ModDownloads(ModrinthFiles(), ModSync.changes)
+    private fun downloads() = ModDownloads(ModrinthFiles(), source, ModSync.changes)
 
     private fun look() {
         step = Step.LOOKING
@@ -149,8 +159,10 @@ internal class ModSyncScreen(
         Step.UNREACHABLE -> listOf(Component.translatable("hopline.mods.unreachable") to ERROR)
         Step.REVIEW -> {
             val none = plan.count { it.origin == ModOrigin.NONE }
+            val unverified = plan.count { it.origin == ModOrigin.SOURCE }
             listOfNotNull(
                 Component.translatable("hopline.mods.review", from, chosen.size, size(chosen.sumOf { it.change.mod.size })) to MUTED,
+                if (unverified > 0) Component.translatable("hopline.mods.unverified", unverified) to HoplineUi.ORANGE else null,
                 if (none > 0) Component.translatable("hopline.mods.unavailable", none) to AMBER else null,
             )
         }
@@ -199,6 +211,7 @@ internal class ModSyncScreen(
             guiGraphics.drawString(font, font.ellipsize(mod.name, column() - font.width(size) - 14), left + 4, y + 3, TEXT, false)
             val (key, color) = when (planned.origin) {
                 ModOrigin.MODRINTH -> "hopline.mods.origin.modrinth" to GOOD
+                ModOrigin.SOURCE -> "hopline.mods.origin.unverified" to HoplineUi.ORANGE
                 ModOrigin.NONE -> "hopline.mods.origin.none" to AMBER
             }
             val origin = Component.translatable(key).string

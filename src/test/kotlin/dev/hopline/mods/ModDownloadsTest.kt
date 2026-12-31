@@ -46,7 +46,7 @@ class ModDownloadsTest {
 
     private fun base() = "http://127.0.0.1:${server.address.port}"
     private val mods get() = root.resolve("mods")
-    private val changes by lazy { ModChanges(root.resolve("hopline"), { mods }) }
+    private val changes by lazy { ModChanges(root.resolve("hopline"), { mods }, { null }) }
     private fun modrinth() = ModrinthFiles(apiBase = base(), fileBase = "${base()}/files/")
 
     @AfterEach
@@ -54,21 +54,24 @@ class ModDownloadsTest {
 
     private fun publish(mod: SharedMod, content: String = "${mod.id} ${mod.version}") = mod.also { files[it.sha512] = content.toByteArray() }
 
+    private fun source(vararg content: Pair<SharedMod, String>) = object : ModSource {
+        override fun has(mod: SharedMod) = content.any { it.first == mod }
+        override fun open(mod: SharedMod) = content.first { it.first == mod }.second.byteInputStream()
+    }
+
     @Test
     fun `each mod says where it comes from`() {
         val a = publish(shared("a", "1"))
         val b = shared("b", "1")
-        val downloads = ModDownloads(modrinth(), changes)
-        val plan = downloads.plan(listOf(a, b).map { ModChange(it, emptyList()) })
-        assertEquals(listOf(ModOrigin.MODRINTH, ModOrigin.NONE), plan.map { it.origin })
-        assertFailsWith<IOException> { downloads.fetch(plan, "World", { false }) {} }
-        assertNull(changes.pending())
+        val c = shared("c", "1")
+        val plan = ModDownloads(modrinth(), source(b to "b 1"), changes).plan(listOf(a, b, c).map { ModChange(it, emptyList()) })
+        assertEquals(listOf(ModOrigin.MODRINTH, ModOrigin.SOURCE, ModOrigin.NONE), plan.map { it.origin })
     }
 
     @Test
-    fun `when Modrinth does not answer nothing is called unavailable`() {
+    fun `when Modrinth does not answer nothing is called unverified`() {
         status = 503
-        assertFailsWith<IOException> { ModDownloads(modrinth(), changes).plan(listOf(ModChange(shared("a", "1"), emptyList()))) }
+        assertFailsWith<IOException> { ModDownloads(modrinth(), null, changes).plan(listOf(ModChange(shared("a", "1"), emptyList()))) }
     }
 
     @Test
@@ -82,8 +85,7 @@ class ModDownloadsTest {
         val good = publish(shared("good", "1"))
         val bad = shared("bad", "1")
         for (content in listOf("bad 2", "bad 1 and much more", "ba")) {
-            publish(bad, content)
-            val downloads = ModDownloads(modrinth(), changes)
+            val downloads = ModDownloads(modrinth(), source(bad to content), changes)
             val plan = downloads.plan(listOf(ModChange(good, emptyList()), ModChange(bad, emptyList())))
             assertFailsWith<IOException> { downloads.fetch(plan, "World", { false }) {} }
             assertNull(changes.pending())
@@ -94,7 +96,7 @@ class ModDownloadsTest {
     @Test
     fun `cancelling leaves nothing waiting`() {
         val a = publish(shared("a", "1"))
-        val downloads = ModDownloads(modrinth(), changes)
+        val downloads = ModDownloads(modrinth(), null, changes)
         assertFailsWith<CancelledDownload> { downloads.fetch(downloads.plan(listOf(ModChange(a, emptyList()))), "World", { true }) {} }
         assertNull(changes.pending())
     }
@@ -102,7 +104,7 @@ class ModDownloadsTest {
     @Test
     fun `progress ends at the total size`() {
         val list = listOf(publish(shared("a", "1")), publish(shared("bb", "1")))
-        val downloads = ModDownloads(modrinth(), changes)
+        val downloads = ModDownloads(modrinth(), null, changes)
         val seen = ArrayList<Long>()
         downloads.fetch(downloads.plan(list.map { ModChange(it, emptyList()) }), "World", { false }) { seen.add(it) }
         assertEquals(list.sumOf { it.size }, seen.last())

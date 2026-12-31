@@ -9,13 +9,18 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
-internal class ModDownloads(private val modrinth: ModrinthFiles, private val changes: ModChanges) {
+internal class ModDownloads(private val modrinth: ModrinthFiles, private val source: ModSource?, private val changes: ModChanges) {
     /** Where each of [wanted] can come from. Throws when Modrinth cannot be asked. */
     fun plan(wanted: List<ModChange>): List<PlannedMod> {
         val urls = modrinth.find(wanted.map { it.mod.sha512 })
         return wanted.map { change ->
             val url = urls[change.mod.sha512]
-            PlannedMod(change, if (url != null) ModOrigin.MODRINTH else ModOrigin.NONE, url)
+            val origin = when {
+                url != null -> ModOrigin.MODRINTH
+                source != null && source.has(change.mod) -> ModOrigin.SOURCE
+                else -> ModOrigin.NONE
+            }
+            PlannedMod(change, origin, url)
         }
     }
 
@@ -27,8 +32,12 @@ internal class ModDownloads(private val modrinth: ModrinthFiles, private val cha
             val file = changes.stagedFile(mod.sha512)
             if (!isComplete(file, mod)) {
                 val before = total
-                val url = planned.url ?: throw IOException("${mod.name} cannot be downloaded")
-                modrinth.open(url).use { save(it, mod, file, isCancelled) { bytes -> onBytes(before + bytes) } }
+                val input = when (planned.origin) {
+                    ModOrigin.MODRINTH -> modrinth.open(planned.url!!)
+                    ModOrigin.SOURCE -> source!!.open(mod)
+                    ModOrigin.NONE -> throw IOException("${mod.name} cannot be downloaded")
+                }
+                input.use { save(it, mod, file, isCancelled) { bytes -> onBytes(before + bytes) } }
             }
             total += mod.size
             onBytes(total)
