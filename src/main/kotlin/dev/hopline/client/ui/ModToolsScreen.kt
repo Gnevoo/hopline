@@ -22,7 +22,7 @@ internal class ModToolsScreen(private val parent: Screen?) : HoplineScreen(Compo
 
     override fun init() {
         val x = width / 2 - WIDTH / 2
-        var y = height / 2 - 30
+        var y = height / 2 - 10
         fun button(key: String, active: Boolean, press: () -> Unit) {
             addRenderableWidget(
                 Button.builder(Component.translatable(key)) { press() }.bounds(x, y, WIDTH, HoplineUi.BUTTON_HEIGHT)
@@ -41,6 +41,7 @@ internal class ModToolsScreen(private val parent: Screen?) : HoplineScreen(Compo
                 if (ModSync.changes.queueUndo()) say("hopline.mods.undo_ready", GOOD) else say("hopline.mods.undo_nothing", AMBER)
             }
         }
+        if (ModSync.changes.toDelete().isNotEmpty()) button("hopline.mods.delete.open", true) { ModSync.openToDelete() }
         addRenderableWidget(
             Button.builder(Component.translatable("gui.done")) { onClose() }.bounds(width / 2 - 75, height - 28, 150, HoplineUi.BUTTON_HEIGHT).build(),
         )
@@ -87,6 +88,10 @@ internal class ModToolsScreen(private val parent: Screen?) : HoplineScreen(Compo
                 Component.translatable(key, it.from, it.added.size, it.removed.size) to MUTED
             },
             status,
+            ModSync.changes.toDelete().takeIf { it.isNotEmpty() }?.let { files ->
+                val names = files.take(SHOWN_FILES).joinToString(", ") { it.fileName.toString() } + if (files.size > SHOWN_FILES) "…" else ""
+                Component.translatable("hopline.mods.delete.left", files.size, names) to HoplineUi.ORANGE
+            },
         )
         for ((text, color) in lines) {
             for (line in font.wrapLines(text, (width - 40).coerceAtMost(340))) {
@@ -103,5 +108,6 @@ internal class ModToolsScreen(private val parent: Screen?) : HoplineScreen(Compo
 
     private companion object {
         const val WIDTH = 220
+        const val SHOWN_FILES = 3
     }
 }

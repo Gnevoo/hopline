@@ -15,8 +15,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Moves mod files once the game is closed: Windows locks the jars of a running game. It runs as a small Java process of
- * its own, from a copy of this one class, so it must not use anything outside the JDK nor have nested classes.
+ * Moves mod files once the game is closed. The game does it itself while it closes, except on Windows, which locks the
+ * jars of a running game: there this runs as a small Java process of its own, straight from Hopline's jar, so it must not
+ * use anything outside the JDK nor other classes of Hopline.
  *
  * <p>The folder holds {@code pending.txt} (one "from[tab]to" per line, both Base64 of the UTF-8 path, after a header),
  * {@code game.lock} (locked by the game while it runs) and, afterwards, {@code result.txt}.

@@ -46,7 +46,7 @@ class ModDownloadsTest {
 
     private fun base() = "http://127.0.0.1:${server.address.port}"
     private val mods get() = root.resolve("mods")
-    private val changes by lazy { ModChanges(root.resolve("hopline"), { mods }) }
+    private val changes by lazy { ModChanges(root.resolve("hopline"), { mods }, { null }) }
     private fun modrinth() = ModrinthFiles(apiBase = base(), fileBase = "${base()}/files/")
 
     @AfterEach

@@ -18,7 +18,8 @@ import net.minecraft.network.chat.Component
 
 /**
  * What would be installed to play in a world, before anything is downloaded: each mod, its size and whether Modrinth
- * has that very file. Files nobody has checked are left out unless the player asks for them.
+ * has that very file. Files nobody has checked are left out unless the player asks for them. Where the old jars cannot be replaced while the game runs, it ends with
+ * the files the player has to delete.
  */
 internal class ModSyncScreen(
     private val from: String,
@@ -34,6 +35,7 @@ internal class ModSyncScreen(
     private var includeUnverified = false
     private var page = 0
     private var pageRows = 1
+    private var toDelete: List<String> = emptyList()
     private var listTop = 0
     private var started = false
 
@@ -77,7 +79,10 @@ internal class ModSyncScreen(
             Step.REVIEW -> if (chosen.isNotEmpty()) buttons.add(Component.translatable("hopline.mods.install", chosen.size) to ::download)
             Step.UNREACHABLE -> buttons.add(Component.translatable("hopline.mods.retry") to ::look)
             Step.FAILED -> buttons.add(Component.translatable("hopline.mods.retry") to ::download)
-            Step.READY -> buttons.add(Component.translatable("hopline.mods.close_game") to { closeGame(Minecraft.getInstance()) })
+            Step.READY -> {
+                if (toDelete.isNotEmpty()) buttons.add(Component.translatable("hopline.mods.delete.open") to ModSync::openToDelete)
+                buttons.add(Component.translatable("hopline.mods.close_game") to { closeGame(Minecraft.getInstance()) })
+            }
             Step.LOOKING, Step.DOWNLOADING -> Unit
         }
         if (onSkip != null && step != Step.DOWNLOADING && step != Step.READY) buttons.add(Component.translatable("hopline.mods.skip") to onSkip)
@@ -138,7 +143,10 @@ internal class ModSyncScreen(
         downloaded = 0
         go(Step.DOWNLOADING)
         later({ downloads().fetch(mods, from, { cancelled }) { downloaded = it } }) { result ->
-            result.onSuccess { go(Step.READY) }.onFailure {
+            result.onSuccess {
+                toDelete = ModSync.changes.toDelete().map { it.fileName.toString() }
+                go(Step.READY)
+            }.onFailure {
                 if (it !is CancelledDownload) Hopline.LOG.warn("Could not download the mods: {}", it.toString())
                 go(Step.FAILED)
             }
@@ -160,7 +168,18 @@ internal class ModSyncScreen(
         }
         Step.DOWNLOADING -> listOf(Component.translatable("hopline.mods.downloading") to MUTED)
         Step.FAILED -> listOf(Component.translatable("hopline.mods.failed") to ERROR)
-        Step.READY -> listOf(Component.translatable("hopline.mods.ready") to GOOD)
+        Step.READY ->
+            if (toDelete.isEmpty()) listOf(Component.translatable("hopline.mods.ready") to GOOD)
+            else listOf(Component.translatable("hopline.mods.ready.delete", toDelete.size) to HoplineUi.ORANGE) + deleteLines()
+    }
+
+    /** One line per file to delete, as many as fit; the text file has them all. */
+    private fun deleteLines(): List<Pair<Component, Int>> {
+        val room = ((height - 28 - TOP - 70) / LINE).coerceAtLeast(1)
+        val shown = if (toDelete.size <= room) toDelete else toDelete.take(room - 1)
+        val rest = toDelete.size - shown.size
+        return shown.map { Component.literal(font.ellipsize(it, column())) to TEXT } +
+            (if (rest > 0) listOf(Component.translatable("hopline.mods.delete.more", rest) to MUTED) else emptyList())
     }
 
     override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {

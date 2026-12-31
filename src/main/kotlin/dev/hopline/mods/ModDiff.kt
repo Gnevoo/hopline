@@ -42,7 +42,10 @@ object ModDiff {
         Versions.parse(mine) != null && Versions.parse(theirs) != null && !Versions.isNewer(theirs, mine)
 }
 
-/** Where a file can come from besides Modrinth, such as a world's cloud. Called off the render thread. */
+/**
+ * Where another mod can get the files Modrinth does not have, such as the cloud its worlds are in. Hopline itself only
+ * downloads from Modrinth. Called off the render thread.
+ */
 interface ModSource {
     fun has(mod: SharedMod): Boolean
 
@@ -57,7 +60,7 @@ enum class ModOrigin {
     /** Only the [ModSource] has it: nobody has looked at it. */
     SOURCE,
 
-    /** Nowhere to download it from. */
+    /** Nowhere to get it from: the player has to ask for it. */
     NONE,
 }
 

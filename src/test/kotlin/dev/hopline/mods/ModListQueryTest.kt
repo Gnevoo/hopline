@@ -9,6 +9,7 @@ import java.util.concurrent.CompletableFuture
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ModListQueryTest {
     private val guest = ByteArray(32) { 1 }
@@ -35,6 +36,16 @@ class ModListQueryTest {
     @Test
     fun `a host that does not know the question is given up on`() =
         assertNull(ModListQuery.collect("n", System.nanoTime() + 100_000_000, ask = {}, next = { Thread.sleep(it); null }))
+
+    @Test
+    fun `a host that does not share its mods says only that, at once`() {
+        val host = ModListQuery.Host(null)
+        val answer = String(host.answer(guest, ModListQuery.question("n", 0))!!)
+        assertEquals("""{"n":"n","i":0,"of":0,"d":""}""", answer)
+        val before = System.nanoTime()
+        assertNull(ask(host, 10_000))
+        assertTrue(System.nanoTime() - before < 5_000_000_000)
+    }
 
     @Test
     fun `nonsense gets no answer`() {
