@@ -21,6 +21,7 @@ object ModSync {
     internal val changes: ModChanges by lazy { ModChanges(InstalledMods.gameDir().resolve("hopline/mods"), { InstalledMods.folder() }) }
 
     private var started = false
+    private var told = false
     private var news: Pair<ModChanges.Outcome, ModChangeSet>? = null
 
     /** What this game lacks to play with the mods of [list]; empty when they are for another Minecraft or loader. */
@@ -55,7 +56,10 @@ object ModSync {
         openFolder(InstalledMods.folder().toFile())
     }
 
-    /** Every client tick: starts with the game and, once in the title screen, says how the last change went. */
+    /**
+     * Every client tick: starts with the game and, once in the title screen, says how the last change went and, in every
+     * game until it is done, that there are files left to delete.
+     */
     internal fun tick(mc: Minecraft) {
         if (!started) {
             started = true
@@ -66,16 +70,17 @@ object ModSync {
                 Hopline.LOG.warn("Mod changes are not available: {}", e.toString())
             }
         }
-        val (outcome, change) = news ?: return
-        if (mc.currentScreen !is TitleScreen) return
-        news = null
-        val key = "hopline.mods.toast." + outcome.name.lowercase(java.util.Locale.ROOT)
-        val count = change.added.size.coerceAtLeast(change.removed.size)
+        if (told || mc.currentScreen !is TitleScreen) return
+        told = true
         val left = changes.toDelete().size
         if (left > 0) {
             mc.longToast(TOAST_PERIODIC, Component.translatable("hopline.mods.toast.delete.title"), Component.translatable("hopline.mods.toast.delete", left))
-        } else {
-            mc.longToast(TOAST_PERIODIC, Component.translatable("$key.title"), Component.translatable(key, count, change.from))
         }
+        val (outcome, change) = news ?: return
+        news = null
+        if (left > 0 && outcome != ModChanges.Outcome.FAILED) return
+        val key = "hopline.mods.toast." + outcome.name.lowercase(java.util.Locale.ROOT)
+        val count = change.added.size.coerceAtLeast(change.removed.size)
+        mc.longToast(TOAST_PERIODIC, Component.translatable("$key.title"), Component.translatable(key, count, change.from))
     }
 }
