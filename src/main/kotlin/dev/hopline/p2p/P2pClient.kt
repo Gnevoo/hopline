@@ -405,6 +405,7 @@ class P2pClient(
             P2pDiagnostics.lastResult = "no_answer"
             val punch = session.eng.punchStats(session.sessionId) ?: P2pPunchStats(0, 0, emptyMap())
             P2pDiagnostics.lastPunch = punch.describe()
+            Hopline.LOG.info("P2P punch result: {}", punch.describe())
             P2pDiagnostics.lastPunchAtMillis = System.currentTimeMillis()
             reportFailure()
             false

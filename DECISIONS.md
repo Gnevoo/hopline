@@ -394,3 +394,10 @@ it trusts.
 
 - Forge 1.19 to 1.20.1 and NeoForge up to 1.21.1 run the client commands that are typed, but send the clicked ones to
   the server, which does not know them: "Don't show again" did nothing. `ScreenChatMixin` runs Hopline's own there.
+
+## A direct path has to work both ways (2026-12-31)
+
+- Two friends could not join each other: direct packets arrived from one PC to the other but not back. The side that
+  heard them took the direct path, left the relay that worked, and its answers were lost. Receiving a probe is no longer
+  enough: that side probes back and changes path only when the answer arrives.
+- Probes do not keep a direct path alive either, because a peer on the relay keeps sending them.
