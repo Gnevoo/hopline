@@ -27,10 +27,10 @@ internal class ModSharing(private val file: () -> Path) {
             }
         }
 
-    /** Anything but a clear yes is a no. */
+    /** Anything but a clear yes is a no, also where there is no game to ask for its folder (the tests of 1.12.2). */
     private fun read(): Boolean = try {
         Files.exists(file()) && parseJson(readUtf8(file())).asJsonObject.get("shareModList").asBoolean
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
         false
     }
 
