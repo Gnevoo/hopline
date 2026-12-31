@@ -546,7 +546,7 @@ internal class P2pEngine {
         val session = sessions[frame.sessionId] ?: return
 
         when (frame) {
-            is Frame.Probe -> handleProbe(session, frame, rawBytes.size, sender, nowMs)
+            is Frame.Probe -> handleProbe(session, frame, rawBytes.size, sender, nowNs, nowMs)
             is Frame.ProbeAck -> handleProbeAck(session, frame, rawBytes.size, sender, nowNs, nowMs)
             is Frame.Hello -> handleHello(session, frame, rawBytes.size, sender, nowMs)
             is Frame.Welcome -> handleWelcome(session, frame, rawBytes.size, sender, nowMs)
@@ -566,8 +566,11 @@ internal class P2pEngine {
                 }
             }
         }
-        // A valid packet over the path in use keeps it alive (see the direct-path silence check).
-        if (session.lastValidPacketMs == nowMs && sender == session.peerAddress) session.lastFromPeerMs = nowMs
+        // A valid packet over the path in use keeps it alive (see the direct-path silence check). Not a probe:
+        // a peer that is on the relay because our direct packets do not reach it keeps probing us directly.
+        if (frame !is Frame.Probe && session.lastValidPacketMs == nowMs && sender == session.peerAddress) {
+            session.lastFromPeerMs = nowMs
+        }
     }
 
     private fun handleProbe(
@@ -575,6 +578,7 @@ internal class P2pEngine {
         frame: Frame.Probe,
         rawSize: Int,
         sender: InetSocketAddress,
+        nowNs: Long,
         nowMs: Long,
     ) {
         if (!Crypto.verifyProbeMac(session.token, FrameType.PROBE, frame.sessionId, frame.counter, frame.mac)) {
@@ -588,15 +592,19 @@ internal class P2pEngine {
         val ackBytes = Frames.encode(Frame.ProbeAck(frame.sessionId, frame.counter, ackMac))
         sendUdp(session, ackBytes, sender)
 
-        if (session.peerAddress == null) {
-            session.peerAddress = sender
-            session.pathConfirmed = true
-            session.pathKind = matchCandidateKind(session.candidates, sender)
-            refreshStats()
-        } else if (isRelay(session.peerAddress) && !isRelay(sender)) {
-            // The peer reached us directly: its NAT lets our answers back on that path.
-            switchPath(session, sender, matchCandidateKind(session.candidates, sender), nowMs)
+        // A probe only proves that the peer reaches us, not that we reach it: a firewall can let one direction
+        // through. Ask back on the same path, and use it once the peer answers (see handleProbeAck).
+        if (session.peerAddress == null || (isRelay(session.peerAddress) && !isRelay(sender))) {
+            sendProbe(session, sender, matchCandidateKind(session.candidates, sender), nowNs)
         }
+    }
+
+    private fun sendProbe(session: SessionState, target: InetSocketAddress, kind: String, nowNs: Long) {
+        val counter = session.nextProbeCounter++
+        val mac = Crypto.probeMac(session.token, FrameType.PROBE, session.sessionId, counter)
+        session.recordProbeSent(counter, nowNs, kind)
+        sendUdp(session, Frames.encode(Frame.Probe(session.sessionId, counter, mac)), target)
+        session.punch.recordSent(session.localCandidateKinds, kind)
     }
 
     private fun handleProbeAck(
@@ -829,12 +837,7 @@ internal class P2pEngine {
                 for (cand in session.candidates) {
                     // Once on the relay there is no need to probe it; only the direct candidates.
                     if (session.pathConfirmed && isRelay(cand.address)) continue
-                    val counter = session.nextProbeCounter++
-                    val mac = Crypto.probeMac(session.token, FrameType.PROBE, session.sessionId, counter)
-                    val probe = Frames.encode(Frame.Probe(session.sessionId, counter, mac))
-                    session.recordProbeSent(counter, nowNs, cand.kind)
-                    sendUdp(session, probe, cand.address)
-                    session.punch.recordSent(session.localCandidateKinds, cand.kind)
+                    sendProbe(session, cand.address, cand.kind, nowNs)
                 }
             }
 
