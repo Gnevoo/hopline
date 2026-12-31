@@ -415,3 +415,7 @@ about these points ([rules](https://support.curseforge.com/support/solutions/art
   moving the jars of a running game. Windows does not, so there the new jar goes in beside the old one, a copy of the old one
   is kept for the undo, and the player is told which files to delete: on the last screen, in a text file that stays open when
   the game closes, and in the next games while they are still there.
+
+- **The log says why there is no direct path** (`DirectPathReport`), once per session, after 10 s without one: whose
+  packets do not arrive and the likely causes. Hopline cannot see what drops them (firewall, antivirus or router), so it
+  does not claim to know. Nothing is sent anywhere.

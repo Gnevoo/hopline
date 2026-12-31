@@ -97,6 +97,14 @@ class OneWayPathTest {
 
             assertEquals("relay", host.stats().single().pathKind)
             assertEquals("relay", guest.stats().single().pathKind)
+
+            // The log says whose packets are lost, on both sides.
+            val hears = if (hostHears) host else guest
+            val deaf = if (hostHears) guest else host
+            val deadline = System.nanoTime() + 20_000_000_000L
+            while ((hears.directReport == null || deaf.directReport == null) && System.nanoTime() < deadline) Thread.sleep(50)
+            assertTrue(hears.directReport.orEmpty().contains("ours do not reach them"), hears.directReport)
+            assertTrue(deaf.directReport.orEmpty().contains("none of their packets reach this PC"), deaf.directReport)
             game.close()
             inServer.close()
         } finally {
