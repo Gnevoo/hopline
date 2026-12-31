@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.mods
 
-import dev.hopline.mods.apply.ModChangeHelper
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.Paths
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,7 +21,7 @@ class ModChangesTest {
     private val mods get() = game.resolve("mods")
     private val root get() = game.resolve("hopline/mods")
     private var clock = 1000L
-    private fun open() = ModChanges(root, { mods }) { clock++ }
+    private fun open(locked: Boolean = false) = ModChanges(root, { mods }, locked) { clock++ }
 
     private fun ready(changes: ModChanges, mod: SharedMod, vararg replaces: InstalledJar): Pair<ModChange, Path> {
         val file = changes.stagedFile(mod.sha512)
@@ -31,10 +30,10 @@ class ModChangesTest {
         return ModChange(mod, replaces.toList()) to file
     }
 
-    /** The game closes, the helper runs and the game starts again. */
-    private fun restart(): Pair<ModChanges, ModChanges.Outcome?> {
-        ModChangeHelper.run(root, 0)
-        val next = open()
+    /** The game closes and starts again. */
+    private fun restart(locked: Boolean = false): Pair<ModChanges, ModChanges.Outcome?> {
+        ModMoves.run(root)
+        val next = open(locked)
         return next to next.settle()?.first
     }
 
@@ -104,9 +103,9 @@ class ModChangesTest {
         val old = installed(mods, "a", "1")
         val changes = open()
         changes.queue("World", listOf(ready(changes, shared("a", "2"), old)))
-        val first = ModChangeHelper.read(root.resolve(ModChangeHelper.PENDING)).first()
-        Files.createDirectories(first[1].parent)
-        Files.move(first[0], first[1])
+        val (from, to) = ModMoves.read(root.resolve(ModMoves.PENDING)).first()
+        Files.createDirectories(to.parent)
+        Files.move(from, to)
         assertEquals(ModChanges.Outcome.DONE, restart().second)
         assertEquals(setOf("a-2.jar"), names(mods))
     }
@@ -155,27 +154,71 @@ class ModChangesTest {
     }
 
     @Test
-    fun `the helper waits for the game in a process of its own`() {
+    fun `where jars are locked the new ones go in and the player deletes the old ones`() {
+        val old = installed(mods, "create", "5")
+        val changes = open(locked = true)
+        changes.queue("World", listOf(ready(changes, shared("create", "6"), old), ready(changes, shared("new", "1"))))
+        assertEquals(listOf(old.file), changes.toDelete())
+
+        var (next, outcome) = restart(locked = true)
+        assertEquals(ModChanges.Outcome.DONE, outcome)
+        assertEquals(setOf("create-5.jar", "create-6.jar", "new-1.jar"), names(mods))
+        assertEquals(listOf(old.file), next.toDelete())
+        // It keeps saying so in the next games, until it is done.
+        assertEquals(listOf(old.file), open(locked = true).toDelete())
+        Files.delete(old.file)
+        assertEquals(emptyList(), next.toDelete())
+
+        assertTrue(next.queueUndo())
+        assertEquals(setOf("create-6.jar", "new-1.jar"), next.toDelete().map { it.fileName.toString() }.toSet())
+        next = restart(locked = true).also { outcome = it.second }.first
+        assertEquals(ModChanges.Outcome.UNDONE, outcome)
+        next.toDelete().forEach(Files::delete)
+        assertEquals(setOf("create-5.jar"), names(mods))
+        assertEquals("create 5", String(Files.readAllBytes(old.file)))
+        assertEquals(emptyList(), open(locked = true).toDelete())
+    }
+
+    @Test
+    fun `where jars are locked a new version with the same file name goes beside the old one`() {
+        val old = installed(mods, "a", "1")
+        val changes = open(locked = true)
+        changes.queue("World", listOf(ready(changes, shared("a", "2", file = "a-1.jar"), old)))
+        assertEquals(ModChanges.Outcome.DONE, restart(locked = true).second)
+        assertEquals(setOf("a-1.jar", "a-1-2.jar"), names(mods))
+        assertEquals("a 1", String(Files.readAllBytes(old.file)))
+    }
+
+    @Test
+    fun `where jars are locked cancelling leaves nothing to delete`() {
+        val old = installed(mods, "a", "1")
+        val changes = open(locked = true)
+        changes.queue("World", listOf(ready(changes, shared("a", "2"), old)))
+        changes.cancelPending()
+        assertEquals(emptyList(), changes.toDelete())
+        assertNull(restart(locked = true).second)
+        assertEquals(setOf("a-1.jar"), names(mods))
+    }
+
+    @Test
+    fun `mods are changed when a game really closes, without another program`() {
+        val old = installed(mods, "a", "1")
         val changes = open()
-        changes.queue("Wörld ñ", listOf(ready(changes, shared("a", "1"))))
-        val name = ModChangeHelper::class.java.name.replace('.', '/') + ".class"
-        val classes = game.resolve("only the helper")
-        Files.createDirectories(classes.resolve(name).parent)
-        ModChangeHelper::class.java.classLoader.getResourceAsStream(name)!!.use { Files.copy(it, classes.resolve(name)) }
-        val running = RandomAccessFile(root.resolve(ModChangeHelper.LOCK).toFile(), "rw")
-        val lock = running.channel.lock()
-        val helper = ProcessBuilder(
-            File(System.getProperty("java.home"), "bin/java").path, "-cp", classes.toString(), ModChangeHelper::class.java.name, root.toString(),
+        changes.queue("W\u00f6rld \u00f1", listOf(ready(changes, shared("a", "2"), old)))
+        val game = ProcessBuilder(
+            File(System.getProperty("java.home"), "bin/java").path, "-cp", System.getProperty("java.class.path"),
+            ClosingGame::class.java.name, root.toString(), mods.toString(),
         ).inheritIO().start()
-        try {
-            assertFalse(helper.waitFor(1500, TimeUnit.MILLISECONDS))
-            assertEquals(emptySet(), names(mods))
-            lock.release()
-            assertTrue(helper.waitFor(20, TimeUnit.SECONDS))
-            assertEquals(setOf("a-1.jar"), names(mods))
-        } finally {
-            helper.destroy()
-            running.close()
-        }
+        assertTrue(game.waitFor(30, TimeUnit.SECONDS))
+        assertEquals(setOf("a-2.jar"), names(mods))
+        assertEquals(ModChanges.Outcome.DONE, open().settle()?.first)
+    }
+}
+
+/** A game that starts and closes at once. */
+internal object ClosingGame {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        ModChanges(Paths.get(args[0]), { Paths.get(args[1]) }, jarsAreLocked = false).watchGame()
     }
 }

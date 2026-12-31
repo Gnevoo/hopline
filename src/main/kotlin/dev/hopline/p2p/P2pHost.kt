@@ -54,9 +54,9 @@ class P2pHost(
      */
     var canSwitchRelay: (() -> Boolean)? = null
 
-    /** Answers guests that ask for this host's mods; null while it cannot. */
+    /** Answers guests that ask for this host's mods; gives null while it cannot. */
     @Volatile
-    internal var modList: dev.hopline.mods.ModListQuery.Host? = null
+    internal var modList: () -> dev.hopline.mods.ModListQuery.Host? = { null }
 
     @Volatile
     private var offerPubRaw: ByteArray? = null
@@ -369,7 +369,7 @@ class P2pHost(
 
     private fun answerAboutMods(relay: dev.hopline.p2p.relay.RelayClient?, signalKey: ByteArray, source: ByteArray, sealed: String) {
         val question = NtfySignal.open(signalKey, sealed) ?: return
-        val answer = modList?.answer(source, question) ?: return
+        val answer = modList()?.answer(source, question) ?: return
         val message = NtfySignal.seal(signalKey, answer)
         relay?.send(source, dev.hopline.p2p.relay.RelaySignal.encode(dev.hopline.p2p.relay.RelaySignal.KIND_MODS_ANSWER, message))
     }

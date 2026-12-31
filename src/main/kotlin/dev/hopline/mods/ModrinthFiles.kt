@@ -16,8 +16,8 @@ import java.time.Duration
 /** Finds files on Modrinth by their SHA-512: what is there is exactly the file somebody else has. */
 internal class ModrinthFiles(
     private val http: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
-    private val apiBase: String = System.getProperty(API_BASE_PROPERTY) ?: "https://api.modrinth.com",
-    private val fileBase: String = System.getProperty(FILE_BASE_PROPERTY) ?: "https://cdn.modrinth.com/",
+    private val apiBase: String = "https://api.modrinth.com",
+    private val fileBase: String = "https://cdn.modrinth.com/",
 ) {
     /** The download address of each of [hashes] Modrinth has. Throws when Modrinth cannot be asked: that is not "it has none". */
     fun find(hashes: Collection<String>): Map<String, String> {
@@ -63,8 +63,6 @@ internal class ModrinthFiles(
     }
 
     companion object {
-        const val API_BASE_PROPERTY = "hopline.modrinth.api"
-        const val FILE_BASE_PROPERTY = "hopline.modrinth.files"
         private const val HASHES_PER_REQUEST = 200
 
         // Modrinth asks clients to say which program they are.

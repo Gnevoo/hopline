@@ -7,7 +7,6 @@ import dev.hopline.mods.CancelledDownload
 import dev.hopline.mods.ModChange
 import dev.hopline.mods.ModDownloads
 import dev.hopline.mods.ModOrigin
-import dev.hopline.mods.ModSource
 import dev.hopline.mods.ModSync
 import dev.hopline.mods.ModrinthFiles
 import dev.hopline.mods.PlannedMod
@@ -18,12 +17,12 @@ import net.minecraft.network.chat.Component
 
 /**
  * What would be installed to play in a world, before anything is downloaded: each mod, its size and whether Modrinth
- * has that very file. Files nobody has checked are left out unless the player asks for them.
+ * has that very file. Nothing else is installed. Where the old jars cannot be replaced while the game runs, it ends with
+ * the files the player has to delete.
  */
 internal class ModSyncScreen(
     private val from: String,
     private val wanted: List<ModChange>,
-    private val source: ModSource?,
     private val onBack: () -> Unit,
     private val onSkip: (() -> Unit)?,
 ) : HoplineScreen(Component.translatable("hopline.mods.title")) {
@@ -31,9 +30,9 @@ internal class ModSyncScreen(
 
     private var step = Step.LOOKING
     private var plan: List<PlannedMod> = emptyList()
-    private var includeUnverified = false
     private var page = 0
     private var pageRows = 1
+    private var toDelete: List<String> = emptyList()
     private var listTop = 0
     private var started = false
 
@@ -44,7 +43,7 @@ internal class ModSyncScreen(
     private var downloaded = 0L
 
     private val chosen: List<PlannedMod>
-        get() = plan.filter { it.origin == ModOrigin.MODRINTH || (includeUnverified && it.origin == ModOrigin.SOURCE) }
+        get() = plan.filter { it.origin == ModOrigin.MODRINTH }
 
     override fun init() {
         if (!started) {
@@ -64,20 +63,16 @@ internal class ModSyncScreen(
                 addRenderableWidget(Button.builder(Component.literal("<")) { turn(-1) }.bounds(x - 44, listBottom + 2, 20, 20).build()).active = page > 0
                 addRenderableWidget(Button.builder(Component.literal(">")) { turn(1) }.bounds(x - 20, listBottom + 2, 20, 20).build()).active = page < lastPage()
             }
-            if (plan.any { it.origin == ModOrigin.SOURCE }) {
-                val label = if (includeUnverified) "hopline.mods.unverified.on" else "hopline.mods.unverified.off"
-                addRenderableWidget(Button.builder(Component.translatable(label)) {
-                    includeUnverified = !includeUnverified
-                    rebuildWidgets()
-                }.bounds(width / 2 - column() / 2, listBottom + 2, (column() - 50).coerceAtMost(220), 20).build())
-            }
         }
         val buttons = ArrayList<Pair<Component, () -> Unit>>()
         when (step) {
             Step.REVIEW -> if (chosen.isNotEmpty()) buttons.add(Component.translatable("hopline.mods.install", chosen.size) to ::download)
             Step.UNREACHABLE -> buttons.add(Component.translatable("hopline.mods.retry") to ::look)
             Step.FAILED -> buttons.add(Component.translatable("hopline.mods.retry") to ::download)
-            Step.READY -> buttons.add(Component.translatable("hopline.mods.close_game") to { closeGame(Minecraft.getInstance()) })
+            Step.READY -> {
+                if (toDelete.isNotEmpty()) buttons.add(Component.translatable("hopline.mods.delete.open") to ModSync::openToDelete)
+                buttons.add(Component.translatable("hopline.mods.close_game") to { closeGame(Minecraft.getInstance()) })
+            }
             Step.LOOKING, Step.DOWNLOADING -> Unit
         }
         if (onSkip != null && step != Step.DOWNLOADING && step != Step.READY) buttons.add(Component.translatable("hopline.mods.skip") to onSkip)
@@ -117,7 +112,7 @@ internal class ModSyncScreen(
         }, "Hopline-Mod-Sync").apply { isDaemon = true }.start()
     }
 
-    private fun downloads() = ModDownloads(ModrinthFiles(), source, ModSync.changes)
+    private fun downloads() = ModDownloads(ModrinthFiles(), ModSync.changes)
 
     private fun look() {
         step = Step.LOOKING
@@ -138,7 +133,10 @@ internal class ModSyncScreen(
         downloaded = 0
         go(Step.DOWNLOADING)
         later({ downloads().fetch(mods, from, { cancelled }) { downloaded = it } }) { result ->
-            result.onSuccess { go(Step.READY) }.onFailure {
+            result.onSuccess {
+                toDelete = ModSync.changes.toDelete().map { it.fileName.toString() }
+                go(Step.READY)
+            }.onFailure {
                 if (it !is CancelledDownload) Hopline.LOG.warn("Could not download the mods: {}", it.toString())
                 go(Step.FAILED)
             }
@@ -151,16 +149,25 @@ internal class ModSyncScreen(
         Step.UNREACHABLE -> listOf(Component.translatable("hopline.mods.unreachable") to ERROR)
         Step.REVIEW -> {
             val none = plan.count { it.origin == ModOrigin.NONE }
-            val unverified = plan.count { it.origin == ModOrigin.SOURCE }
             listOfNotNull(
                 Component.translatable("hopline.mods.review", from, chosen.size, size(chosen.sumOf { it.change.mod.size })) to MUTED,
-                if (unverified > 0) Component.translatable("hopline.mods.unverified", unverified) to HoplineUi.ORANGE else null,
                 if (none > 0) Component.translatable("hopline.mods.unavailable", none) to AMBER else null,
             )
         }
         Step.DOWNLOADING -> listOf(Component.translatable("hopline.mods.downloading") to MUTED)
         Step.FAILED -> listOf(Component.translatable("hopline.mods.failed") to ERROR)
-        Step.READY -> listOf(Component.translatable("hopline.mods.ready") to GOOD)
+        Step.READY ->
+            if (toDelete.isEmpty()) listOf(Component.translatable("hopline.mods.ready") to GOOD)
+            else listOf(Component.translatable("hopline.mods.ready.delete", toDelete.size) to HoplineUi.ORANGE) + deleteLines()
+    }
+
+    /** One line per file to delete, as many as fit; the text file has them all. */
+    private fun deleteLines(): List<Pair<Component, Int>> {
+        val room = ((height - 28 - TOP - 70) / LINE).coerceAtLeast(1)
+        val shown = if (toDelete.size <= room) toDelete else toDelete.take(room - 1)
+        val rest = toDelete.size - shown.size
+        return shown.map { Component.literal(font.ellipsize(it, column())) to TEXT } +
+            (if (rest > 0) listOf(Component.translatable("hopline.mods.delete.more", rest) to MUTED) else emptyList())
     }
 
     override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -192,7 +199,6 @@ internal class ModSyncScreen(
             guiGraphics.drawString(font, font.ellipsize(mod.name, column() - font.width(size) - 14), left + 4, y + 3, TEXT, false)
             val (key, color) = when (planned.origin) {
                 ModOrigin.MODRINTH -> "hopline.mods.origin.modrinth" to GOOD
-                ModOrigin.SOURCE -> "hopline.mods.origin.unverified" to HoplineUi.ORANGE
                 ModOrigin.NONE -> "hopline.mods.origin.none" to AMBER
             }
             val origin = Component.translatable(key).string

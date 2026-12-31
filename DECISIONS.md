@@ -401,3 +401,17 @@ it trusts.
   heard them took the direct path, left the relay that worked, and its answers were lost. Receiving a probe is no longer
   enough: that side probes back and changes path only when the answer arrives.
 - Probes do not keep a direct path alive either, because a peer on the relay keeps sending them.
+
+## Mod downloads within CurseForge's rules (2026-12-31)
+
+CurseForge held 1.3.0, and 1.3.1 without the mod downloads went through. This replaces what "Getting a world's mods" says
+about these points ([rules](https://support.curseforge.com/support/solutions/articles/9000305672-code-and-file-safety-policy)):
+
+- **The host's mod list is shared only if the host turns it on** (`ModSharing`, off by default). Otherwise the answer to a
+  guest is "not shared", so that the guest does not wait, and the mods are not even read.
+- **Only files Modrinth has are installed.** `ModSource` (a world's cloud) is ignored, and Modrinth's addresses are fixed in
+  the code.
+- **No helper process.** The files are moved in a shutdown hook of the game itself (`ModMoves`). Linux and macOS allow
+  moving the jars of a running game. Windows does not, so there the new jar goes in beside the old one, a copy of the old one
+  is kept for the undo, and the player is told which files to delete: on the last screen, in a text file that stays open when
+  the game closes, and in the next games while they are still there.

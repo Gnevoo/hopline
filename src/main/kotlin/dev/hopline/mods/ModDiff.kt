@@ -42,11 +42,13 @@ object ModDiff {
         Versions.parse(mine) != null && Versions.parse(theirs) != null && !Versions.isNewer(theirs, mine)
 }
 
-/** Where a file can come from besides Modrinth, such as a world's cloud. Called off the render thread. */
+/**
+ * Where a world keeps files Modrinth does not have. Hopline no longer installs from here, only from Modrinth: the type
+ * stays because mods built on Hopline 1.3.0 pass one to [ModSync.screen].
+ */
 interface ModSource {
     fun has(mod: SharedMod): Boolean
 
-    /** The file of [mod]. Hopline checks what comes out: nothing with another hash is kept. */
     fun open(mod: SharedMod): java.io.InputStream
 }
 
@@ -54,10 +56,7 @@ enum class ModOrigin {
     /** Modrinth has this very file. */
     MODRINTH,
 
-    /** Only the [ModSource] has it: nobody has looked at it. */
-    SOURCE,
-
-    /** Nowhere to download it from. */
+    /** Modrinth does not have it: the player has to ask for it. */
     NONE,
 }
 

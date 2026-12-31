@@ -41,9 +41,13 @@ internal object ModListQuery {
     fun question(nonce: String, index: Int): ByteArray =
         JsonObject().apply { addProperty("n", nonce); addProperty("i", index) }.toString().toByteArray(Charsets.UTF_8)
 
-    /** Host: answers with pieces of [list]; not at all when it is too big to be passed this way. */
-    class Host(list: SharedModList) {
-        private val packed = pack(list.toJson())
+    /**
+     * Host: answers with pieces of [list]; not at all when it is too big to be passed this way. Without a [list] it only
+     * says that there is none, so that the guest does not wait: nothing about the mods leaves this game.
+     */
+    class Host(list: SharedModList?) {
+        private val shares = list != null
+        private val packed = list?.let { pack(it.toJson()) } ?: ByteArray(0)
         private val pieces = (packed.size + PIECE_BYTES - 1) / PIECE_BYTES
         private val limit = PresenceResponder(sourceLimit = 2 * MAX_PIECES, globalLimit = 20 * MAX_PIECES)
 
@@ -51,7 +55,9 @@ internal object ModListQuery {
             val asked = parseJson(String(question, Charsets.UTF_8)).asJsonObject
             val nonce = asked.get("n").asString
             val index = asked.get("i").asInt
-            if (nonce.length > 64 || pieces > MAX_PIECES || index !in 0 until pieces || !limit.allow(source)) {
+            if (!shares && nonce.length <= 64 && limit.allow(source)) {
+                Json.compact.toJson(Piece(nonce, index, 0, "")).toByteArray(Charsets.UTF_8)
+            } else if (nonce.length > 64 || pieces > MAX_PIECES || index !in 0 until pieces || !limit.allow(source)) {
                 null
             } else {
                 val from = index * PIECE_BYTES
@@ -76,7 +82,8 @@ internal object ModListQuery {
                 if (now >= deadlineNanos) return null
                 if (now >= retryAt) break
                 val piece = next(((minOf(deadlineNanos, retryAt) - now) / 1_000_000L).coerceAtLeast(1))?.let(::pieceOf) ?: continue
-                if (piece.n != nonce || piece.i != index || piece.of !in 1..MAX_PIECES) continue
+                if (piece.n != nonce || piece.i != index || piece.of !in 0..MAX_PIECES) continue
+                if (piece.of == 0) return null // the host does not share its list
                 whole.write(Base64.getDecoder().decode(piece.d))
                 of = piece.of
                 index++

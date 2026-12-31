@@ -6,6 +6,8 @@ import dev.hopline.client.ui.ModSyncScreen
 import dev.hopline.compat.TOAST_PERIODIC
 import dev.hopline.compat.currentScreen
 import dev.hopline.compat.longToast
+import dev.hopline.compat.openFolder
+import dev.hopline.util.writeUtf8
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
@@ -30,12 +32,28 @@ object ModSync {
     fun onModrinth(mods: List<SharedMod>): Set<String> = ModrinthFiles().find(mods.map { it.sha512 }).keys
 
     /**
-     * The screen that shows [wanted] and installs them if the player agrees. [from]: the world they are for. [source]:
-     * where to get what Modrinth does not have. [onSkip] adds a button to go on without them.
+     * The screen that shows [wanted] and installs them if the player agrees. [from]: the world they are for. [source]
+     * is not used any more: only files Modrinth has are installed. [onSkip] adds a button to go on without them.
      */
+    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun screen(from: String, wanted: List<ModChange>, source: ModSource?, onBack: () -> Unit, onSkip: (() -> Unit)?): Screen =
-        ModSyncScreen(from, wanted, source, onBack, onSkip)
+        ModSyncScreen(from, wanted, onBack, onSkip)
+
+    /** Opens the mods folder and a text with the files to delete there: the player reads it once the game is closed. */
+    internal fun openToDelete() {
+        val files = changes.toDelete()
+        if (files.isEmpty()) return
+        val note = InstalledMods.gameDir().resolve("hopline/mods/delete-these-files.txt")
+        try {
+            val intro = Component.translatable("hopline.mods.delete.note", InstalledMods.folder().toAbsolutePath().normalize().toString()).string
+            writeUtf8(note, (listOf(intro, "") + files.map { it.fileName.toString() }).joinToString(System.lineSeparator()))
+            openFolder(note.toFile())
+        } catch (e: Exception) {
+            Hopline.LOG.warn("Could not write {}: {}", note, e.toString())
+        }
+        openFolder(InstalledMods.folder().toFile())
+    }
 
     /** Every client tick: starts with the game and, once in the title screen, says how the last change went. */
     internal fun tick(mc: Minecraft) {
@@ -53,6 +71,11 @@ object ModSync {
         news = null
         val key = "hopline.mods.toast." + outcome.name.lowercase(java.util.Locale.ROOT)
         val count = change.added.size.coerceAtLeast(change.removed.size)
-        mc.longToast(TOAST_PERIODIC, Component.translatable("$key.title"), Component.translatable(key, count, change.from))
+        val left = changes.toDelete().size
+        if (left > 0) {
+            mc.longToast(TOAST_PERIODIC, Component.translatable("hopline.mods.toast.delete.title"), Component.translatable("hopline.mods.toast.delete", left))
+        } else {
+            mc.longToast(TOAST_PERIODIC, Component.translatable("$key.title"), Component.translatable(key, count, change.from))
+        }
     }
 }
