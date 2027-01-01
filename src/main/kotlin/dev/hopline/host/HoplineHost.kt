@@ -8,9 +8,6 @@ import dev.hopline.util.parseJson
 import dev.hopline.Hopline
 import dev.hopline.invite.HopInvite
 import dev.hopline.invite.HopInviteCodec
-import dev.hopline.mods.InstalledMods
-import dev.hopline.mods.ModListQuery
-import dev.hopline.mods.ModSharing
 import dev.hopline.p2p.P2pHost
 import dev.hopline.transport.HostTransports
 import dev.hopline.api.transport.HostedRoute
@@ -52,11 +49,6 @@ internal object HoplineHost {
         @Volatile
         internal var stopped = false
 
-        /** What friends are told about this game's mods if the player agrees; null until it is ready. */
-        @Volatile
-        internal var modList: ModListQuery.Host? = null
-        internal val noModList = ModListQuery.Host(null)
-
         /** From here on the invite is given out even if the P2P part has not finished. */
         internal var inviteDeadlineNanos: Long = System.nanoTime() + INVITE_WAIT_MILLIS * 1_000_000L
 
@@ -87,13 +79,13 @@ internal object HoplineHost {
 
         /**
          * The current `hop1:` code, or null while it is being prepared: without the P2P offer it works only for some
-         * friends, and they cannot ask for this host's mods. Reading it does not count as sharing it.
+         * friends. Reading it does not count as sharing it.
          */
         fun inviteCode(): String? {
             if (!p2pFinished && System.nanoTime() - inviteDeadlineNanos < 0) return null
             val t = transports()
             if (t.isEmpty()) return null
-            return HopInviteCodec.encode(HopInvite(worldName, roomId, t, tellsMods = ModSharing.current.enabled))
+            return HopInviteCodec.encode(HopInvite(worldName, roomId, t))
         }
 
         /**
@@ -133,8 +125,6 @@ internal object HoplineHost {
             val host = P2pHost(store = null, roomId = room, lanPort = port, keyFile = keyDir.resolve("p2p-key"), useUpnp = true)
             host.onRelayChanged = { s.p2pTransport = it }
             host.canSwitchRelay = { !s.offerHandedOut }
-            host.modList = { if (ModSharing.current.enabled) s.modList else s.noModList }
-            prepareModList(s)
             val offer = try {
                 host.start()
             } catch (e: Exception) {
@@ -151,24 +141,6 @@ internal object HoplineHost {
             Hopline.LOG.info("Hopline: sharing '{}' ({} transport(s))", worldName, s.transports().size)
         }, "Hopline-Host-Start").apply { isDaemon = true }.start()
         return s
-    }
-
-    /** Turns sharing the mod list on or off, also for the world that is open. */
-    internal fun shareMods(share: Boolean) {
-        ModSharing.current.enabled = share
-        session?.let(::prepareModList)
-    }
-
-    /** Reads the mods only when the player shares them. */
-    private fun prepareModList(s: Session) {
-        if (!ModSharing.current.enabled || s.modList != null) return
-        Thread({
-            try {
-                s.modList = ModListQuery.Host(InstalledMods.shared())
-            } catch (e: Exception) {
-                Hopline.LOG.warn("Friends cannot ask for this game's mods: {}", e.toString())
-            }
-        }, "Hopline-Mod-List").apply { isDaemon = true }.start()
     }
 
     @JvmStatic
