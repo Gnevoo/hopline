@@ -56,8 +56,11 @@ enum class ModOrigin {
     /** Modrinth has this very file. */
     MODRINTH,
 
-    /** Nowhere to get it from: the player has to ask for it. */
+    /** The player downloaded it, and it is this very file. */
+    PLAYER,
+
+    /** Modrinth does not have it: the player has to get it. */
     NONE,
 }
 
-data class PlannedMod(val change: ModChange, val origin: ModOrigin, internal val url: String? = null)
+data class PlannedMod(val change: ModChange, val origin: ModOrigin, internal val url: String? = null, internal val file: java.nio.file.Path? = null)

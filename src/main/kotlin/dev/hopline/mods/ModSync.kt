@@ -34,7 +34,7 @@ object ModSync {
 
     /**
      * The screen that shows [wanted] and installs them if the player agrees. [from]: the world they are for. [source]
-     * is not used: what Modrinth does not have is only listed. [onSkip] adds a button to go on without them.
+     * is not used: what Modrinth does not have is downloaded by the player. [onSkip] adds a button to go on without them.
      */
     @JvmStatic
     @Suppress("UNUSED_PARAMETER")

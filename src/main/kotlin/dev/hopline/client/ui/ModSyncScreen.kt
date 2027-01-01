@@ -3,7 +3,10 @@ package dev.hopline.client.ui
 
 import dev.hopline.Hopline
 import dev.hopline.compat.closeGame
+import dev.hopline.compat.mcVersionName
+import dev.hopline.compat.openLink
 import dev.hopline.mods.CancelledDownload
+import dev.hopline.mods.HandDownloads
 import dev.hopline.mods.ModChange
 import dev.hopline.mods.ModDownloads
 import dev.hopline.mods.ModOrigin
@@ -13,11 +16,13 @@ import dev.hopline.mods.PlannedMod
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.network.chat.Component
 
 /**
  * What would be installed to play in a world, before anything is downloaded: each mod, its size and whether Modrinth
- * has that very file. What it does not have is only listed. Where the old jars cannot be replaced while the game runs, it
+ * has that very file. What it does not have, the player looks for on CurseForge with the browser, and it is recognised once
+ * it is in the downloads folder. Where the old jars cannot be replaced while the game runs, it
  * ends with the files the player has to delete.
  */
 internal class ModSyncScreen(
@@ -35,6 +40,12 @@ internal class ModSyncScreen(
     private var toDelete: List<String> = emptyList()
     private var listTop = 0
     private var started = false
+    private val byHand = HandDownloads()
+
+    /** The downloads folder is looked at only after the player has gone to look for a mod from here. */
+    private var watching = false
+    private var ticks = 0
+    private var searching = false
 
     @Volatile
     private var cancelled = false
@@ -43,7 +54,7 @@ internal class ModSyncScreen(
     private var downloaded = 0L
 
     private val chosen: List<PlannedMod>
-        get() = plan.filter { it.origin == ModOrigin.MODRINTH }
+        get() = plan.filter { it.origin != ModOrigin.NONE }
 
     override fun init() {
         if (!started) {
@@ -62,6 +73,16 @@ internal class ModSyncScreen(
                 val x = width / 2 + column() / 2
                 addRenderableWidget(Button.builder(Component.literal("<")) { turn(-1) }.bounds(x - 44, listBottom + 2, 20, 20).build()).active = page > 0
                 addRenderableWidget(Button.builder(Component.literal(">")) { turn(1) }.bounds(x - 20, listBottom + 2, 20, 20).build()).active = page < lastPage()
+            }
+        }
+        if (step == Step.REVIEW) {
+            for ((row, planned) in shown().withIndex()) {
+                if (planned.origin != ModOrigin.NONE) continue
+                addRenderableWidget(
+                    Button.builder(Component.literal("CurseForge")) { lookFor(planned) }
+                        .bounds(width / 2 + column() / 2 - SEARCH_WIDTH - 1, listTop + row * ROW + 1, SEARCH_WIDTH, 20)
+                        .tooltip(Tooltip.create(Component.translatable("hopline.mods.search.tooltip", planned.change.mod.file))).build(),
+                )
             }
         }
         val buttons = ArrayList<Pair<Component, () -> Unit>>()
@@ -93,6 +114,31 @@ internal class ModSyncScreen(
     private fun column(): Int = COLUMN.coerceAtMost(width - 30)
 
     private fun lastPage(): Int = (plan.size - 1).coerceAtLeast(0) / pageRows
+
+    private fun shown(): List<PlannedMod> = plan.drop(page * pageRows).take(pageRows)
+
+    private fun lookFor(planned: PlannedMod) {
+        watching = true
+        openLink(HandDownloads.searchPage(planned.change.mod, mcVersionName()))
+    }
+
+    override fun tick() {
+        super.tick()
+        if (!watching || searching || step != Step.REVIEW || ++ticks % TICKS_PER_LOOK != 0) return
+        val missing = plan.filter { it.origin == ModOrigin.NONE }.map { it.change.mod }
+        if (missing.isEmpty()) return
+        searching = true
+        later({ byHand.find(missing) }) { result ->
+            searching = false
+            val files = result.getOrNull().orEmpty()
+            if (files.isEmpty() || step != Step.REVIEW) return@later
+            plan = plan.map { mod ->
+                val file = files[mod.change.mod.sha512]
+                if (mod.origin == ModOrigin.NONE && file != null) mod.copy(origin = ModOrigin.PLAYER, file = file) else mod
+            }
+            rebuildWidgets()
+        }
+    }
 
     private fun turn(by: Int) {
         page = (page + by).coerceIn(0, lastPage())
@@ -190,16 +236,22 @@ internal class ModSyncScreen(
     private fun drawMods(guiGraphics: GuiGraphics) {
         val left = width / 2 - column() / 2
         val right = left + column()
-        for ((row, planned) in plan.drop(page * pageRows).take(pageRows).withIndex()) {
+        for ((row, planned) in shown().withIndex()) {
             val y = listTop + row * ROW
             val mod = planned.change.mod
             val size = size(mod.size)
             guiGraphics.fill(left, y, right, y + ROW - 2, ROW_COLOR)
+            if (planned.origin == ModOrigin.NONE) {
+                val room = column() - SEARCH_WIDTH - 10
+                guiGraphics.drawString(font, font.ellipsize("${mod.name} ${mod.version}", room), left + 4, y + 3, TEXT, false)
+                guiGraphics.drawString(font, font.ellipsize(mod.file, room), left + 4, y + 13, AMBER, false)
+                continue
+            }
             guiGraphics.drawString(font, size, right - 4 - font.width(size), y + 3, MUTED, false)
             guiGraphics.drawString(font, font.ellipsize(mod.name, column() - font.width(size) - 14), left + 4, y + 3, TEXT, false)
             val (key, color) = when (planned.origin) {
                 ModOrigin.MODRINTH -> "hopline.mods.origin.modrinth" to GOOD
-                ModOrigin.NONE -> "hopline.mods.origin.none" to AMBER
+                else -> "hopline.mods.origin.player" to GOOD
             }
             val origin = Component.translatable(key).string
             guiGraphics.drawString(font, origin, right - 4 - font.width(origin), y + 13, color, false)
@@ -233,6 +285,8 @@ internal class ModSyncScreen(
         private const val LINE = 10
         private const val ROW = 24
         private const val GAP = 6
+        private const val SEARCH_WIDTH = 80
+        private const val TICKS_PER_LOOK = 40
         private const val ROW_COLOR = 0x60000000
 
         fun size(bytes: Long): String =

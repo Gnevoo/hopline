@@ -419,7 +419,12 @@ about these points ([rules](https://support.curseforge.com/support/solutions/art
   guest is "not shared", so that the guest does not wait, and the mods are not even read.
 - **Only from Modrinth** (2027-01-01), whose addresses are fixed in the code. CurseForge's rules let a mod download jars only
   from its API or Modrinth's, so files from a PermaLAN world's cloud are out: `ModSource` stays so that PermaLAN compiles,
-  but nothing reads from it. What Modrinth does not have is only listed.
+  but nothing reads from it.
+- **What Modrinth does not have, the player downloads** (2027-01-01), as Prism Launcher does with the mods it may not download.
+  A button opens CurseForge's search page with the mod's name (the address is fixed: the list comes from somebody else), and
+  `HandDownloads` recognises the file in the downloads folder by its SHA-512. It looks only after that button was pressed, only
+  while the screen is open, and only reads jars of the same size. CurseForge's own API is not used: its key may not be shared
+  with anyone, so it cannot go inside a mod, and a server of ours in between is not allowed either.
 - **No other program is started** (2027-01-01) and nothing executable is written outside the mods folder. The files are moved
   in a shutdown hook of the game itself. 1.3.3 ran a Java process on Windows to do it.
 - **On Windows the new version is written over the old jar** (2027-01-01). Java opens its jars there without allowing anyone to

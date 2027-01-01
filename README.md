@@ -54,7 +54,8 @@ If a friend does not have the host's mods, Hopline can help them get the same on
 
 - **The host decides.** "Share my mod list" is in Hopline's settings and is off until you turn it on. When it is on, anyone with your invite is told which mods you have: names, versions, file names, sizes and hashes. Nothing else is sent, and it goes encrypted to that friend.
 - **The friend decides too.** Before anything is downloaded, a screen lists every mod with its size. Nothing is installed without pressing Install.
-- **From Modrinth.** Hopline asks Modrinth's API for the exact files by their SHA-512 hash, downloads them from Modrinth and checks the hash again. Mods that are not there are listed so that you can ask the host for them.
+- **From Modrinth.** Hopline asks Modrinth's API for the exact files by their SHA-512 hash, downloads them from Modrinth and checks the hash again.
+- **Mods that are not on Modrinth.** Hopline does not download them. A button opens CurseForge's search for that mod in your browser, and you download the file yourself. From then on, and only while that screen is open, Hopline checks the jars in your Downloads folder that have the same size. It takes one only if its SHA-512 hash is the one of the host's file, so it also works with a file the host sends you. Nothing in that folder is changed.
 - **When it happens.** Your mods folder changes when you close the game. Hopline starts no other program to do it. Windows does not let a running game delete its own mods, so there the new version of a mod is written over the old file, which keeps its name. Only if you undo a change that added a mod does Hopline tell you which file to delete.
 - **Undo.** Hopline's settings, Mods, undoes the last change. There you can also pack your mods into a `.mrpack` file for a friend.
 

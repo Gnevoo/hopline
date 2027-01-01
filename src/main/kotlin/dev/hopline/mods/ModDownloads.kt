@@ -19,7 +19,7 @@ internal class ModDownloads(private val modrinth: ModrinthFiles, private val cha
         }
     }
 
-    /** Downloads [mods], checks every byte and leaves them ready for when the game closes. All or nothing. */
+    /** Gets [mods] from Modrinth or from the file the player downloaded, checks every byte and leaves them ready for when the game closes. All or nothing. */
     fun fetch(mods: List<PlannedMod>, from: String, isCancelled: () -> Boolean, onBytes: (total: Long) -> Unit) {
         var total = 0L
         val ready = mods.map { planned ->
@@ -27,8 +27,9 @@ internal class ModDownloads(private val modrinth: ModrinthFiles, private val cha
             val file = changes.stagedFile(mod.sha512)
             if (!isComplete(file, mod)) {
                 val before = total
-                val url = planned.url ?: throw IOException("${mod.name} cannot be downloaded")
-                modrinth.open(url).use { save(it, mod, file, isCancelled) { bytes -> onBytes(before + bytes) } }
+                val input = planned.file?.let { Files.newInputStream(it) }
+                    ?: modrinth.open(planned.url ?: throw IOException("${mod.name} cannot be downloaded"))
+                input.use { save(it, mod, file, isCancelled) { bytes -> onBytes(before + bytes) } }
             }
             total += mod.size
             onBytes(total)
