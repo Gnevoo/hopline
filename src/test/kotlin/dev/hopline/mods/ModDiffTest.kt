@@ -20,6 +20,13 @@ class ModDiffTest {
     }
 
     @Test
+    fun `only missing mods with content keep a player out`() {
+        val list = InstalledMods.markNeeded(listOfMods(shared("create", "6"), shared("other", "2"), shared("nested", "1"), shared("zoom", "1")), setOf("create", "other", "nested"))
+        val wanted = ModDiff.changes(list, listOf(installed(folder, "other", "1")), emptySet())
+        assertEquals(listOf("create"), ModDiff.neededToJoin(wanted) { setOf("minecraft", "other", "nested") }.map { it.id })
+    }
+
+    @Test
     fun `a library is only changed when it is older or missing`() {
         val mine = listOf(installed(folder, "newer", "2.0.0"), installed(folder, "older", "1.0.0"))
         val list = listOfMods(
