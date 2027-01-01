@@ -14,7 +14,7 @@ import java.util.Base64
 
 /**
  * A file a change puts in the mods folder ([target]) or takes out of it. [stored]: where it is while it is not there.
- * [byHand]: the player has to delete it, because Windows locks the jars of a running game; [stored] is a copy.
+ * [byHand]: the player has to delete it, because Windows locks the jars of a running game and no new file takes its place.
  */
 internal data class MovedMod(
     val ids: List<String>,
@@ -37,13 +37,13 @@ internal data class ModChangeSet(
 /**
  * The changes to the mods folder: they wait in [root] until the game is closed, and the jars they replace stay there so
  * that they can be put back. One [ModChangeSet] can be waiting at a time; a new one joins it. The game itself moves the
- * files while it closes: no other program is started. Where the jars of a running game are locked, the new ones are put in
- * and the player deletes the old ones: see [toDelete].
+ * files while it closes: no other program is started. Where the jars of a running game are locked, the new version of a mod is
+ * written over the old file, which keeps its name; one that goes without a new version is deleted by the player: see [toDelete].
  */
 internal class ModChanges(
     private val root: Path,
     private val modsFolder: () -> Path,
-    /** Windows locks the jars of a running game: they cannot be moved nor deleted before it has closed completely. */
+    /** Windows locks the jars of a running game: they cannot be moved nor deleted until it has closed completely, only written. */
     private val jarsAreLocked: Boolean = System.getProperty("os.name").orEmpty().startsWith("Windows"),
     private val now: () -> Long = System::currentTimeMillis,
 ) {
@@ -84,15 +84,18 @@ internal class ModChanges(
         val removed = removedBefore + ready.flatMap { it.first.replaces }.distinct()
             .filter { jar -> removedBefore.none { it.target == jar.file.toString() } }
             .map { leaving(MovedMod(it.ids, it.name, it.version, "", it.file.toString()), id) }
-        val leaving = removed.filter { !it.byHand }.map { Paths.get(it.target) }.toSet()
+        val leaving = if (jarsAreLocked) emptySet() else removed.map { Paths.get(it.target) }.toSet()
+        val taken = kept.map { it.target }.toHashSet()
         val names = kept.map { Paths.get(it.target).fileName.toString().lowercase() }.toHashSet()
         val folder = modsFolder()
         val added = kept + ready.map { (change, file) ->
-            val name = ModFileNames.free(change.mod.file) { name ->
+            val over = if (jarsAreLocked) change.replaces.map { it.file.toString() }.firstOrNull { it !in taken } else null
+            val target = over ?: folder.resolve(ModFileNames.free(change.mod.file) { name ->
                 name.lowercase() in names || folder.resolve(name).let { Files.exists(it) && it !in leaving }
-            }
-            names.add(name.lowercase())
-            MovedMod(change.mod.ids, change.mod.name, change.mod.version, file.toString(), folder.resolve(name).toString())
+            }).toString()
+            taken.add(target)
+            names.add(Paths.get(target).fileName.toString().lowercase())
+            MovedMod(change.mod.ids, change.mod.name, change.mod.version, file.toString(), target)
         }
         wait(ModChangeSet(id, from, added, removed))
     }
@@ -104,7 +107,7 @@ internal class ModChanges(
         val id = newId()
         val removed = last.added.filter { Files.exists(Paths.get(it.target)) }
             .map { leaving(it, id) }
-        val leaving = removed.filter { !it.byHand }.map { it.target }.toSet()
+        val leaving = removed.map { it.target }.toSet()
         val added = last.removed.filter { Files.exists(Paths.get(it.stored)) && (it.target in leaving || !Files.exists(Paths.get(it.target))) }
         if (removed.isEmpty() && added.isEmpty()) {
             state.history = state.history.orEmpty().dropLast(1)
@@ -118,14 +121,14 @@ internal class ModChanges(
     @Synchronized
     fun cancelPending() {
         Files.deleteIfExists(root.resolve(ModChangeHelper.PENDING))
-        val copies = state.pending?.removed.orEmpty().filter { it.byHand }.map { Paths.get(it.stored) }
+        val copies = if (jarsAreLocked) state.pending?.removed.orEmpty().map { Paths.get(it.stored) } else emptyList()
         state.pending = null
         save()
         copies.forEach { Files.deleteIfExists(it) }
         deleteTree(root.resolve("downloads"))
     }
 
-    /** [mod] on its way out: moved when the game closes or, if it is locked until then, copied now for an undo. */
+    /** [mod] on its way out: moved when the game closes or, where it is locked, copied now for an undo. */
     private fun leaving(mod: MovedMod, id: Long): MovedMod {
         val file = Paths.get(mod.target)
         val stored = backup(id, file)
@@ -133,18 +136,23 @@ internal class ModChanges(
             Files.createDirectories(stored.parent)
             Files.copy(file, stored, StandardCopyOption.REPLACE_EXISTING)
         }
-        return mod.copy(stored = stored.toString(), byHand = jarsAreLocked)
+        return mod.copy(stored = stored.toString())
     }
 
     private fun newId(): Long = maxOf(now(), (state.history.orEmpty().maxOfOrNull { it.id } ?: 0L) + 1)
 
     private fun backup(id: Long, file: Path): Path = root.resolve("replaced").resolve(id.toString()).resolve(file.fileName.toString())
 
-    private fun wait(change: ModChangeSet) {
+    private fun wait(asked: ModChangeSet) {
         Files.createDirectories(root)
-        fun line(from: String, to: String) = listOf(from, to).joinToString("\t") { Base64.getEncoder().encodeToString(it.toByteArray(Charsets.UTF_8)) }
-        val lines = listOf(ModChangeHelper.HEADER) + change.removed.filter { !it.byHand }.map { line(it.target, it.stored) } +
-            change.added.map { line(it.stored, it.target) }
+        fun line(vararg paths: String) = paths.joinToString("\t") { Base64.getEncoder().encodeToString(it.toByteArray(Charsets.UTF_8)) }
+        val put = asked.added.map { it.target }.toSet()
+        val change = asked.copy(removed = asked.removed.map { it.copy(byHand = jarsAreLocked && it.target !in put) })
+        val copies = if (jarsAreLocked) change.removed.associate { it.target to it.stored } else emptyMap()
+        val (over, moved) = change.added.partition { it.target in copies }
+        val lines = listOf(ModChangeHelper.HEADER) +
+            (if (jarsAreLocked) emptyList() else change.removed.map { line(it.target, it.stored) }) +
+            moved.map { line(it.stored, it.target) } + over.map { line(it.stored, it.target, copies.getValue(it.target)) }
         state.pending = change
         save()
         replace(root.resolve(ModChangeHelper.PENDING), lines.joinToString("\n"))
@@ -187,18 +195,23 @@ internal class ModChanges(
         return outcome
     }
 
-    /**
-     * Moves the files when the game closes, inside the game itself.
-     */
+    /** Changes the files when the game closes, inside the game itself. */
     fun watchGame() {
         Files.createDirectories(root)
         Runtime.getRuntime().addShutdownHook(Thread({
             try {
-                if (pending() != null) ModChangeHelper.run(root)
+                if (pending() != null && worldIsSaved()) ModChangeHelper.run(root)
             } catch (e: Throwable) {
                 Hopline.LOG.warn("The mods will be changed another time: {}", e.toString())
             }
         }, "Hopline-Mod-Changes"))
+    }
+
+    /** A world that is still being saved may need the old jars. If it does not end, the change waits for the next time. */
+    private fun worldIsSaved(): Boolean {
+        val server = Thread.getAllStackTraces().keys.filter { it.name == "Server thread" }
+        server.forEach { it.join(SAVE_WAIT_MILLIS) }
+        return server.none { it.isAlive }
     }
 
     private fun load(): State = try {
@@ -227,5 +240,6 @@ internal class ModChanges(
     private companion object {
         const val STATE = "changes.json"
         const val KEPT_CHANGES = 5
+        const val SAVE_WAIT_MILLIS = 30_000L
     }
 }

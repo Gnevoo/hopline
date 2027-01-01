@@ -159,39 +159,57 @@ class ModChangesTest {
     }
 
     @Test
-    fun `where jars are locked the new ones go in and the player deletes the old ones`() {
+    fun `where jars are locked the new version is written over the old file`() {
         val old = installed(mods, "create", "5")
         val changes = open(locked = true)
         changes.queue("World", listOf(ready(changes, shared("create", "6"), old), ready(changes, shared("new", "1"))))
-        assertEquals(listOf(old.file), changes.toDelete())
+        assertEquals(emptyList(), changes.toDelete())
 
         var (next, outcome) = restart(locked = true)
         assertEquals(ModChanges.Outcome.DONE, outcome)
-        assertEquals(setOf("create-5.jar", "create-6.jar", "new-1.jar"), names(mods))
-        assertEquals(listOf(old.file), next.toDelete())
-        // It keeps saying so in the next games, until it is done.
-        assertEquals(listOf(old.file), open(locked = true).toDelete())
-        Files.delete(old.file)
+        assertEquals(setOf("create-5.jar", "new-1.jar"), names(mods))
+        assertEquals("create 6", String(Files.readAllBytes(old.file)))
         assertEquals(emptyList(), next.toDelete())
 
+        // The undo writes the old version back. Nothing takes the place of the mod that was added: the player deletes it.
         assertTrue(next.queueUndo())
-        assertEquals(setOf("create-6.jar", "new-1.jar"), next.toDelete().map { it.fileName.toString() }.toSet())
+        assertEquals(listOf("new-1.jar"), next.toDelete().map { it.fileName.toString() })
         next = restart(locked = true).also { outcome = it.second }.first
         assertEquals(ModChanges.Outcome.UNDONE, outcome)
+        assertEquals("create 5", String(Files.readAllBytes(old.file)))
+        // It keeps saying so in the next games, until it is done.
+        assertEquals(listOf("new-1.jar"), open(locked = true).toDelete().map { it.fileName.toString() })
         next.toDelete().forEach(Files::delete)
         assertEquals(setOf("create-5.jar"), names(mods))
-        assertEquals("create 5", String(Files.readAllBytes(old.file)))
         assertEquals(emptyList(), open(locked = true).toDelete())
     }
 
     @Test
-    fun `where jars are locked a new version with the same file name goes beside the old one`() {
-        val old = installed(mods, "a", "1")
+    fun `where jars are locked a second change before closing takes the place of the first`() {
+        val a = installed(mods, "a", "1")
         val changes = open(locked = true)
-        changes.queue("World", listOf(ready(changes, shared("a", "2", file = "a-1.jar"), old)))
-        assertEquals(ModChanges.Outcome.DONE, restart(locked = true).second)
-        assertEquals(setOf("a-1.jar", "a-1-2.jar"), names(mods))
-        assertEquals("a 1", String(Files.readAllBytes(old.file)))
+        changes.queue("One", listOf(ready(changes, shared("a", "2"), a), ready(changes, shared("b", "1"))))
+        changes.queue("Two", listOf(ready(changes, shared("a", "3"), a)))
+        val (next, _) = restart(locked = true)
+        assertEquals(setOf("a-1.jar", "b-1.jar"), names(mods))
+        assertEquals("a 3", String(Files.readAllBytes(a.file)))
+        next.queueUndo()
+        restart(locked = true)
+        assertEquals("a 1", String(Files.readAllBytes(a.file)))
+    }
+
+    @Test
+    fun `where jars are locked a change that fails writes the old contents back`() {
+        val a = installed(mods, "a", "1")
+        val b = installed(mods, "b", "1")
+        val changes = open(locked = true)
+        val gone = ready(changes, shared("b", "2"), b)
+        changes.queue("World", listOf(ready(changes, shared("a", "2"), a), ready(changes, shared("c", "1")), gone))
+        Files.delete(gone.second)
+        assertEquals(ModChanges.Outcome.FAILED, restart(locked = true).second)
+        assertEquals(setOf("a-1.jar", "b-1.jar"), names(mods))
+        assertEquals("a 1", String(Files.readAllBytes(a.file)))
+        assertEquals("b 1", String(Files.readAllBytes(b.file)))
     }
 
     @Test
@@ -219,15 +237,16 @@ class ModChangesTest {
     }
 
     @Test
-    fun `where jars are locked the game puts the new ones in while it closes`() {
+    fun `where jars are locked the game writes the new ones while it closes`() {
         val old = jar(installed(mods, "a", "1"))
         val changes = open(locked = true)
         changes.queue("W\u00f6rld \u0141", listOf(ready(changes, shared("a", "2"), old)))
         play(old.file, locked = true)
-        assertEquals(setOf("a-1.jar", "a-2.jar"), names(mods))
+        assertEquals(setOf("a-1.jar"), names(mods))
+        assertEquals("a 2", String(Files.readAllBytes(old.file)))
         val next = open(locked = true)
         assertEquals(ModChanges.Outcome.DONE, next.settle()?.first)
-        assertEquals(listOf(old.file), next.toDelete())
+        assertEquals(emptyList(), next.toDelete())
     }
 
     @Test
