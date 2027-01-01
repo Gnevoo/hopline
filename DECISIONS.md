@@ -29,9 +29,14 @@ Compared in December 2026:
   `stonecutter.properties.toml`.
 - **Java toolchains** per version: 17 for 1.17.1-1.20.4 (1.17.1 is compiled for Java 16), 21 for 1.20.5–1.21.x, 25 for 26.x. Gradle runs on 25.
 - **Fast builds:** Gradle daemon and build cache on; `./gradlew :<version>-<loader>:build` builds one combo.
-- **CI** (`.github/workflows/build.yml`): a matrix job per combo (12), each runs `build` (compile + tests).
+- **GitHub compiles only to release** (`.github/workflows/release.yml`, user decision 2027-01-01): every combo once, when a
+  version is published. Commits, branches and pull requests build nothing; test the combo you touched locally. Six jobs
+  share the combos and keep each finished one, so "Re-run failed jobs" compiles only what failed.
 
 ## 3. Maven artifacts for PermaLAN
+
+Each GitHub release carries them in `hopline-maven-<version>.zip`, which is what PermaLAN's release downloads: a released
+Hopline is never compiled again.
 
 Each combo publishes `dev.hopline:hopline-<loader>-<mc>:<version>` (the same jar players install, plus
 sources). `./gradlew publishToMavenLocal` for local work; `./gradlew publish` also writes a file
