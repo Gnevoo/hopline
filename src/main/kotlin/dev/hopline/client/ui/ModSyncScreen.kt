@@ -2,6 +2,8 @@
 package dev.hopline.client.ui
 
 import dev.hopline.Hopline
+import dev.hopline.api.sync.HostLink
+import dev.hopline.api.sync.ModFileSources
 import dev.hopline.compat.closeGame
 import dev.hopline.mods.CancelledDownload
 import dev.hopline.mods.ModChange
@@ -17,12 +19,13 @@ import net.minecraft.network.chat.Component
 
 /**
  * What would be installed to play in a world, before anything is downloaded: each mod, its size and whether Modrinth
- * has that very file. What it does not have is only listed. Where the old jars cannot be replaced while the game runs, it
+ * has that very file. What it does not have is only listed, unless the host gives it through another mod. Where the old jars cannot be replaced while the game runs, it
  * ends with the files the player has to delete.
  */
 internal class ModSyncScreen(
     private val from: String,
     private val wanted: List<ModChange>,
+    private val host: HostLink?,
     private val onBack: () -> Unit,
     private val onSkip: (() -> Unit)?,
 ) : HoplineScreen(Component.translatable("hopline.mods.title")) {
@@ -43,7 +46,7 @@ internal class ModSyncScreen(
     private var downloaded = 0L
 
     private val chosen: List<PlannedMod>
-        get() = plan.filter { it.origin == ModOrigin.MODRINTH }
+        get() = plan.filter { it.origin != ModOrigin.NONE }
 
     override fun init() {
         if (!started) {
@@ -112,7 +115,7 @@ internal class ModSyncScreen(
         }, "Hopline-Mod-Sync").apply { isDaemon = true }.start()
     }
 
-    private fun downloads() = ModDownloads(ModrinthFiles(), ModSync.changes)
+    private fun downloads() = ModDownloads(ModrinthFiles(), ModSync.changes, host, ModFileSources.all())
 
     private fun look() {
         step = Step.LOOKING
@@ -149,9 +152,12 @@ internal class ModSyncScreen(
         Step.UNREACHABLE -> listOf(Component.translatable("hopline.mods.unreachable") to ERROR)
         Step.REVIEW -> {
             val none = plan.count { it.origin == ModOrigin.NONE }
+            val given = plan.count { it.origin == ModOrigin.HOST }
             listOfNotNull(
                 Component.translatable("hopline.mods.review", from, chosen.size, size(chosen.sumOf { it.change.mod.size })) to MUTED,
-                if (none > 0) Component.translatable("hopline.mods.unavailable", none) to AMBER else null,
+                if (given > 0) Component.translatable("hopline.mods.unverified", given) to HoplineUi.ORANGE else null,
+                if (none == 0) null
+                else Component.translatable(if (ModFileSources.all().isEmpty()) "hopline.mods.needs_sync" else "hopline.mods.not_given", none) to AMBER,
             )
         }
         Step.DOWNLOADING -> listOf(Component.translatable("hopline.mods.downloading") to MUTED)
@@ -199,6 +205,7 @@ internal class ModSyncScreen(
             guiGraphics.drawString(font, font.ellipsize(mod.name, column() - font.width(size) - 14), left + 4, y + 3, TEXT, false)
             val (key, color) = when (planned.origin) {
                 ModOrigin.MODRINTH -> "hopline.mods.origin.modrinth" to GOOD
+                ModOrigin.HOST -> "hopline.mods.origin.host" to HoplineUi.ORANGE
                 ModOrigin.NONE -> "hopline.mods.origin.none" to AMBER
             }
             val origin = Component.translatable(key).string

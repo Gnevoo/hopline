@@ -147,6 +147,18 @@ Stable API for add-on routes (another way to reach a host, e.g. an add-on mod). 
 - `dev.hopline.compat.multiLineLabel` — creates a `MultiLineLabel` with the constructor of the running version.
 - `dev.hopline.compat.latencyMs` — `ServerPlayer.latencyMs()`: the player's ping in milliseconds.
 
+
+## dev.hopline.api.net, dev.hopline.api.settings and dev.hopline.api.sync
+
+For a mod that gives friends the files Modrinth does not have. No Minecraft classes and no Kotlin function types.
+
+- `dev.hopline.api.net.GameConnections` — `register` a listener for each TCP connection to the shared world's port, before Minecraft adds its handlers.
+- `dev.hopline.api.settings.SettingsToggles` — adds a yes or no to Hopline's settings (`register`).
+- `dev.hopline.api.settings.SettingsToggle` — that yes or no (`id`, `order`, `titleKey`, `descriptionKey`, `get`, `set`).
+- `dev.hopline.api.sync.ModFileSources` — `register` a source; on the host, `hostSecret` and `hostFiles` (only what the player shares; blocking).
+- `dev.hopline.api.sync.ModFileSource` — gets files from the host (`available`, `fetch`; both block). Hopline copies each file, checks its SHA-512 and installs it.
+- `dev.hopline.api.sync.HostLink` — the host a guest is about to join (`address`, `secret`).
+
 ## dev.hopline.invite
 
 - `dev.hopline.invite.InviteScheme` — one kind of invite code (`prefix`, `nameOf`, `join`, `ping`, server-list callbacks); implement it to register your own invite codes.

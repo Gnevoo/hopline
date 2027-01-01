@@ -6,6 +6,8 @@ import dev.hopline.client.HoplineClient
 import dev.hopline.compat.connectToServer
 import dev.hopline.compat.otherServerData
 import dev.hopline.compat.serverAddress
+import dev.hopline.api.sync.HostLink
+import dev.hopline.api.sync.ModFileSources
 import dev.hopline.compat.show
 import dev.hopline.invite.HopInvite
 import dev.hopline.join.ActiveTunnel
@@ -21,6 +23,7 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.TitleScreen
 import net.minecraft.network.chat.Component
+import java.net.InetSocketAddress
 import java.util.concurrent.CompletableFuture
 
 /** Connecting to a `hop1:` invite: tries the host's transports, then hands the address to vanilla. */
@@ -93,8 +96,8 @@ internal class HoplineJoinScreen(
                     return@execute
                 }
                 if (missing.isEmpty()) return@execute enter(route)
-                mc.show(ModSync.screen(
-                    worldName, missing, source = null,
+                mc.show(ModSyncScreen(
+                    worldName, missing, HostLink(InetSocketAddress(route.host, route.port), ModFileSources.secretOf(invite.room)),
                     onBack = {
                         route.close()
                         mc.show(parent)

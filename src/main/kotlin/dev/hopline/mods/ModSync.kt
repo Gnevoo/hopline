@@ -39,7 +39,7 @@ object ModSync {
     @JvmStatic
     @Suppress("UNUSED_PARAMETER")
     fun screen(from: String, wanted: List<ModChange>, source: ModSource?, onBack: () -> Unit, onSkip: (() -> Unit)?): Screen =
-        ModSyncScreen(from, wanted, onBack, onSkip)
+        ModSyncScreen(from, wanted, null, onBack, onSkip)
 
     /** Opens the mods folder and a text with the files to delete there: the player reads it once the game is closed. */
     internal fun openToDelete() {

@@ -2,6 +2,8 @@
 package dev.hopline.client.ui
 
 import dev.hopline.HoplineHooks
+import dev.hopline.api.settings.SettingsToggle
+import dev.hopline.api.settings.SettingsToggles
 import dev.hopline.client.HoplineClient
 import dev.hopline.client.settings.SettingsPage
 import dev.hopline.client.settings.SettingsPages
@@ -40,6 +42,7 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
                 .tooltip(Tooltip.create(Component.translatable("hopline.mods.tools.tooltip"))).build()
         }))
         rows.add(Row(null, { x, y, w -> shareModsToggle(x, y, w) }))
+        for (toggle in SettingsToggles.sorted()) rows.add(Row(null, { x, y, w -> addedToggle(x, y, w, toggle) }))
         val world = HoplinePlayers.current()
         val server = Minecraft.getInstance().singleplayerServer
         // A world another mod took over while it was open (now permanent, with PermaLAN) has its settings there.
@@ -163,6 +166,17 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
             pressed.message = label()
         }.bounds(x, y, width, BUTTON_HEIGHT)
             .tooltip(Tooltip.create(Component.translatable("hopline.settings.share_mods.tooltip")))
+            .build()
+    }
+
+    private fun addedToggle(x: Int, y: Int, width: Int, toggle: SettingsToggle): Button {
+        fun label(): Component =
+            Component.translatable(if (toggle.get.asBoolean) "hopline.settings.toggle.on" else "hopline.settings.toggle.off", Component.translatable(toggle.titleKey))
+        return Button.builder(label()) { pressed ->
+            toggle.set.accept(!toggle.get.asBoolean)
+            pressed.message = label()
+        }.bounds(x, y, width, BUTTON_HEIGHT)
+            .tooltip(Tooltip.create(Component.translatable(toggle.descriptionKey)))
             .build()
     }
 

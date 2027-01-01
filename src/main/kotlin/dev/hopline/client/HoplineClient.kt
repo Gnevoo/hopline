@@ -257,6 +257,7 @@ object HoplineClient {
             port = server.port,
             keyDir = keyDir,
         )
+        server.connection?.let(dev.hopline.api.net.GameConnections::watch)
         if (HoplinePlayers.current() == null) {
             val levelId = levelIdOf(server)
             if (levelId != null) {

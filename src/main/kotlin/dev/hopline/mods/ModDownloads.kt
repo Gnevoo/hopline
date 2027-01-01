@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.mods
 
+import dev.hopline.Hopline
+import dev.hopline.api.sync.HostLink
+import dev.hopline.api.sync.ModFileSource
 import dev.hopline.util.toHex
 import java.io.IOException
 import java.io.InputStream
@@ -9,14 +12,38 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
-internal class ModDownloads(private val modrinth: ModrinthFiles, private val changes: ModChanges) {
-    /** Which of [wanted] Modrinth has. Throws when Modrinth cannot be asked. */
+/** [host]: who gives what Modrinth does not have, through one of [sources]; null when it is not known. */
+internal class ModDownloads(
+    private val modrinth: ModrinthFiles,
+    private val changes: ModChanges,
+    private val host: HostLink? = null,
+    private val sources: List<ModFileSource> = emptyList(),
+) {
+    /** Where each of [wanted] comes from. Throws when Modrinth cannot be asked. */
     fun plan(wanted: List<ModChange>): List<PlannedMod> {
         val urls = modrinth.find(wanted.map { it.mod.sha512 })
+        val given = givenByHost(wanted.map { it.mod }.filter { it.sha512 !in urls })
         return wanted.map { change ->
-            val url = urls[change.mod.sha512]
-            PlannedMod(change, if (url != null) ModOrigin.MODRINTH else ModOrigin.NONE, url)
+            val hash = change.mod.sha512
+            when {
+                hash in urls -> PlannedMod(change, ModOrigin.MODRINTH, url = urls[hash])
+                hash in given -> PlannedMod(change, ModOrigin.HOST, source = given[hash])
+                else -> PlannedMod(change, ModOrigin.NONE)
+            }
         }
+    }
+
+    private fun givenByHost(mods: List<SharedMod>): Map<String, ModFileSource> {
+        val given = HashMap<String, ModFileSource>()
+        if (host == null || mods.isEmpty()) return given
+        for (source in sources) {
+            try {
+                source.available(host, mods).forEach { if (it !in given) given[it] = source }
+            } catch (e: Exception) {
+                Hopline.LOG.warn("The host's files could not be asked for: {}", e.toString())
+            }
+        }
+        return given
     }
 
     /** Downloads [mods], checks every byte and leaves them ready for when the game closes. All or nothing. */
@@ -27,8 +54,13 @@ internal class ModDownloads(private val modrinth: ModrinthFiles, private val cha
             val file = changes.stagedFile(mod.sha512)
             if (!isComplete(file, mod)) {
                 val before = total
-                val url = planned.url ?: throw IOException("${mod.name} cannot be downloaded")
-                modrinth.open(url).use { save(it, mod, file, isCancelled) { bytes -> onBytes(before + bytes) } }
+                if (planned.source != null && host != null) {
+                    val given = planned.source.fetch(host, mod, { isCancelled() }, { bytes -> onBytes(before + bytes.coerceIn(0, mod.size)) })
+                    Files.newInputStream(given).use { save(it, mod, file, isCancelled) {} }
+                } else {
+                    val url = planned.url ?: throw IOException("${mod.name} cannot be downloaded")
+                    modrinth.open(url).use { save(it, mod, file, isCancelled) { bytes -> onBytes(before + bytes) } }
+                }
             }
             total += mod.size
             onBytes(total)

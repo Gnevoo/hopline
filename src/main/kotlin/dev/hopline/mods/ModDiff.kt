@@ -56,8 +56,11 @@ enum class ModOrigin {
     /** Modrinth has this very file. */
     MODRINTH,
 
+    /** The host gives it through another mod (`dev.hopline.api.sync`): nobody else has checked it. */
+    HOST,
+
     /** Nowhere to get it from: the player has to ask for it. */
     NONE,
 }
 
-data class PlannedMod(val change: ModChange, val origin: ModOrigin, internal val url: String? = null)
+data class PlannedMod(val change: ModChange, val origin: ModOrigin, internal val url: String? = null, internal val source: dev.hopline.api.sync.ModFileSource? = null)

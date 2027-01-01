@@ -2,6 +2,8 @@
 package dev.hopline.mods
 
 import com.sun.net.httpserver.HttpServer
+import dev.hopline.api.sync.HostLink
+import dev.hopline.api.sync.ModFileSource
 import dev.hopline.util.parseJson
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -11,6 +13,8 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.function.BooleanSupplier
+import java.util.function.LongConsumer
 import java.util.zip.ZipFile
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -62,6 +66,37 @@ class ModDownloadsTest {
         val plan = downloads.plan(listOf(a, b).map { ModChange(it, emptyList()) })
         assertEquals(listOf(ModOrigin.MODRINTH, ModOrigin.NONE), plan.map { it.origin })
         assertFailsWith<IOException> { downloads.fetch(plan, "World", { false }) {} }
+        assertNull(changes.pending())
+    }
+
+    /** A host that gives [files], each written as [content] says. */
+    private fun host(vararg files: SharedMod, content: (SharedMod) -> String = { "${it.id} ${it.version}" }) = object : ModFileSource {
+        override fun available(link: HostLink, mods: List<SharedMod>): Set<String> =
+            files.map { it.sha512 }.toSet().intersect(mods.map { it.sha512 }.toSet())
+
+        override fun fetch(link: HostLink, mod: SharedMod, isCancelled: BooleanSupplier, onBytes: LongConsumer): Path =
+            root.resolve("given.tmp").also { Files.write(it, content(mod).toByteArray()) }.also { onBytes.accept(mod.size) }
+    }
+
+    private val link = HostLink(InetSocketAddress("127.0.0.1", 1), ByteArray(32))
+
+    @Test
+    fun `the host gives only what Modrinth does not have`() {
+        val a = publish(shared("a", "1"))
+        val b = shared("b", "1")
+        val c = shared("c", "1")
+        val downloads = ModDownloads(modrinth(), changes, link, listOf(host(a, b)))
+        val plan = downloads.plan(listOf(a, b, c).map { ModChange(it, emptyList()) })
+        assertEquals(listOf(ModOrigin.MODRINTH, ModOrigin.HOST, ModOrigin.NONE), plan.map { it.origin })
+        downloads.fetch(plan.take(2), "World", { false }) {}
+        assertEquals(setOf("a", "b"), changes.pending()!!.added.map { it.name }.toSet())
+    }
+
+    @Test
+    fun `a file of the host that is not the announced one is not installed`() {
+        val b = shared("b", "1")
+        val downloads = ModDownloads(modrinth(), changes, link, listOf(host(b) { "b 2" }))
+        assertFailsWith<IOException> { downloads.fetch(downloads.plan(listOf(ModChange(b, emptyList()))), "World", { false }) {} }
         assertNull(changes.pending())
     }
 
