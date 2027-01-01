@@ -410,18 +410,10 @@ it trusts.
   packets do not arrive and the likely causes. Hopline cannot see what drops them (firewall, antivirus or router), so it
   does not claim to know. Nothing is sent anywhere.
 
-## Mod downloads within CurseForge's rules (2026-12-31)
+## Mod downloads are out (2027-01-01)
 
-CurseForge held 1.3.0, and 1.3.1 without the mod downloads went through. This replaces what "Getting a world's mods" says
-about these points ([rules](https://support.curseforge.com/support/solutions/articles/9000305672-code-and-file-safety-policy)):
-
-- **The host's mod list is shared only if the host turns it on** (`ModSharing`, off by default). Otherwise the answer to a
-  guest is "not shared", so that the guest does not wait, and the mods are not even read.
-- **Hopline itself downloads only from Modrinth**, and its addresses are fixed in the code. A mod built on Hopline may hand
-  over other files (`ModSource`; PermaLAN, from the world's cloud): they are marked as not verified and left out unless the
-  player turns them on.
-- **Nothing executable is written to the disk.** The files are moved in a shutdown hook of the game itself. Only on Windows,
-  and only when a jar has to be replaced (it is locked until the game is gone), the game's Java runs `ModChangeHelper`
-  straight from Hopline's installed jar, which is never one of the files that change. When Hopline has no jar of its own
-  (inside another mod's jar) the new file goes in beside the old one and the player is told which files to delete.
-- The mod's page has to explain all of this when a version with it is published.
+- CurseForge held 1.3.0 and 1.3.3, the two versions with mod downloads, for manual review, and let 1.3.1 and 1.3.2
+  through without them. Asking for consent and explaining the feature in the page, as 1.3.3 did, did not avoid the
+  hold. The feature is left out so that the rest of Hopline can be released.
+- It is kept whole, with its decisions, in the branch `feat/mod-downloads`. "Getting a world's mods" above describes it.
+- `ModSync`, `ModChange` and `ModSource` stay as empty shells: PermaLAN calls them.

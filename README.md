@@ -41,23 +41,11 @@ The Europe relay is donated by [Jesús Rodríguez (@Jelosus2)](https://github.co
 - **Add-on routes**: other mods can add ways to connect (Transport API); first one: Hopline Steam.
 - **Server list status**: saved invites show whether the host is online, with the real ping.
 - **Live `/ping`**: the `/ping`, `/ping <player>` and `/ping all` commands measure real round-trip time.
-- **Get the mods you are missing**: when you join a friend, Hopline can show the mods you lack and, if you agree, download them from Modrinth. See [Mod downloads](#mod-downloads).
 - **Mod conflict warnings**: warns about mods that conflict with LAN hosting (for example, other LAN or tunnel mods).
 - **Non-premium friends can join**: each player name keeps its own identity (and inventory), even when the world switches between online and offline mode.
 - **Skins**: `/skin <name>`, `/skin url <https link> [slim|classic]` and `/skin reset`; premium skins load automatically.
 - **Optional passwords**: off by default; the host turns on player passwords, and resets them, in Hopline's settings (in PermaLAN's world settings for a permanent world).
 - **Fabric and NeoForge, plus Forge from 1.12.2 to 1.20.1**.
-
-## Mod downloads
-
-If a friend does not have the host's mods, Hopline can help them get the same ones.
-
-- **The host decides.** "Share my mod list" is in Hopline's settings and is off until you turn it on. When it is on, anyone with your invite is told which mods you have: names, versions, file names, sizes and hashes. Nothing else is sent, and it goes encrypted to that friend.
-- **The friend decides too.** Before anything is downloaded, a screen lists every mod with its size. Nothing is installed without pressing Install.
-- **From Modrinth.** Hopline asks Modrinth's API for the exact files by their SHA-512 hash, downloads them from Modrinth and checks the hash again. Mods that are not there are listed so that you can ask the host for them.
-- **From a permanent world's cloud, only with PermaLAN.** If the host uploaded a mod that is not on Modrinth to the world's own cloud, it is offered as "Not verified", with a warning, and stays out unless the friend turns it on.
-- **When it happens.** Your mods folder changes when you close the game. Windows does not let a running game replace its own mods, so there, only when a mod changes version, Hopline runs a small part of its own jar with the game's Java for a moment after the game closes. It moves those files and ends; its log is `hopline/mods/helper.log`.
-- **Undo.** Hopline's settings, Mods, undoes the last change. There you can also pack your mods into a `.mrpack` file for a friend.
 
 ## Compared with similar mods
 

@@ -169,14 +169,14 @@ other version has it.
 
 ## dev.hopline.mods
 
-Getting the mods somebody else plays with. Hopline checks that every file is the announced one (SHA-512); whoever hands it
-a list answers for where that list comes from.
+The mods a game has, to compare them between players. Mod downloads are out of this version: what was public about them
+is still here so that mods built on Hopline keep compiling and loading, but it does nothing.
 
-- `dev.hopline.mods.ModSync` — `missing(list)`: what this game lacks from a list; `screen(from, wanted, source, onBack, onSkip)`: the screen that reviews and installs it; `onModrinth(mods)`: which files Modrinth has (blocking).
+- `dev.hopline.mods.ModSync` — `missing(list)`: always empty; `onModrinth(mods)`: always throws `IOException`; `screen(from, wanted, source, onBack, onSkip)`: throws `UnsupportedOperationException`.
 - `dev.hopline.mods.SharedModList` — the mods somebody plays with (`minecraft`, `loader`, `loaderVersion`, `mods`), with `toJson` and a `fromJson` that checks every field and returns null for anything else.
 - `dev.hopline.mods.SharedMod` — one file of that list (`ids`, `id`, `name`, `version`, `file`, `size`, `sha512`, `sha1`, `library`).
 - `dev.hopline.mods.ModChange` — a mod to add, or to change when `replaces` is not empty.
-- `dev.hopline.mods.ModSource` — where to get files Modrinth does not have (`has`, `open`); the player is warned that nobody has checked them.
+- `dev.hopline.mods.ModSource` — where another mod keeps files Modrinth does not have (`has`, `open`); nothing reads from it.
 - `dev.hopline.mods.InstalledMods` — this game's own mods (`shared`, `jars`); `shared` reads every jar the first time.
 - `dev.hopline.mods.InstalledJar` — a mod jar of this game (`ids`, `id`, `name`, `version`, `file`, `clientOnly`).
 - `dev.hopline.mods.KnownMods` — ids of mods that need no comparing between players (`OWN`, `CLIENT_ONLY`, `LIBRARIES`).
