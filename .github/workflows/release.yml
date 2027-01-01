@@ -15,10 +15,26 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-test
 
 jobs:
+  # A jar that a running Java has open, changed by that same Java while it closes. Only on Windows are they locked
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - shell: bash
+        run: |
+          for home in "$JAVA_HOME_8_X64" "$JAVA_HOME_17_X64" "$JAVA_HOME_21_X64" "$JAVA_HOME_25_X64"; do
+            rm -rf out && mkdir out
+            "$home/bin/javac" -encoding UTF-8 -d out src/main/java/dev/hopline/mods/apply/ModChangeHelper.java .github/windows/WindowsCheck.java
+            "$home/bin/java" -cp out WindowsCheck
+          done
+
   test-upload:
+    needs: windows
+    if: inputs.upload
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
