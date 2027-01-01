@@ -2,19 +2,23 @@
 package dev.hopline.mods.apply;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Moves mod files while the game closes. {@code pending.txt} has one "from[tab]to" per line, both Base64 of the UTF-8 path,
- * after a header; {@code result.txt} says afterwards how it went.
+ * Changes the mod files while the game closes. After a header, {@code pending.txt} has one change per line, its paths in
+ * Base64 of UTF-8 and split by tabs: "from, to" moves a file, and "from, to, copy" writes the contents of from over to, of
+ * which there is a copy. {@code result.txt} says afterwards how it went.
  */
 public final class ModChangeHelper {
     public static final String PENDING = "pending.txt";
@@ -32,15 +36,21 @@ public final class ModChangeHelper {
         List<Path[]> done = new ArrayList<>();
         try {
             for (Path[] move : read(pending)) {
-                move(move[0], move[1]);
-                done.add(move);
+                if (move.length == 3) {
+                    done.add(move); // before it starts: a write that fails halfway has to be undone too
+                    writeOver(move[0], move[1]);
+                } else {
+                    move(move[0], move[1]);
+                    done.add(move);
+                }
             }
         } catch (Exception e) {
             outcome = "failed " + e;
             Collections.reverse(done);
             for (Path[] move : done) {
                 try {
-                    move(move[1], move[0]);
+                    if (move.length == 3) writeOver(move[2], move[1]);
+                    else move(move[1], move[0]);
                 } catch (Exception undo) {
                     outcome += "; could not put back " + move[0] + ": " + undo;
                 }
@@ -58,13 +68,28 @@ public final class ModChangeHelper {
         for (String line : lines.subList(1, lines.size())) {
             if (line.isEmpty()) continue;
             String[] parts = line.split("\t");
-            moves.add(new Path[] {path(parts[0]), path(parts[1])});
+            Path[] paths = new Path[parts.length];
+            for (int i = 0; i < parts.length; i++) paths[i] = path(parts[i]);
+            moves.add(paths);
         }
         return moves;
     }
 
     private static Path path(String encoded) {
         return Paths.get(new String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Windows does not let anyone move or delete a jar that Java has open, but it does let its contents be written. All of
+     * the new contents are in memory before the first byte is written.
+     */
+    private static void writeOver(Path from, Path to) throws IOException {
+        ByteBuffer contents = ByteBuffer.wrap(Files.readAllBytes(from));
+        try (FileChannel file = FileChannel.open(to, StandardOpenOption.WRITE)) {
+            while (contents.hasRemaining()) file.write(contents);
+            file.truncate(contents.limit());
+            file.force(true);
+        }
     }
 
     private static void move(Path from, Path to) throws IOException {

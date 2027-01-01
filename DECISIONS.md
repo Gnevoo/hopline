@@ -421,6 +421,10 @@ about these points ([rules](https://support.curseforge.com/support/solutions/art
   from its API or Modrinth's, so files from a PermaLAN world's cloud are out: `ModSource` stays so that PermaLAN compiles,
   but nothing reads from it. What Modrinth does not have is only listed.
 - **No other program is started** (2027-01-01) and nothing executable is written outside the mods folder. The files are moved
-  in a shutdown hook of the game itself. On Windows, where the jars of a running game are locked, the new file goes in beside
-  the old one and the player is told which files to delete. 1.3.3 ran a Java process there to do it.
+  in a shutdown hook of the game itself. 1.3.3 ran a Java process on Windows to do it.
+- **On Windows the new version is written over the old jar** (2027-01-01). Java opens its jars there without allowing anyone to
+  move or delete them, but it does allow writing, so the file keeps its old name with the new contents. The old contents are
+  copied first to `hopline/mods/replaced`, and go back if something fails. It waits for the world to be saved. A game killed
+  in the middle of the write leaves that jar broken: the copy in `replaced` is the way back. A mod that goes without a new
+  version (undoing one that was added) still has to be deleted by the player.
 - The mod's page has to explain all of this when a version with it is published.

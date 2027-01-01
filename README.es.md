@@ -55,7 +55,7 @@ Si un amigo no tiene los mods del anfitrión, Hopline puede ayudarle a conseguir
 - **Decide el anfitrión.** "Compartir mi lista de mods" está en los ajustes de Hopline y viene desactivado. Si lo activas, quien tenga tu invitación sabrá qué mods tienes: nombres, versiones, nombres de archivo, tamaños y hashes. No se envía nada más, y va cifrado hasta ese amigo.
 - **También decide el amigo.** Antes de descargar nada, una pantalla enseña cada mod con su tamaño. No se instala nada sin pulsar Instalar.
 - **Desde Modrinth.** Hopline pide a la API de Modrinth los archivos exactos por su hash SHA-512, los descarga de Modrinth y vuelve a comprobar el hash. Los mods que no están ahí aparecen en la lista para que se los pidas al anfitrión.
-- **Cuándo ocurre.** La carpeta mods cambia al cerrar el juego. Hopline no abre ningún otro programa para hacerlo. Windows no deja que un juego abierto borre sus propios mods, así que ahí, si un mod cambia de versión, se coloca el archivo nuevo y Hopline te dice qué archivos antiguos tienes que borrar con el juego cerrado.
+- **Cuándo ocurre.** La carpeta mods cambia al cerrar el juego. Hopline no abre ningún otro programa para hacerlo. Windows no deja que un juego abierto borre sus propios mods, así que ahí la versión nueva de un mod se escribe encima del archivo antiguo, que conserva su nombre. Solo si deshaces un cambio que añadió un mod, Hopline te dice qué archivo tienes que borrar.
 - **Deshacer.** En los ajustes de Hopline, Mods, se deshace el último cambio. Ahí también puedes empaquetar tus mods en un archivo `.mrpack` para un amigo.
 
 ## Comparado con mods parecidos
