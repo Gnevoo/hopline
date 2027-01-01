@@ -6,6 +6,8 @@ import dev.hopline.client.HoplineClient
 import dev.hopline.client.settings.SettingsPage
 import dev.hopline.client.settings.SettingsPages
 import dev.hopline.compat.show
+import dev.hopline.host.HoplineHost
+import dev.hopline.mods.ModSharing
 import dev.hopline.players.HoplinePlayers
 import dev.hopline.players.JoinPolicy
 import dev.hopline.update.UpdateChecker
@@ -32,7 +34,12 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
     override fun init() {
         val rows = ArrayList<Row>()
         rows.add(Row("hopline.settings.general"))
-        rows.add(Row(null, { x, y, w -> updateToggle(x, y, w) }))
+        rows.add(Row(null, { x, y, w -> updateToggle(x, y, w) }, { x, y, w ->
+            Button.builder(Component.translatable("hopline.mods.tools")) { Minecraft.getInstance().show(ModToolsScreen(this)) }
+                .bounds(x, y, w, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("hopline.mods.tools.tooltip"))).build()
+        }))
+        rows.add(Row(null, { x, y, w -> shareModsToggle(x, y, w) }))
         val world = HoplinePlayers.current()
         val server = Minecraft.getInstance().singleplayerServer
         // A world another mod took over while it was open (now permanent, with PermaLAN) has its settings there.
@@ -147,6 +154,16 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
             .build()
         if (forced) button.active = false
         return button
+    }
+
+    private fun shareModsToggle(x: Int, y: Int, width: Int): Button {
+        fun label(): Component = Component.translatable(if (ModSharing.current.enabled) "hopline.settings.share_mods.on" else "hopline.settings.share_mods.off")
+        return Button.builder(label()) { pressed ->
+            HoplineHost.shareMods(!ModSharing.current.enabled)
+            pressed.message = label()
+        }.bounds(x, y, width, BUTTON_HEIGHT)
+            .tooltip(Tooltip.create(Component.translatable("hopline.settings.share_mods.tooltip")))
+            .build()
     }
 
     /** A toggle over the active world's policy: reads the cached policy and writes on the server thread. */

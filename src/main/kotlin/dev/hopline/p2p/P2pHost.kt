@@ -54,6 +54,10 @@ class P2pHost(
      */
     var canSwitchRelay: (() -> Boolean)? = null
 
+    /** Answers guests that ask for this host's mods; gives null while it cannot. */
+    @Volatile
+    internal var modList: () -> dev.hopline.mods.ModListQuery.Host? = { null }
+
     @Volatile
     private var offerPubRaw: ByteArray? = null
     @Volatile
@@ -307,8 +311,11 @@ class P2pHost(
                     dev.hopline.p2p.relay.RelaySignal.KIND_PRESENCE,
                 )
                 val sealed = if (presence == null) dev.hopline.p2p.relay.RelaySignal.decode(data) else null
+                val aboutMods = dev.hopline.p2p.relay.RelaySignal.decode(data, dev.hopline.p2p.relay.RelaySignal.KIND_MODS)
                 if (presence != null) {
                     answerPresence(ref, signalKey, source, presence)
+                } else if (aboutMods != null) {
+                    answerAboutMods(ref, signalKey, source, aboutMods)
                 } else if (sealed != null) {
                     handleSealedSignal(signalKey, sealed, "relay", keyPair, candidates)
                 } else {
@@ -358,6 +365,13 @@ class P2pHost(
         } catch (_: Exception) {
             // A malformed or abusive ping is never worth more than ignoring it.
         }
+    }
+
+    private fun answerAboutMods(relay: dev.hopline.p2p.relay.RelayClient?, signalKey: ByteArray, source: ByteArray, sealed: String) {
+        val question = NtfySignal.open(signalKey, sealed) ?: return
+        val answer = modList()?.answer(source, question) ?: return
+        val message = NtfySignal.seal(signalKey, answer)
+        relay?.send(source, dev.hopline.p2p.relay.RelaySignal.encode(dev.hopline.p2p.relay.RelaySignal.KIND_MODS_ANSWER, message))
     }
 
     /** Backs off from a relay that rejected our token: re-picks a home, once per denial, up to [MAX_RELAY_RESTARTS]. */

@@ -410,10 +410,17 @@ it trusts.
   packets do not arrive and the likely causes. Hopline cannot see what drops them (firewall, antivirus or router), so it
   does not claim to know. Nothing is sent anywhere.
 
-## Mod downloads are out (2027-01-01)
+## Mod downloads within CurseForge's rules (2026-12-31)
 
-- CurseForge held 1.3.0 and 1.3.3, the two versions with mod downloads, for manual review, and let 1.3.1 and 1.3.2
-  through without them. Asking for consent and explaining the feature in the page, as 1.3.3 did, did not avoid the
-  hold. The feature is left out so that the rest of Hopline can be released.
-- It is kept whole, with its decisions, in the branch `feat/mod-downloads`. "Getting a world's mods" above describes it.
-- `ModSync`, `ModChange` and `ModSource` stay as empty shells: PermaLAN calls them.
+CurseForge held 1.3.0, and 1.3.1 without the mod downloads went through. This replaces what "Getting a world's mods" says
+about these points ([rules](https://support.curseforge.com/support/solutions/articles/9000305672-code-and-file-safety-policy)):
+
+- **The host's mod list is shared only if the host turns it on** (`ModSharing`, off by default). Otherwise the answer to a
+  guest is "not shared", so that the guest does not wait, and the mods are not even read.
+- **Only from Modrinth** (2027-01-01), whose addresses are fixed in the code. CurseForge's rules let a mod download jars only
+  from its API or Modrinth's, so files from a PermaLAN world's cloud are out: `ModSource` stays so that PermaLAN compiles,
+  but nothing reads from it. What Modrinth does not have is only listed.
+- **No other program is started** (2027-01-01) and nothing executable is written outside the mods folder. The files are moved
+  in a shutdown hook of the game itself. On Windows, where the jars of a running game are locked, the new file goes in beside
+  the old one and the player is told which files to delete. 1.3.3 ran a Java process there to do it.
+- The mod's page has to explain all of this when a version with it is published.
