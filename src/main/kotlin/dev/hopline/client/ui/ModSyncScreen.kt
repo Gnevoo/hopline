@@ -150,7 +150,8 @@ internal class ModSyncScreen(
         Step.REVIEW -> {
             val none = plan.count { it.origin == ModOrigin.NONE }
             listOfNotNull(
-                Component.translatable("hopline.mods.review", from, chosen.size, size(chosen.sumOf { it.change.mod.size })) to MUTED,
+                (if (chosen.isEmpty()) Component.translatable("hopline.mods.review.none", from)
+                else Component.translatable("hopline.mods.review", from, chosen.size, size(chosen.sumOf { it.change.mod.size }))) to MUTED,
                 if (none > 0) Component.translatable("hopline.mods.unavailable", none) to AMBER else null,
             )
         }
