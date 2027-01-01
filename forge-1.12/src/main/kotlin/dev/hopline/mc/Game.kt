@@ -123,6 +123,7 @@ fun PlayerList.getPlayer(id: UUID): EntityPlayerMP? = getPlayerByUUID(id)
 val EntityPlayerMP.uuid: UUID get() = uniqueID
 fun EntityPlayerMP.serverLevel(): WorldServer = serverWorld
 val NetHandlerPlayServer.connection: net.minecraft.network.NetworkManager get() = netManager
+val net.minecraft.server.MinecraftServer.connection: net.minecraft.network.NetworkSystem? get() = networkSystem
 fun NetHandlerPlayServer.send(packet: Packet<*>) = sendPacket(packet)
 
 // --- data
