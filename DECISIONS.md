@@ -410,10 +410,21 @@ it trusts.
   packets do not arrive and the likely causes. Hopline cannot see what drops them (firewall, antivirus or router), so it
   does not claim to know. Nothing is sent anywhere.
 
-## Mod downloads are out (2027-01-01)
+## Mod downloads within CurseForge's rules (2026-12-31)
 
-- CurseForge held 1.3.0 and 1.3.3, the two versions with mod downloads, for manual review, and let 1.3.1 and 1.3.2
-  through without them. Asking for consent and explaining the feature in the page, as 1.3.3 did, did not avoid the
-  hold. The feature is left out so that the rest of Hopline can be released.
-- It is kept whole, with its decisions, in the branch `feat/mod-downloads`. "Getting a world's mods" above describes it.
-- `ModSync`, `ModChange` and `ModSource` stay as empty shells: PermaLAN calls them.
+CurseForge held 1.3.0, and 1.3.1 without the mod downloads went through. This replaces what "Getting a world's mods" says
+about these points ([rules](https://support.curseforge.com/support/solutions/articles/9000305672-code-and-file-safety-policy)):
+
+- **The host's mod list is shared only if the host turns it on** (`ModSharing`, off by default). Otherwise the answer to a
+  guest is "not shared", so that the guest does not wait, and the mods are not even read.
+- **Only from Modrinth** (2027-01-01), whose addresses are fixed in the code. CurseForge's rules let a mod download jars only
+  from its API or Modrinth's, so files from a PermaLAN world's cloud are out: `ModSource` stays so that PermaLAN compiles,
+  but nothing reads from it. What Modrinth does not have is only listed.
+- **No other program is started** (2027-01-01) and nothing executable is written outside the mods folder. The files are moved
+  in a shutdown hook of the game itself. 1.3.3 ran a Java process on Windows to do it.
+- **On Windows the new version is written over the old jar** (2027-01-01). Java opens its jars there without allowing anyone to
+  move or delete them, but it does allow writing, so the file keeps its old name with the new contents. The old contents are
+  copied first to `hopline/mods/replaced`, and go back if something fails. It waits for the world to be saved. A game killed
+  in the middle of the write leaves that jar broken: the copy in `replaced` is the way back. A mod that goes without a new
+  version (undoing one that was added) still has to be deleted by the player.
+- The mod's page has to explain all of this when a version with it is published.

@@ -41,11 +41,22 @@ El relay de Europa lo dona [Jesús Rodríguez (@Jelosus2)](https://github.com/Je
 - **Rutas adicionales**: otros mods pueden añadir formas de conectar (Transport API); la primera: Hopline Steam.
 - **Estado en la lista de servidores**: las invitaciones guardadas muestran si el anfitrión está en línea, con el ping real.
 - **`/ping` en directo**: los comandos `/ping`, `/ping <jugador>` y `/ping all` miden el tiempo de ida y vuelta real.
+- **Consigue los mods que te faltan**: al entrar con un amigo, Hopline puede enseñarte los mods que no tienes y, si aceptas, descargarlos de Modrinth. Mira [Descarga de mods](#descarga-de-mods).
 - **Avisos de conflictos entre mods**: avisa de mods que entran en conflicto con alojar en LAN (por ejemplo, otros mods de LAN o de túneles).
 - **Amigos no premium**: pueden entrar y cada nombre conserva su identidad (y su inventario), aunque el mundo pase de modo online a offline y al revés.
 - **Skins**: `/skin <nombre>`, `/skin url <enlace https> [slim|classic]` y `/skin reset`; las skins premium se cargan automáticamente.
 - **Contraseñas opcionales**: desactivadas de entrada; el anfitrión activa las contraseñas de jugador, y las restablece, en los ajustes de Hopline (en los ajustes del mundo de PermaLAN si es permanente).
 - **Fabric, NeoForge y Forge (de 1.12.2 a 1.20.1)**.
+
+## Descarga de mods
+
+Si un amigo no tiene los mods del anfitrión, Hopline puede ayudarle a conseguir los mismos.
+
+- **Decide el anfitrión.** "Compartir mi lista de mods" está en los ajustes de Hopline y viene desactivado. Si lo activas, quien tenga tu invitación sabrá qué mods tienes: nombres, versiones, nombres de archivo, tamaños y hashes. No se envía nada más, y va cifrado hasta ese amigo.
+- **También decide el amigo.** Antes de descargar nada, una pantalla enseña cada mod con su tamaño. No se instala nada sin pulsar Instalar.
+- **Desde Modrinth.** Hopline pide a la API de Modrinth los archivos exactos por su hash SHA-512, los descarga de Modrinth y vuelve a comprobar el hash. Los mods que no están ahí aparecen en la lista para que se los pidas al anfitrión.
+- **Cuándo ocurre.** La carpeta mods cambia al cerrar el juego. Hopline no abre ningún otro programa para hacerlo. Windows no deja que un juego abierto borre sus propios mods, así que ahí la versión nueva de un mod se escribe encima del archivo antiguo, que conserva su nombre. Solo si deshaces un cambio que añadió un mod, Hopline te dice qué archivo tienes que borrar.
+- **Deshacer.** En los ajustes de Hopline, Mods, se deshace el último cambio. Ahí también puedes empaquetar tus mods en un archivo `.mrpack` para un amigo.
 
 ## Comparado con mods parecidos
 
