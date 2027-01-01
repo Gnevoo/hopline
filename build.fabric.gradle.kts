@@ -198,7 +198,7 @@ publishMods {
     displayName = "Hopline ${sc.properties["mod.version"]} (Fabric ${sc.current.version})"
     version = "${sc.properties["mod.version"]}+${sc.current.version}-fabric"
     changelog = providers.environmentVariable("CHANGELOG").orElse("See https://github.com/Gnevoo/hopline/releases")
-    type = STABLE
+    type = ALPHA
     modLoaders.add("fabric")
     dryRun = providers.environmentVariable("MODRINTH_TOKEN").orNull == null ||
         sc.properties["publish.modrinth"].isBlank()
