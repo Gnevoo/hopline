@@ -170,8 +170,12 @@ internal class HoplineSettingsScreen(private val parent: Screen?) :
     }
 
     private fun addedToggle(x: Int, y: Int, width: Int, toggle: SettingsToggle): Button {
-        fun label(): Component =
-            Component.translatable(if (toggle.get.asBoolean) "hopline.settings.toggle.on" else "hopline.settings.toggle.off", Component.translatable(toggle.titleKey))
+        // A long title is cut, never the yes or no after it.
+        fun label(): Component {
+            val key = if (toggle.get.asBoolean) "hopline.settings.toggle.on" else "hopline.settings.toggle.off"
+            val room = width - 10 - font.width(Component.translatable(key, "").string)
+            return Component.translatable(key, font.ellipsize(Component.translatable(toggle.titleKey).string, room))
+        }
         return Button.builder(label()) { pressed ->
             toggle.set.accept(!toggle.get.asBoolean)
             pressed.message = label()

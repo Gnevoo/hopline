@@ -154,7 +154,8 @@ internal class ModSyncScreen(
             val none = plan.count { it.origin == ModOrigin.NONE }
             val given = plan.count { it.origin == ModOrigin.HOST }
             listOfNotNull(
-                Component.translatable("hopline.mods.review", from, chosen.size, size(chosen.sumOf { it.change.mod.size })) to MUTED,
+                (if (chosen.isEmpty()) Component.translatable("hopline.mods.review.none", from)
+                else Component.translatable("hopline.mods.review", from, chosen.size, size(chosen.sumOf { it.change.mod.size }))) to MUTED,
                 if (given > 0) Component.translatable("hopline.mods.unverified", given) to HoplineUi.ORANGE else null,
                 if (none == 0) null
                 else Component.translatable(if (ModFileSources.all().isEmpty()) "hopline.mods.needs_sync" else "hopline.mods.not_given", none) to AMBER,
