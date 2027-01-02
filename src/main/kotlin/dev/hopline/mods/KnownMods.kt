@@ -54,6 +54,10 @@ object KnownMods {
         "faster-random", "lmft", "logbegone", "memorysettings", "mixintrace", "neruina", "netherportalfix",
         "nochatreports", "noisium", "notenoughcrashes", "packanalytics", "scalablelux", "smoothchunk", "spark",
         "stackdeobfuscator",
+        // Minecraft 1.7.10
+        "unimixins", "unimixins-mixin", "unimixins-compat", "mixingasm", "spongemixins", "mixinbooterlegacy", "gtnhmixins",
+        "angelica", "archaicfix", "bugtorch", "fastcraft", "hodgepodge",
+        "lwjgl3ify", "optimizationsandtweaks", "falsetweaks", "neodymium",
         // Minecraft 1.12.2
         "mixinbooter", "configanytime", "fermiumbooter", "forgelin", "forgelin_continuous", "foamfix", "foamfixcore",
         "loliasm", "phosphor-lighting", "universaltweaks", "vintagefix",

@@ -54,6 +54,7 @@ object SkinCache {
         val mc = Minecraft.getInstance()
         val location = dev.hopline.compat.resourceId("hopline", "skins/" + p.playerUuid)
         release(location)
+        val slim = p.model == "slim"
         //? if >=26.4 {
         /*mc.textureManager.registerProvider(
             location,
@@ -63,10 +64,10 @@ object SkinCache {
         )
         *///?} else if >=1.21.5 {
         /*mc.textureManager.register(location, net.minecraft.client.renderer.texture.DynamicTexture({ "hopline skin ${p.playerUuid}" }, image))
-        *///?} else {
+        *///?} else if >=1.8 {
         mc.textureManager.register(location, net.minecraft.client.renderer.texture.DynamicTexture(image))
-        //?}
-        val slim = p.model == "slim"
+        //?} else
+        /*mc.textureManager.register(location, dev.hopline.mc.PlayerSkinTexture(image, slim))*/
         //? if >=1.21.9 {
         /*skins[p.playerUuid] = PlayerSkin(
             net.minecraft.core.ClientAsset.ResourceTexture(location, location),

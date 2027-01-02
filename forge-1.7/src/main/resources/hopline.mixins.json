@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "package": "dev.hopline.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "refmap": "hopline.refmap.json",
+  "minVersion": "0.8.7",
+  "client": [
+    "MinecraftMixin",
+    "HoplineDisconnectedScreenAccessor",
+    "ConnectScreenMixin",
+    "DirectConnectScreenMixin",
+    "EditServerScreenMixin",
+    "TextFieldMixin",
+    "MultiplayerScreenMixin",
+    "PauseScreenMixin",
+    "ServerListMixin",
+    "ServerPingerMixin",
+    "ServerAddressMixin",
+    "ClientPlayerSkinMixin",
+    "ScreenMixin",
+    "LoginClientMixin",
+    "LoginSuccessAccessor",
+    "IntegratedServerMixin",
+    "PlayerListMixin",
+    "LoginServerMixin",
+    "PlayServerMixin",
+    "ServerMixin",
+    "NetworkManagerMixin",
+    "NetworkSystemMixin",
+    "ForgePacketMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

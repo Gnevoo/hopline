@@ -26,7 +26,7 @@ object LivePing {
     // Ids in our own range, so pongs for other mods' pings are left alone.
     private const val ID_TAG = 0x5E000000
     // 1.16 only: transaction ids are 16 bits and the client counts its own up from 1 in each container.
-    private const val ACK_TAG = 0x9000
+    const val ACK_TAG = 0x9000
 
     private val nextId = AtomicInteger(0)
 
