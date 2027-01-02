@@ -19,12 +19,14 @@
     "ClientPlayerSkinMixin",
     "ScreenMixin",
     "LoginClientMixin",
+    "LoginSuccessAccessor",
     "IntegratedServerMixin",
     "PlayerListMixin",
     "LoginServerMixin",
     "PlayServerMixin",
     "ServerMixin",
     "NetworkManagerMixin",
+    "NetworkSystemMixin",
     "ForgePacketMixin"
   ],
   "injectors": { "defaultRequire": 1 }

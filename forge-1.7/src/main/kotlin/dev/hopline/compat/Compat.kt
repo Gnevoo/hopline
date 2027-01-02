@@ -4,6 +4,7 @@
 package dev.hopline.compat
 
 import com.mojang.authlib.GameProfile
+import dev.hopline.Hopline
 import dev.hopline.compat.legacy.GuiGraphics
 import dev.hopline.compat.legacy.Texts
 import dev.hopline.mc.CommandSourceStack
@@ -130,11 +131,29 @@ val Minecraft.hudHidden: Boolean get() = gameSettings.hideGUI
 val Minecraft.accountId: UUID? get() = session.func_148256_e().id
 
 fun openLink(url: String) {
-    // As vanilla's own link screen does; LWJGL 2 has no other way
-    java.awt.Desktop.getDesktop().browse(java.net.URI(url))
+    openWithSystem(url) { java.awt.Desktop.getDesktop().browse(java.net.URI(url)) }
 }
 
-fun openFolder(dir: java.io.File) = java.awt.Desktop.getDesktop().open(dir)
+fun openFolder(dir: java.io.File) = openWithSystem(dir.absolutePath) { java.awt.Desktop.getDesktop().open(dir) }
+
+/** Java 8 cannot open anything on many Linux desktops: then the system's own command does it. Never throws. */
+private fun openWithSystem(what: String, java: () -> Unit) {
+    val command = when (net.minecraft.util.Util.getOSType()) {
+        net.minecraft.util.Util.EnumOS.OSX -> "open"
+        net.minecraft.util.Util.EnumOS.WINDOWS -> "explorer"
+        else -> "xdg-open"
+    }
+    try {
+        java()
+    } catch (e: Throwable) {
+        Hopline.LOG.debug("Java could not open it ({}), trying {}", e.toString(), command)
+        try {
+            ProcessBuilder(command, what).start()
+        } catch (e: java.io.IOException) {
+            Hopline.LOG.warn("Could not open it with {}: {}", command, e.toString())
+        }
+    }
+}
 
 /** A plain screen with one line, while something blocks the game. */
 class MessageScreen(private val message: Component) : Screen() {

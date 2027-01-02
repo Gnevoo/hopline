@@ -25,6 +25,14 @@ public abstract class IntegratedServerMixin implements LanServer {
         return hopline$port;
     }
 
+    /**
+     * MinecraftServer.getPort(), which Forge removes from the client: Kotlin takes the shared sources' `server.port`
+     * for it before looking at Hopline's own, so it has to exist.
+     */
+    public int func_71234_u() {
+        return hopline$port;
+    }
+
     /** 1.7.10 always picks the LAN port itself, and forgets it. */
     @WrapOperation(method = "shareToLAN", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/HttpUtil;func_76181_a()I"))
     private int hopline$chooseLanPort(Operation<Integer> original) {

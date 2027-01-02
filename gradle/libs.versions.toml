@@ -15,7 +15,7 @@ plasmo-api = "2.1.0"
 [libraries]
 # Cryptography Java 8 lacks (Minecraft 1.16 only); bundled relocated and trimmed to what is used
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk15to18", version.ref = "bouncycastle" }
-# Mojang's command library, which Minecraft has from 1.13 on; bundled relocated on 1.12.2
+# Mojang's command library, which Minecraft has from 1.13 on; bundled relocated on 1.7.10 and 1.12.2
 brigadier = { module = "com.mojang:brigadier", version.ref = "brigadier" }
 voicechat-api = { module = "de.maxhenkel.voicechat:voicechat-api", version.ref = "voicechat-api" }
 plasmo-api-common = { module = "su.plo.voice.api:common", version.ref = "plasmo-api" }

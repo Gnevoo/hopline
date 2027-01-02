@@ -25,6 +25,11 @@ public abstract class PlayServerMixin {
         if (HoplineForgeAuth.isPending(playerEntity)) ci.cancel();
     }
 
+    @Inject(method = "processClientSettings", at = @At("TAIL"))
+    private void hopline$clientReady(CallbackInfo ci) {
+        HoplineForgeAuth.onClientReady(playerEntity);
+    }
+
     /** What other mods send waits until then (see HeldPackets). Forge's own channels do not pass here: see ForgePacketMixin. */
     @Inject(method = "processVanilla250Packet", at = @At("HEAD"), cancellable = true)
     private void hopline$holdUntilPassword(C17PacketCustomPayload packet, CallbackInfo ci) {

@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.NetworkManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.IChatComponent;
 import net.minecraftforge.common.MinecraftForge;
@@ -29,7 +30,6 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.network.FMLNetworkEvent;
 
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -43,9 +43,22 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class HoplineForgeAuth {
     private static final long TIMEOUT_MILLIS = 60_000;
-    private static final Map<UUID, ScheduledFuture<?>> PENDING = new ConcurrentHashMap<>();
-    /** Packets of other mods, kept until the password is right. */
-    private static final Map<UUID, HeldPackets> HELD = new ConcurrentHashMap<>();
+    /**
+     * By connection, not by player: when somebody joins twice, the end of the old connection must not free the new one.
+     * A guest stays here until the password is right or the connection is gone, so that nothing they sent in between counts.
+     */
+    private static final Map<NetworkManager, Pending> PENDING = new ConcurrentHashMap<>();
+
+    private static final class Pending {
+        /** Packets of other mods, kept until the password is right. */
+        final HeldPackets held = new HeldPackets();
+        volatile ScheduledFuture<?> timeout;
+        /** One answer per question. Only the server thread touches it. */
+        boolean answered;
+        /** They cannot play here and are told so as soon as their game is ready: see onClientReady. */
+        IChatComponent refusal;
+    }
+
     private static final ScheduledExecutorService TIMEOUTS = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "Hopline-Auth-Timeout");
         thread.setDaemon(true);
@@ -63,7 +76,11 @@ public final class HoplineForgeAuth {
     }
 
     public static boolean isPending(EntityPlayerMP player) {
-        return player != null && PENDING.containsKey(player.getUniqueID());
+        return pending(player) != null;
+    }
+
+    private static Pending pending(EntityPlayerMP player) {
+        return player == null || player.playerNetServerHandler == null ? null : PENDING.get(player.playerNetServerHandler.netManager);
     }
 
     /** The question waits until the guest is in the world: the loading screens would close it. */
@@ -115,59 +132,63 @@ public final class HoplineForgeAuth {
         GameProfile profile = player.getGameProfile();
         AuthChallengePayload challenge = AuthHost.INSTANCE.challengeFor(server, profile, player.playerNetServerHandler.netManager.isLocalChannel());
         if (challenge == null) return;
-        if (!HoplineForgeNet.isPresent(player)) {
-            kick(player, Compat.authRequired("Forge"));
-            return;
-        }
-        UUID uuid = player.getUniqueID();
-        ScheduledFuture<?>[] self = new ScheduledFuture<?>[1];
-        self[0] = TIMEOUTS.schedule(() -> {
-            if (!PENDING.remove(uuid, self[0])) return;
-            GameKt.execute(server, () -> {
-                EntityPlayerMP pending = GameKt.getPlayer(server.getConfigurationManager(), uuid);
-                if (pending != null) kick(pending, Texts.translatable("hopline.auth.timeout"));
-            });
-        }, TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
-        clear(uuid);
-        HELD.put(uuid, new HeldPackets());
-        PENDING.put(uuid, self[0]);
-        HoplineForgeNet.CHANNEL.sendTo(new HoplineForgeNet.Challenge(challenge), player);
+        Pending pending = new Pending();
+        if (!HoplineForgeNet.isPresent(player)) pending.refusal = Compat.authRequired("Forge");
+        PENDING.put(player.playerNetServerHandler.netManager, pending);
+        pending.timeout = TIMEOUTS.schedule(() -> GameKt.execute(server, () -> {
+            if (!pending.answered && pending(player) == pending) kick(player, pending.refusal != null ? pending.refusal : Texts.translatable("hopline.auth.timeout"));
+        }), TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+        if (pending.refusal == null) HoplineForgeNet.CHANNEL.sendTo(new HoplineForgeNet.Challenge(challenge), player);
+    }
+
+    /**
+     * The guest's game has loaded the world and sent its settings. Before that, Forge 1.7.10 crashes the guest's game
+     * (NullPointerException in handleJoinGame) when the connection closes, instead of showing the reason.
+     */
+    public static void onClientReady(EntityPlayerMP player) {
+        Pending pending = pending(player);
+        if (pending != null && pending.refusal != null) kick(player, pending.refusal);
     }
 
     @SubscribeEvent
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        clear(event.player.getUniqueID());
+        if (event.player instanceof EntityPlayerMP) clear((EntityPlayerMP) event.player);
     }
 
     private static void kick(EntityPlayerMP player, IChatComponent reason) {
         GameKt.disconnect(player.playerNetServerHandler, reason);
     }
 
-    private static HeldPackets clear(UUID uuid) {
-        ScheduledFuture<?> timeout = PENDING.remove(uuid);
-        if (timeout != null) timeout.cancel(false);
-        return HELD.remove(uuid);
+    private static void clear(EntityPlayerMP player) {
+        if (player.playerNetServerHandler == null) return;
+        Pending pending = PENDING.remove(player.playerNetServerHandler.netManager);
+        if (pending != null) pending.timeout.cancel(false);
     }
 
     /** False when the guest is not frozen any more and the packet must be handled as usual. */
     public static boolean hold(EntityPlayerMP player, int size, Runnable deliver) {
-        HeldPackets held = HELD.get(player.getUniqueID());
-        return held != null && held.hold(size, deliver);
+        Pending pending = pending(player);
+        return pending != null && pending.held.hold(size, deliver);
     }
 
     static void onChallenge(AuthChallengePayload challenge) {
         RECEIVED.set(challenge); // shown by onClientTick
     }
 
-    /** Called on a network thread. */
     static void onAnswer(AuthAnswerPayload answer, EntityPlayerMP sender) {
         MinecraftServer server = sender.mcServer;
         if (server == null) return;
         GameKt.execute(server, () -> {
-            HeldPackets held = clear(sender.getUniqueID());
+            Pending pending = pending(sender);
+            if (pending == null || pending.answered || pending.refusal != null) return;
+            pending.answered = true;
             IChatComponent reason = AuthHost.INSTANCE.onAnswer(server, sender.getGameProfile(), answer);
-            if (reason != null) kick(sender, reason);
-            else if (held != null) held.deliver();
+            if (reason != null) {
+                kick(sender, reason);
+                return;
+            }
+            clear(sender);
+            pending.held.deliver();
         });
     }
 }

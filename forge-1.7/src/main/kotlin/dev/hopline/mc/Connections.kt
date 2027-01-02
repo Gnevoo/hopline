@@ -4,6 +4,7 @@ package dev.hopline.mc
 import dev.hopline.compat.translationKey
 import io.netty.handler.timeout.ReadTimeoutHandler
 import net.minecraft.network.NetworkManager
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 /** 1.7.10 has no keep-alive check: a connection closes when nothing at all arrives for a while. */
@@ -29,4 +30,18 @@ object DisconnectReasons {
 
     @JvmStatic
     fun key(reason: Component?): String? = translationKey(reason) ?: PLAIN[reason?.unformattedText]
+}
+
+/** The id this player has in the world they are in: the host decides it. */
+object OwnId {
+    @Volatile
+    private var id: UUID? = null
+
+    @JvmStatic
+    fun set(given: UUID?) {
+        id = given
+    }
+
+    @JvmStatic
+    fun orElse(own: UUID): UUID = id ?: own
 }
