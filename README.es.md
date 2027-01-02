@@ -46,7 +46,7 @@ El relay de Europa lo dona [Jesús Rodríguez (@Jelosus2)](https://github.com/Je
 - **Amigos no premium**: pueden entrar y cada nombre conserva su identidad (y su inventario), aunque el mundo pase de modo online a offline y al revés.
 - **Skins**: `/skin <nombre>`, `/skin url <enlace https> [slim|classic]` y `/skin reset`; las skins premium se cargan automáticamente.
 - **Contraseñas opcionales**: desactivadas de entrada; el anfitrión activa las contraseñas de jugador, y las restablece, en los ajustes de Hopline (en los ajustes del mundo de PermaLAN si es permanente).
-- **Fabric, NeoForge y Forge (1.7.10 y de 1.12.2 a 1.20.1)**.
+- **Fabric, NeoForge y Forge (de 1.7.10 a 1.20.1)**.
 
 ## Descarga de mods
 
@@ -77,6 +77,10 @@ Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no
 | Minecraft | Fabric | NeoForge | Forge |
 |---|---|---|---|
 | 1.7.10 | — | — | Sí |
+| 1.8.9 | — | — | Sí |
+| 1.9.4 | — | — | Sí |
+| 1.10.2 | — | — | Sí |
+| 1.11.2 | — | — | Sí |
 | 1.12.2 | — | — | Sí |
 | 1.13.2 | — | — | Sí |
 | 1.14.4 | Sí | — | Sí |
@@ -100,8 +104,8 @@ Hopline es el que reúne vías directas, relay, los dos chats de voz y amigos no
 | 26.3 | Sí | Sí | — |
 | 26.4 y 26.4.1 | Sí | Sí | — |
 
-- **Requisitos**: Fabric API y Fabric Language Kotlin en Fabric; Kotlin for Forge en NeoForge y en Forge 1.20.1. Forge 1.13.2 y de 1.15.2 a 1.19.4 no necesitan nada más. Forge 1.14.4 necesita [MixinBootstrap](https://modrinth.com/mod/mixinbootstrap). Forge 1.12.2 necesita [MixinBooter](https://modrinth.com/mod/mixinbooter) 10.7 o posterior. Forge 1.7.10 necesita [UniMixins](https://modrinth.com/mod/unimixins) 0.3.1 o posterior.
-- **Chat de voz en 1.12.2**: funciona Simple Voice Chat; Plasmo Voice no es compatible en esa versión.
+- **Requisitos**: Fabric API y Fabric Language Kotlin en Fabric; Kotlin for Forge en NeoForge y en Forge 1.20.1. Forge 1.13.2 y de 1.15.2 a 1.19.4 no necesitan nada más. Forge 1.14.4 necesita [MixinBootstrap](https://modrinth.com/mod/mixinbootstrap). Forge 1.12.2 necesita [MixinBooter](https://modrinth.com/mod/mixinbooter) 10.7 o posterior. Forge de 1.8.9 a 1.11.2 necesita MixinBooter [12.7](https://modrinth.com/mod/mixinbooter/version/12.7) exactamente: la 12.8 no arranca en esas versiones, con o sin Hopline. Forge 1.7.10 necesita [UniMixins](https://modrinth.com/mod/unimixins) 0.3.1 o posterior.
+- **Chat de voz en 1.12.2**: funciona Simple Voice Chat; Plasmo Voice no es compatible en esa versión. Ninguno de los dos existe para 1.8.9 a 1.11.2.
 - **En 1.7.10** no hay ningún mod de chat de voz compatible, y las skins se adaptan a su formato antiguo: brazos clásicos y la segunda capa pintada sobre la piel, sin relieve.
 - **Contraseñas de 1.13.2 a 1.19.4**: si el anfitrión usa contraseñas de jugador, todos necesitan el mismo loader (Fabric o Forge) que él. Sin contraseñas se pueden mezclar.
 - **Solo en el cliente**: solo lo necesitan los jugadores; funciona con el servidor integrado de vanilla.

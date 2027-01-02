@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.mixin;
 
-import dev.hopline.client.HoplineClient;
+import dev.hopline.forge.MixinCalls;
 import dev.hopline.client.InviteFields;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
@@ -25,7 +25,7 @@ public abstract class ConnectScreenMixin {
     private void hopline$routeInvite(String host, int port, CallbackInfo ci) {
         ServerData data = Minecraft.getMinecraft().getCurrentServerData();
         if (data != null && InviteFields.isInvite(data.serverIP)) {
-            HoplineClient.openNextTick(() -> InviteFields.join(previousGuiScreen, data));
+            MixinCalls.joinNextTick(previousGuiScreen, data);
             ci.cancel();
         }
     }

@@ -6,10 +6,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 class SpanishVariantsTest {
-    /** 1.12.2 has .lang files and 1.7.10 too, with the region in capitals; the others have JSON. */
+    /** 1.12.2 and older have .lang files, named es_ES instead of es_es before 1.11; the others JSON. */
     private fun texts(language: String): String? {
-        val old = language.split('_').let { if (it.size == 2) "${it[0]}_${it[1].uppercase()}" else language }
-        return listOf("$language.json", "$language.lang", "$old.lang").firstNotNullOfOrNull {
+        val parts = language.split("_")
+        val capitals = (parts.take(1) + parts.drop(1).map { it.uppercase() }).joinToString("_")
+        return listOf("$language.json", "$language.lang", "$capitals.lang").firstNotNullOfOrNull {
             javaClass.getResource("/assets/hopline/lang/$it")?.readText()
         }
     }
