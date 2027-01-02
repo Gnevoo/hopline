@@ -294,6 +294,23 @@ Forge only, same functions, same wire protocol and same `hop1:` invites as 1.12.
   Forge removes them while the game loads: code that used one compiled and closed 1.8.9 when inviting.
 - **No voice chat**: neither supported mod has a version for them.
 
+## Minecraft 1.7.10 (2027-01-02)
+
+Built like 1.12.2 (`forge-1.7/`, RetroFuturaGradle, `names.txt`, `dev.hopline.mc`), with the same protocol and invites.
+
+- **UniMixins is required**: Forge 1.7.10 has no Mixin, and UniMixins is the one mod packs of that version already carry.
+- **Faults of 1.7.10 that a guest would meet**, all worked around by the host's Hopline:
+  - `NetworkSystemMixin`: a server tick between listing a connection and opening it dropped it, and the guest waited at
+    "Logging in..." until the time ran out.
+  - Closing the connection before the guest's game has loaded the world crashes that game. A guest without Hopline in a
+    world with passwords stays frozen until it has sent its settings, and only then is told why (`onClientReady`).
+  - There is no task queue on the server: `ServerMixin` adds one.
+- **A guest without Forge cannot join**: Forge 1.7.10 itself refuses it. A guest with Forge and no Hopline can, over LAN.
+- **`/ping` is answered by Hopline at once** on the guest (`NetworkManagerMixin`): the game would wait for its next tick.
+- **Names only dedicated servers have** (such as `getPort`) compile and then fail in the game: look for `@SideOnly(SERVER)`.
+- **Left out**: voice chat (no supported mod) and what the game cannot draw (slim arms, a raised second skin layer, heads in the
+  player list). Notices at the top right are drawn by Hopline with the look of the old achievements.
+
 ## Minecraft 1.17.1, 1.19.4, 1.20.4, 1.20.6, 1.21.4, 1.21.5, 1.21.8 and 1.21.10 (2026-12-27)
 
 The versions between the ones already covered, from the same sources: only `//? if` thresholds changed.

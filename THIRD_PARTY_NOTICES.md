@@ -81,7 +81,7 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
 
 ## Brigadier — Microsoft Corporation
 
-The Forge jars for 1.8.9 to 1.12.2 contain Brigadier, the command library that Minecraft itself has included since
+The Forge jars for 1.7.10 to 1.12.2 contain Brigadier, the command library that Minecraft itself has included since
 1.13, moved to the package `dev.hopline.shadow`. Source: https://github.com/Mojang/brigadier . Licensed
 under the MIT License:
 

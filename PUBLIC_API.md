@@ -159,7 +159,7 @@ Stable API for add-on routes (another way to reach a host, e.g. an add-on mod). 
 - `dev.hopline.join.TransportConnector.Phase` — connection phase reported while trying transports (`DIRECT`, `P2P`, `OTHER`).
 - `dev.hopline.join.TransportConnector.Route` — where to connect (`host`, `port`, `via`, the owning `p2p` client or null, the add-on `tunnel` or null, `closeable`, `close`).
 
-## dev.hopline.mc (Minecraft 1.8.9 to 1.12.2)
+## dev.hopline.mc (Minecraft 1.7.10 to 1.12.2)
 
 Minecraft 1.12.2 has no equivalent for many classes the newer versions share, so the jars for it and for older
 versions bring their own under the newer names: text (`Component`, `Style`, `ChatFormatting`, `FormattedCharSequence`), buffers and data (`FriendlyByteBuf`,
