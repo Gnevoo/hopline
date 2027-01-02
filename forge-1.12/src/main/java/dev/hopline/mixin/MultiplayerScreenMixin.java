@@ -7,6 +7,7 @@ import dev.hopline.client.InviteFields;
 import dev.hopline.join.ActiveTunnel;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiScreenServerList;
 import net.minecraft.client.gui.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
@@ -20,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MultiplayerScreenMixin extends GuiScreen {
     @Shadow private ServerSelectionList serverListSelector;
     @Shadow private ServerList savedServerList;
+    @Shadow private boolean directConnect;
 
     @Inject(method = "initGui", at = @At("TAIL"))
     private void hopline$onInit(CallbackInfo ci) {
@@ -34,6 +36,8 @@ public abstract class MultiplayerScreenMixin extends GuiScreen {
         if (!InviteFields.isInvite(data.serverIP)) return;
         Hopline.LOG.info("Hopline: join requested for an invite entry");
         InviteFields.join(this, data);
+        // Still on Direct Connect (the invite was not valid): its button has to keep working.
+        if (mc.currentScreen instanceof GuiScreenServerList) directConnect = true;
         ci.cancel();
     }
 }

@@ -6,6 +6,7 @@ import net.minecraft.client.gui.Gui
 import net.minecraft.client.gui.ScaledResolution
 import net.minecraft.client.renderer.GlStateManager
 import net.minecraft.util.ResourceLocation
+import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 import net.minecraftforge.fml.common.gameevent.TickEvent
 import java.util.ArrayDeque
@@ -21,6 +22,10 @@ object ToastSink {
 
     private val waiting = ArrayDeque<SystemToast>()
     private var since = 0L
+
+    init {
+        MinecraftForge.EVENT_BUS.register(this)
+    }
 
     @Synchronized
     fun add(toast: SystemToast) {

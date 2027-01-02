@@ -261,6 +261,16 @@ tasks {
         filesMatching("mcmod.info") { expand(props) }
         filesMatching("mcmod.info") { filter { it.replace("1.12.2", minecraft) } }
         from(generated.resolve("main/resources")) { include("assets/hopline/icon.png", "assets/hopline/certs/**") }
+        // Before 1.11 the names of the languages end in capitals (es_ES); after the copies of spanish.gradle.kts.
+        val capitals = minecraft != "1.11.2"
+        inputs.property("capitals", capitals)
+        doFirst { destinationDir.resolve("assets/hopline/lang").deleteRecursively() }
+        if (capitals) doLast {
+            for (file in destinationDir.resolve("assets/hopline/lang").listFiles().orEmpty()) {
+                val (code, country) = (file.nameWithoutExtension + "_").split("_")
+                if (country.isNotEmpty()) file.renameTo(file.resolveSibling("${code}_${country.uppercase()}.lang"))
+            }
+        }
     }
 
     withType<Jar> {
