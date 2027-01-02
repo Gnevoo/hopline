@@ -11,9 +11,14 @@ plugins {
 version = sc.properties["mod.version"]
 val minecraft = sc.current.version
 
+// One at a time: every nested build starts by building forge-1.8/buildSrc, and two at once write the same files.
+abstract class OneAtATime : BuildService<BuildServiceParameters.None>
+val oneAtATime = gradle.sharedServices.registerIfAbsent("forge-1.8", OneAtATime::class) { maxParallelUsages = 1 }
+
 fun nested(name: String, vararg nestedTasks: String) = tasks.register<GradleBuild>(name) {
     // Both: the nested build reads the generated main and test sources from disk.
     dependsOn("stonecutterGenerate", "stonecutterGenerateTest")
+    usesService(oneAtATime)
     setDir(rootProject.file("forge-1.8"))
     buildName = "forge-$minecraft-$name" // two builds of one folder need different names
     setTasks(nestedTasks.toList())
