@@ -1,16 +1,37 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.compat.legacy
 
+import dev.hopline.client.ui.HoplineScreen
 import dev.hopline.mc.Component
 import dev.hopline.mc.WidgetIds
 import net.minecraft.client.Minecraft
 import net.minecraft.client.audio.SoundHandler
 import net.minecraft.client.gui.GuiButton
+import net.minecraftforge.client.event.GuiScreenEvent
+import net.minecraftforge.common.MinecraftForge
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent
 
 class Tooltip private constructor(internal val text: Component) {
     companion object {
         @JvmStatic
         fun create(text: Component): Tooltip = Tooltip(text)
+    }
+}
+
+/** Draws the tooltips of Hopline's buttons in the screens of the game, over everything else. */
+internal object VanillaTooltips {
+    /** The one under the mouse in the frame being drawn. */
+    var button: Button? = null
+
+    init {
+        MinecraftForge.EVENT_BUS.register(this)
+    }
+
+    @SubscribeEvent
+    fun onScreenDrawn(event: GuiScreenEvent.DrawScreenEvent.Post) {
+        val hovered = button ?: return
+        button = null
+        if (event.gui !is HoplineScreen) hovered.drawTooltip(event.mouseX, event.mouseY)
     }
 }
 
@@ -46,12 +67,17 @@ class Button private constructor(
         press.onPress(this)
     }
 
-    /** Vanilla screens call this after drawing everything; Hopline's do too. */
-    override fun drawButtonForegroundLayer(mouseX: Int, mouseY: Int) = drawTooltip(mouseX, mouseY)
+    /** Part of drawing the button in every version. Vanilla screens do not draw its tooltip, so [VanillaTooltips] does. */
+    override fun mouseDragged(mc: Minecraft, mouseX: Int, mouseY: Int) {
+        if (hover != null && isOver(mouseX, mouseY)) VanillaTooltips.button = this
+    }
+
+    private fun isOver(mouseX: Int, mouseY: Int) =
+        visible && !(mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + height)
 
     fun drawTooltip(mouseX: Int, mouseY: Int) {
         val text = hover?.text ?: return
-        if (!visible || mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + height) return
+        if (!isOver(mouseX, mouseY)) return
         GuiGraphics().renderTooltip(Minecraft.getMinecraft().fontRenderer, text, mouseX, mouseY)
     }
 

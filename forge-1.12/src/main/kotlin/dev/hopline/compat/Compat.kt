@@ -259,7 +259,7 @@ fun setPvp(server: IntegratedServer, allowed: Boolean) {
 }
 
 fun setWhitelistEnabled(server: MinecraftServer, enabled: Boolean) {
-    server.playerList.isWhiteListEnabled = enabled
+    server.playerList.setWhiteListEnabled(enabled)
 }
 
 // --- commands

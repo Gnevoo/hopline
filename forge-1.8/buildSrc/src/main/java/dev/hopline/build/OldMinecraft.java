@@ -84,7 +84,7 @@ public final class OldMinecraft {
         Files.createDirectories(jar.toPath().getParent());
         try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(jar.toPath()))) {
             for (byte[] bytes : classes.values()) {
-                byte[] opened = access.apply(toSrg.apply(bytes));
+                byte[] opened = ServerOnly.remove(access.apply(toSrg.apply(bytes)));
                 ClassWriter writer = new ClassWriter(0);
                 ClassReader reader = new ClassReader(opened);
                 reader.accept(new ClassRemapper(writer, toMcp), 0);
