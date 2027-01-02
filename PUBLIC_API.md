@@ -174,7 +174,7 @@ a list answers for where that list comes from.
 
 - `dev.hopline.mods.ModSync` — `missing(list)`: what this game lacks from a list; `screen(from, wanted, source, onBack, onSkip)`: the screen that reviews and installs it; `onModrinth(mods)`: which files Modrinth has (blocking).
 - `dev.hopline.mods.SharedModList` — the mods somebody plays with (`minecraft`, `loader`, `loaderVersion`, `mods`), with `toJson` and a `fromJson` that checks every field and returns null for anything else.
-- `dev.hopline.mods.SharedMod` — one file of that list (`ids`, `id`, `name`, `version`, `file`, `size`, `sha512`, `sha1`, `library`).
+- `dev.hopline.mods.SharedMod` — one file of that list (`ids`, `id`, `name`, `version`, `file`, `size`, `sha512`, `sha1`, `library`, `needed`: nobody gets in without it, false when the host does not say).
 - `dev.hopline.mods.ModChange` — a mod to add, or to change when `replaces` is not empty.
 - `dev.hopline.mods.ModSource` — where another mod keeps files Modrinth does not have (`has`, `open`); nothing reads from it, and `screen` ignores it.
 - `dev.hopline.mods.InstalledMods` — this game's own mods (`shared`, `jars`); `shared` reads every jar the first time.

@@ -170,6 +170,7 @@
   "hopline.mods.review": "Para jugar en %s necesitas estos mods. Para descargar: %s (%s).",
   "hopline.mods.review.none": "Para jugar en %s necesitas estos mods.",
   "hopline.mods.unavailable": "No están en Modrinth: %s. Pide al anfitrión lo que falta.",
+  "hopline.mods.needed": "No puedes entrar sin: %s",
   "hopline.mods.install": "Instalar (%s)",
   "hopline.mods.skip": "Entrar sin ellos",
   "hopline.mods.retry": "Reintentar",

@@ -31,6 +31,13 @@ data class SharedMod(
     val library: Boolean = false,
 ) {
     val id: String get() = ids.first()
+
+    /**
+     * It adds blocks, items or creatures: every loader turns away a player without them. Only the host knows. Outside the
+     * constructor because other mods were compiled against that one.
+     */
+    var needed: Boolean = false
+        internal set
 }
 
 /** The mods somebody plays with, enough for a friend to get the same files. */
@@ -57,6 +64,7 @@ data class SharedModList(
             var sha512: String? = null
             var sha1: String? = null
             var library: Boolean? = null
+            var needed: Boolean? = null
         }
 
         private class RawList {
@@ -85,7 +93,7 @@ data class SharedModList(
             return SharedMod(
                 ids, plain(raw.name.orEmpty()).ifBlank { ids.first() }, plain(raw.version.orEmpty()), raw.file!!,
                 raw.size!!, raw.sha512!!, raw.sha1!!, raw.library ?: false,
-            )
+            ).also { it.needed = raw.needed ?: false }
         }
 
         /** Shown on screens: no formatting codes, no line breaks, no endless text. */
@@ -150,6 +158,16 @@ object InstalledMods {
     /** What others need to play with these mods. Reads every jar the first time: not for the render thread. */
     fun shared(isLibrary: (InstalledJar) -> Boolean = { it.ids.all(KnownMods.LIBRARIES::contains) }): SharedModList =
         list(jars().filter { jar -> !jar.clientOnly && jar.ids.none { it in KnownMods.CLIENT_ONLY || it in KnownMods.OWN } }, isLibrary)
+
+    /**
+     * Says which mods of [list] a player needs to get in, going by what this game has registered. Not with Polymer, whose
+     * mods let players in without them.
+     */
+    internal fun markNeeded(list: SharedModList, registered: Set<String> = dev.hopline.compat.registeredNamespaces()): SharedModList {
+        if (list.mods.any { mod -> mod.ids.any { it.startsWith("polymer") } }) return list
+        for (mod in list.mods) mod.needed = mod.ids.any(registered::contains)
+        return list
+    }
 
     fun list(jars: List<InstalledJar>, isLibrary: (InstalledJar) -> Boolean = { false }): SharedModList = SharedModList(
         dev.hopline.compat.mcVersionName(), loader, loaderVersion(),

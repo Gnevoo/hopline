@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.mods
 
+import dev.hopline.compat.registeredNamespaces
 import dev.hopline.update.Versions
 
 /** One mod to add, or to change when [replaces] has the jars it takes the place of. */
@@ -34,6 +35,17 @@ object ModDiff {
     /** The same, for this game right now. Empty when [list] is for another Minecraft or loader: its files would not work here. */
     fun forThisGame(list: SharedModList): List<ModChange> =
         if (!fitsThisGame(list)) emptyList() else changes(list, InstalledMods.jars(), InstalledMods.loadedIds())
+
+    /**
+     * The mods of [wanted] without which the host's game will not let this one in. Empty too when the host does not say
+     * (Hopline up to 1.3.5). [registered]: a mod inside another mod's jar is there although its own file is not.
+     */
+    internal fun neededToJoin(wanted: List<ModChange>, registered: () -> Set<String> = ::registeredNamespaces): List<SharedMod> {
+        val missing = wanted.filter { it.mod.needed && it.replaces.isEmpty() }.map { it.mod }
+        if (missing.isEmpty()) return missing
+        val here = registered()
+        return missing.filter { mod -> mod.ids.none(here::contains) }
+    }
 
     fun fitsThisGame(list: SharedModList): Boolean =
         list.loader == InstalledMods.loader && list.minecraft == dev.hopline.compat.mcVersionName()

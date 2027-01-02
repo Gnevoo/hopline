@@ -427,4 +427,8 @@ about these points ([rules](https://support.curseforge.com/support/solutions/art
   copied first to `hopline/mods/replaced`, and go back if something fails. It waits for the world to be saved. A game killed
   in the middle of the write leaves that jar broken: the copy in `replaced` is the way back. A mod that goes without a new
   version (undoing one that was added) still has to be deleted by the player.
+- **"Join without them" is only offered when it can work** (2027-01-01). Every loader turns away a player who lacks blocks,
+  items or creatures the host has, so the host marks the mods that registered any (`SharedMod.needed`) and the button goes
+  away when one of them is missing. Entering without a mod never harms the world, which only the host saves. With a host up
+  to 1.3.5 the button stays, because it does not say.
 - The mod's page has to explain all of this when a version with it is published.

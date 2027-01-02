@@ -16,6 +16,16 @@ class SharedModListTest {
     }
 
     @Test
+    fun `the host says which mods nobody can join without`() {
+        fun needed(list: SharedModList) = SharedModList.fromJson(list.toJson())!!.mods.filter { it.needed }.map { it.id }
+        val blocks = setOf("minecraft", "create")
+        assertEquals(listOf("create"), needed(InstalledMods.markNeeded(listOfMods(shared("create", "6"), shared("zoom", "1")), blocks)))
+        // A host that does not say so, and mods that let in players without them.
+        assertEquals(emptyList(), needed(listOfMods(shared("create", "6"))))
+        assertEquals(emptyList(), needed(InstalledMods.markNeeded(listOfMods(shared("create", "6"), shared("polymer-core", "1")), blocks)))
+    }
+
+    @Test
     fun `names that could leave the mods folder are refused`() {
         for (bad in listOf("../evil.jar", "a/b.jar", "a\\b.jar", "C:x.jar", "evil.exe", ".hidden.jar", "con.jar", "x\n.jar", ".jar", "")) {
             assertFalse(ModFileNames.isSafe(bad), bad)

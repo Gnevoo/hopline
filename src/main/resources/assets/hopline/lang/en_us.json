@@ -170,6 +170,7 @@
   "hopline.mods.review": "To play in %s you need these mods. To download: %s (%s).",
   "hopline.mods.review.none": "To play in %s you need these mods.",
   "hopline.mods.unavailable": "Not on Modrinth: %s. Ask the host for what is missing.",
+  "hopline.mods.needed": "You cannot join without: %s",
   "hopline.mods.install": "Install (%s)",
   "hopline.mods.skip": "Join without them",
   "hopline.mods.retry": "Try again",
