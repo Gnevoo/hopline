@@ -1,1 +1,26 @@
 # What changes from the next newer version to 1.9.4: its name there<TAB>its name here. Also applied to the older ones.
+acceptedMinecraftVersions = "[1.10.2]"	acceptedMinecraftVersions = "[1.9.4]"
+fun mcVersionName(): String = "1.10.2"	fun mcVersionName(): String = "1.9.4"
+fun mcProtocolVersion(): Int = 210	fun mcProtocolVersion(): Int = 110
+mc.player	mc.thePlayer
+playerList.players	playerList.playerList
+mc.player	mc.thePlayer
+mc.world	mc.theWorld
+WorldClient? get() = world	WorldClient? get() = theWorld
+world?.sendQuittingDisconnectingPacket()	theWorld?.sendQuittingDisconnectingPacket()
+= addButton(widget)	= widget.also { buttonList.add(it) }
+        addButton	        buttonList.add
+net.minecraft.world.GameType	net.minecraft.world.WorldSettings.GameType
+setOverlayMessage	setRecordPlaying
+readString	readStringFromBuffer
+writeUniqueId	writeUuid
+readUniqueId	readUuid
+sender.sendMessage	sender.addChatMessage
+sender.canUseCommand	sender.canCommandSenderUseCommand
+override fun getName()	override fun getCommandName()
+public String getName()	public String getCommandName()
+getUsage	getCommandUsage
+getTabCompletions	getTabCompletionOptions
+processTryUseItemOnBlock	processRightClickBlock
+processTryUseItem	processPlayerBlockPlacement
+method = "init"	method = "startServer"

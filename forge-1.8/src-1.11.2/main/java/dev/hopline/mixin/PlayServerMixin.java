@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.mixin;
 
+import dev.hopline.forge.MixinCalls;
 import dev.hopline.commands.LivePing;
 import dev.hopline.forge.HoplineForgeAuth;
-import io.netty.buffer.Unpooled;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.NetHandlerPlayServer;
-import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.client.CPacketConfirmTransaction;
 import net.minecraft.network.play.client.CPacketCustomPayload;
 import org.spongepowered.asm.mixin.Mixin;
@@ -39,9 +38,6 @@ public abstract class PlayServerMixin {
     @Inject(method = "processCustomPayload", at = @At("HEAD"), cancellable = true)
     private void hopline$holdUntilPassword(CPacketCustomPayload packet, CallbackInfo ci) {
         if (!HoplineForgeAuth.isPending(player)) return;
-        NetHandlerPlayServer self = (NetHandlerPlayServer) (Object) this;
-        PacketBuffer data = new PacketBuffer(Unpooled.copiedBuffer(packet.getBufferData()));
-        CPacketCustomPayload copy = new CPacketCustomPayload(packet.getChannelName(), data);
-        if (HoplineForgeAuth.hold(player, data.readableBytes(), () -> self.processCustomPayload(copy))) ci.cancel();
+        if (MixinCalls.hold((NetHandlerPlayServer) (Object) this, player, packet)) ci.cancel();
     }
 }

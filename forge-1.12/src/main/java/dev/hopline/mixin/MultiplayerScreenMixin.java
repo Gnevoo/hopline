@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.mixin;
 
+import dev.hopline.forge.MixinCalls;
 import dev.hopline.Hopline;
-import dev.hopline.client.settings.HoplineSettings;
 import dev.hopline.client.InviteFields;
-import dev.hopline.compat.legacy.Button;
-import dev.hopline.compat.legacy.Texts;
-import dev.hopline.compat.legacy.Tooltip;
 import dev.hopline.join.ActiveTunnel;
 import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiScreen;
@@ -29,12 +26,7 @@ public abstract class MultiplayerScreenMixin extends GuiScreen {
         InviteFields.onServerListOpened(savedServerList);
         serverListSelector.updateOnlineServers(savedServerList);
         ActiveTunnel.closeIfDisconnected(mc.world != null);
-        addButton(
-            Button.builder(Texts.literal("\u2699"), btn -> HoplineSettings.open(this))
-                .bounds(width - 24, 4, 20, 20)
-                .tooltip(Tooltip.create(Texts.translatable("hopline.settings.title")))
-                .build()
-        );
+        addButton(MixinCalls.settingsButton(this));
     }
 
     @Inject(method = "connectToServer", at = @At("HEAD"), cancellable = true)

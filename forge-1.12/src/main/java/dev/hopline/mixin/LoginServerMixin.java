@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-only - additional attribution terms in NOTICE.md
 package dev.hopline.mixin;
 
+import dev.hopline.forge.MixinCalls;
 import com.mojang.authlib.GameProfile;
 import dev.hopline.players.HoplineIdentity;
 import dev.hopline.util.LogSafe;
-import io.netty.channel.EventLoop;
 import java.net.SocketAddress;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.server.MinecraftServer;
@@ -37,8 +37,7 @@ public abstract class LoginServerMixin {
     @Inject(method = "tryAcceptPlayer", at = @At(value = "INVOKE", remap = false,
         target = "Lnet/minecraftforge/fml/common/network/internal/FMLNetworkHandler;fmlServerHandshake(Lnet/minecraft/server/management/PlayerList;Lnet/minecraft/network/NetworkManager;Lnet/minecraft/entity/player/EntityPlayerMP;)V"))
     private void hopline$sendLoginFirst(CallbackInfo ci) {
-        EventLoop network = networkManager.channel().eventLoop();
-        if (!network.inEventLoop()) network.submit(() -> {}).awaitUninterruptibly(2000L);
+        MixinCalls.finishWriting(networkManager.channel().eventLoop());
     }
 
     @Inject(method = "getConnectionInfo", at = @At("RETURN"), cancellable = true)

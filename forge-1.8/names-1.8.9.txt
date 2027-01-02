@@ -1,1 +1,4 @@
 # What changes from the next newer version to 1.8.9: its name there<TAB>its name here. Also applied to the older ones.
+acceptedMinecraftVersions = "[1.9.4]"	acceptedMinecraftVersions = "[1.8.9]"
+fun mcVersionName(): String = "1.9.4"	fun mcVersionName(): String = "1.8.9"
+fun mcProtocolVersion(): Int = 110	fun mcProtocolVersion(): Int = 47
