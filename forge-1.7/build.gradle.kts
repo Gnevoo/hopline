@@ -42,6 +42,24 @@ repositories {
         }
     }
     mavenCentral()
+    // Forge's Maven often answers 404 to the Scala it asks for: Maven Central has the same files
+    withType<MavenArtifactRepository>().configureEach {
+        if (url.host == "maven.minecraftforge.net") content {
+            excludeGroupAndSubgroups("org.scala-lang")
+            excludeGroupAndSubgroups("com.typesafe")
+        }
+    }
+}
+
+// Three Scala modules that Forge names by a group only its own Maven has
+val scalaModules = setOf("scala-xml_2.11", "scala-parser-combinators_2.11", "scala-swing_2.11")
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.scala-lang" && requested.name in scalaModules) {
+            useTarget("org.scala-lang.modules:${requested.name}:${requested.version}")
+            because("Maven Central has them there")
+        }
+    }
 }
 
 dependencies {
