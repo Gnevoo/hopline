@@ -2,3 +2,70 @@
 acceptedMinecraftVersions = "[1.9.4]"	acceptedMinecraftVersions = "[1.8.9]"
 fun mcVersionName(): String = "1.9.4"	fun mcVersionName(): String = "1.8.9"
 fun mcProtocolVersion(): Int = 110	fun mcProtocolVersion(): Int = 47
+net.minecraft.util.math.BlockPos	net.minecraft.util.BlockPos
+net.minecraft.util.text.ITextComponent	net.minecraft.util.IChatComponent
+net/minecraft/util/text/ITextComponent	net/minecraft/util/IChatComponent
+net.minecraft.util.text.TextComponentString	net.minecraft.util.ChatComponentText
+net.minecraft.util.text.TextComponentTranslation	net.minecraft.util.ChatComponentTranslation
+net.minecraft.util.text.TextFormatting	net.minecraft.util.EnumChatFormatting
+net.minecraft.util.text.Style	net.minecraft.util.ChatStyle
+net.minecraft.util.text.event.ClickEvent	net.minecraft.event.ClickEvent
+net.minecraft.util.text.event.HoverEvent	net.minecraft.event.HoverEvent
+ITextComponent	IChatComponent
+TextComponentString	ChatComponentText
+TextComponentTranslation	ChatComponentTranslation
+TextFormatting	EnumChatFormatting
+fromColorIndex	func_175744_a
+setStyle(change(style))	setChatStyle(change(chatStyle))
+setClickEvent	setChatClickEvent
+setHoverEvent	setChatHoverEvent
+SPacketDisconnect	S40PacketDisconnect
+SPacketConfirmTransaction	S32PacketConfirmTransaction
+CPacketConfirmTransaction	C0FPacketConfirmTransaction
+CPacketCustomPayload	C17PacketCustomPayload
+net.minecraft.server.management.PlayerList	net.minecraft.server.management.ServerConfigurationManager
+net/minecraft/server/management/PlayerList	net/minecraft/server/management/ServerConfigurationManager
+PlayerList	ServerConfigurationManager
+getPlayerList()	getConfigurationManager()
+playerList.playerList	configurationManager.playerEntityList
+net.minecraft.client.network.ServerPinger	net.minecraft.client.network.OldServerPinger
+ServerPinger	OldServerPinger
+GuiWorldSelection	GuiSelectWorld
+WorldSummary	SaveFormatComparator
+mc.getConnection()	mc.getNetHandler()
+player.connection	player.playerNetServerHandler
+= connection.netManager	= playerNetServerHandler.netManager
+get() = server!!	get() = mcServer
+player.getServer()	player.mcServer
+sender.getServer()	sender.mcServer
+event.getEntity()	event.entity
+ipEdit	field_146302_g
+serverWorld	serverForPlayer
+processCustomPayload	processVanilla250Packet
+getTabCompletionOptions	addTabCompletionOptions
+server.playerList	server.configurationManager
+get() = playerList	get() = configurationManager
+fun PacketBuffer.readUUID(): UUID = readUuid()	fun PacketBuffer.readUUID(): UUID = readUuid(); fun PacketBuffer.readByteArray(max: Int): ByteArray { val size = readVarIntFromBuffer(); if (size < 0 || size > max) throw io.netty.handler.codec.DecoderException("Byte array of $size, more than $max"); return ByteArray(size).also { readBytes(it) } }
+fun PacketBuffer.writeUUID(id: UUID): PacketBuffer = writeUuid(id)	fun PacketBuffer.writeUUID(id: UUID): PacketBuffer = apply { writeUuid(id) }
+Minecraft.getMinecraft().saveLoader.getFile(folderName, which.path).toPath().normalize()	java.io.File(java.io.File(Minecraft.getMinecraft().mcDataDir, "saves"), folderName).resolve(which.path).toPath().normalize()
+    override fun checkPermission(server: MinecraftServer, sender: ICommandSender): Boolean = true	    override fun canCommandSenderUseCommand(sender: ICommandSender): Boolean = true
+    override fun execute(server: MinecraftServer, sender: ICommandSender, args: Array<out String>) {	    override fun processCommand(sender: ICommandSender, args: Array<out String>) {
+dispatcher.execute(line(args), CommandSourceStack(sender, server))	dispatcher.execute(line(args), CommandSourceStack(sender, net.minecraft.server.MinecraftServer.getServer()))
+    override fun getTabCompletionOptions(	    private fun complete(
+    override fun getCommandName(): String = command	    override fun getCommandName(): String = command; override fun addTabCompletionOptions(sender: ICommandSender, args: Array<out String>, pos: net.minecraft.util.BlockPos?): List<String> = complete(net.minecraft.server.MinecraftServer.getServer(), sender, args, pos)
+net.minecraft.client.resources.I18n.hasKey(key)	net.minecraft.util.StatCollector.canTranslate(key)
+import net.minecraftforge.fml.common.registry.ForgeRegistries	import net.minecraftforge.fml.common.registry.GameData
+    listOf(ForgeRegistries.BLOCKS, ForgeRegistries.ITEMS)	    listOf(GameData.getBlockRegistry(), GameData.getItemRegistry())
+fun openFolder(dir: java.io.File) = net.minecraft.client.renderer.OpenGlHelper.openFile(dir)	fun openFolder(dir: java.io.File) = java.awt.Desktop.getDesktop().open(dir)
+FMLClientHandler.instance().tryLoadExistingWorld(net.minecraft.client.gui.GuiWorldSelection(lastScreen ?: GuiMainMenu()), summaryOf(levelId, name))	FMLClientHandler.instance().tryLoadExistingWorld(net.minecraft.client.gui.GuiSelectWorld(lastScreen ?: GuiMainMenu()), levelId, name)
+= PlayerProfileCache.setOnlineMode(online)	= Unit
+data.pinged = true	data.field_78841_f = true
+(player as? ServerPlayer)?.connection	(player as? ServerPlayer)?.playerNetServerHandler
+public List<String> getTabCompletionOptions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos target)	public List<String> addTabCompletionOptions(ICommandSender sender, String[] args, BlockPos target)
+public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws WrongUsageException	public void processCommand(ICommandSender sender, String[] args) throws WrongUsageException
+"processVehicleMove", "processPlayerDigging", "processRightClickBlock", 	"processPlayerDigging", 
+Lnet/minecraft/network/NetworkManager;isEncrypted()Z	Lnet/minecraft/network/NetworkManager;getIsencrypted()Z
+Lnet/minecraft/util/text/ITextComponent;	Lnet/minecraft/util/IChatComponent;
+"handleSpectate", "processSteerBoat",	"handleSpectate",
+connection.isEncrypted()	connection.getIsencrypted()
+updateOnlineServers	func_148195_a
