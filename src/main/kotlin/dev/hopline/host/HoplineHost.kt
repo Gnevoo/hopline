@@ -164,7 +164,7 @@ internal object HoplineHost {
         if (!ModSharing.current.enabled || s.modList != null) return
         Thread({
             try {
-                s.modList = ModListQuery.Host(InstalledMods.shared())
+                s.modList = ModListQuery.Host(InstalledMods.markNeeded(InstalledMods.shared()))
             } catch (e: Exception) {
                 Hopline.LOG.warn("Friends cannot ask for this game's mods: {}", e.toString())
             }

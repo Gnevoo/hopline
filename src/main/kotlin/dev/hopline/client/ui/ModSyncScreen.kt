@@ -7,11 +7,13 @@ import dev.hopline.api.sync.ModFileSources
 import dev.hopline.compat.closeGame
 import dev.hopline.mods.CancelledDownload
 import dev.hopline.mods.ModChange
+import dev.hopline.mods.ModDiff
 import dev.hopline.mods.ModDownloads
 import dev.hopline.mods.ModOrigin
 import dev.hopline.mods.ModSync
 import dev.hopline.mods.ModrinthFiles
 import dev.hopline.mods.PlannedMod
+import dev.hopline.mods.SharedMod
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.Button
@@ -27,9 +29,13 @@ internal class ModSyncScreen(
     private val wanted: List<ModChange>,
     private val host: HostLink?,
     private val onBack: () -> Unit,
-    private val onSkip: (() -> Unit)?,
+    onSkip: (() -> Unit)?,
 ) : HoplineScreen(Component.translatable("hopline.mods.title")) {
     private enum class Step { LOOKING, UNREACHABLE, REVIEW, DOWNLOADING, FAILED, READY }
+
+    /** Without these the game turns the player away: going on without them would only end in an error. */
+    private val needed: List<SharedMod> = ModDiff.neededToJoin(wanted)
+    private val onSkip: (() -> Unit)? = onSkip.takeIf { needed.isEmpty() }
 
     private var step = Step.LOOKING
     private var plan: List<PlannedMod> = emptyList()
@@ -149,7 +155,7 @@ internal class ModSyncScreen(
     /** The lines under the title, with their colours. */
     private fun notes(): List<Pair<Component, Int>> = when (step) {
         Step.LOOKING -> listOf(Component.translatable("hopline.mods.looking") to MUTED)
-        Step.UNREACHABLE -> listOf(Component.translatable("hopline.mods.unreachable") to ERROR)
+        Step.UNREACHABLE -> listOfNotNull(Component.translatable("hopline.mods.unreachable") to ERROR, neededNote())
         Step.REVIEW -> {
             val none = plan.count { it.origin == ModOrigin.NONE }
             val given = plan.count { it.origin == ModOrigin.HOST }
@@ -159,13 +165,20 @@ internal class ModSyncScreen(
                 if (given > 0) Component.translatable("hopline.mods.unverified", given) to HoplineUi.ORANGE else null,
                 if (none == 0) null
                 else Component.translatable(if (ModFileSources.all().isEmpty()) "hopline.mods.needs_sync" else "hopline.mods.not_given", none) to AMBER,
+                neededNote(),
             )
         }
         Step.DOWNLOADING -> listOf(Component.translatable("hopline.mods.downloading") to MUTED)
-        Step.FAILED -> listOf(Component.translatable("hopline.mods.failed") to ERROR)
+        Step.FAILED -> listOfNotNull(Component.translatable("hopline.mods.failed") to ERROR, neededNote())
         Step.READY ->
             if (toDelete.isEmpty()) listOf(Component.translatable("hopline.mods.ready") to GOOD)
             else listOf(Component.translatable("hopline.mods.ready.delete", toDelete.size) to HoplineUi.ORANGE) + deleteLines()
+    }
+
+    private fun neededNote(): Pair<Component, Int>? {
+        if (needed.isEmpty()) return null
+        val names = needed.take(MAX_NAMES).joinToString(", ") { it.name } + if (needed.size > MAX_NAMES) "…" else ""
+        return Component.translatable("hopline.mods.needed", names) to AMBER
     }
 
     /** One line per file to delete, as many as fit; the text file has them all. */
@@ -241,6 +254,7 @@ internal class ModSyncScreen(
         private const val LINE = 10
         private const val ROW = 24
         private const val GAP = 6
+        private const val MAX_NAMES = 5
         private const val ROW_COLOR = 0x60000000
 
         fun size(bytes: Long): String =

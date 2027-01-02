@@ -46,6 +46,7 @@ import net.minecraft.util.text.event.ClickEvent
 import net.minecraft.util.text.event.HoverEvent
 import net.minecraft.world.GameType
 import net.minecraftforge.fml.client.FMLClientHandler
+import net.minecraftforge.fml.common.registry.ForgeRegistries
 import org.lwjgl.input.Mouse
 import java.nio.file.Files
 import java.nio.file.Path
@@ -58,6 +59,10 @@ import java.util.concurrent.atomic.AtomicInteger
 
 fun mcVersionName(): String = "1.12.2"
 fun mcProtocolVersion(): Int = 340
+
+fun registeredNamespaces(): Set<String> =
+    listOf(ForgeRegistries.BLOCKS, ForgeRegistries.ITEMS, ForgeRegistries.ENTITIES)
+        .flatMapTo(HashSet()) { registry -> registry.keys.map { it.namespace } }
 
 // --- drawing
 

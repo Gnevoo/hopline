@@ -174,6 +174,7 @@
   "hopline.mods.needs_sync": "Not on Modrinth: %s. To get what is missing from the host, both of you need the mod Hopline Sync, from Modrinth.",
   "hopline.mods.not_given": "Not on Modrinth, and the host does not give it: %s. Ask the host for what is missing.",
   "hopline.mods.unverified": "From the host and not from Modrinth: %s. Nobody has checked these files: install them only if you trust the host.",
+  "hopline.mods.needed": "You cannot join without: %s",
   "hopline.mods.install": "Install (%s)",
   "hopline.mods.skip": "Join without them",
   "hopline.mods.retry": "Try again",

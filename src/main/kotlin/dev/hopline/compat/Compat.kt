@@ -16,6 +16,8 @@ import net.minecraft.client.gui.components.MultiLineLabel
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.server.IntegratedServer
 import net.minecraft.commands.CommandSourceStack
+//? if >=1.19.4
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -42,6 +44,14 @@ fun mcVersionName(): String =
     SharedConstants.getCurrentVersion().name
     //?} else
     /*"1.13.2"*/
+
+/** Whoever has registered blocks, items or creatures: "minecraft" and the ids of the mods that add any. */
+fun registeredNamespaces(): Set<String> =
+    //? if >=1.19.4 {
+    listOf(BuiltInRegistries.BLOCK, BuiltInRegistries.ITEM, BuiltInRegistries.ENTITY_TYPE)
+    //?} else
+    /*listOf(net.minecraft.core.Registry.BLOCK, net.minecraft.core.Registry.ITEM, net.minecraft.core.Registry.ENTITY_TYPE)*/
+        .flatMapTo(HashSet()) { registry -> registry.keySet().map { it.namespace } }
 
 fun mcProtocolVersion(): Int =
     //? if >=1.21.6 {
