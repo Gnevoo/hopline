@@ -57,6 +57,12 @@ object ConnectLogMask {
         return true
     }
 
+    /** The same for 1.7.10, whose line comes already put together. */
+    //? if <1.8 {
+    /*@JvmStatic
+    fun isJoinLine(line: String): Boolean = line.startsWith("Connecting to ") && shouldDrop(VANILLA_FORMAT)
+
+    *///?}
     private object VanillaLineFilter : AbstractFilter(Filter.Result.NEUTRAL, Filter.Result.NEUTRAL) {
         override fun filter(event: LogEvent): Filter.Result =
             if (shouldDrop(event.message?.format)) Filter.Result.DENY else Filter.Result.NEUTRAL
