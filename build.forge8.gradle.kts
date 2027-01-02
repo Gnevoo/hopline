@@ -85,7 +85,11 @@ publishMods {
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
         projectId = sc.properties["publish.modrinth"]
         minecraftVersions.addAll(mcReleases)
-        requires("mixinbooter")
+        // Not just any version: 12.8 does not start on these versions of Minecraft (see DECISIONS.md)
+        requires {
+            slug = "mixinbooter"
+            version = sc.properties["deps.mixinbooter"]
+        }
     }
     curseforge {
         accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")

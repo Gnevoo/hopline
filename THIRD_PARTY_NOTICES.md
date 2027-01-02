@@ -81,7 +81,7 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
 
 ## Brigadier — Microsoft Corporation
 
-The Forge 1.12.2 jar contains Brigadier, the command library that Minecraft itself has included since
+The Forge jars for 1.8.9 to 1.12.2 contain Brigadier, the command library that Minecraft itself has included since
 1.13, moved to the package `dev.hopline.shadow`. Source: https://github.com/Mojang/brigadier . Licensed
 under the MIT License:
 
@@ -106,7 +106,7 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
 
 ## Root certificates
 
-`assets/hopline/certs/extra-roots.pem` (1.12.2 and 1.16.5 jars only) holds public root certificates of Amazon,
+`assets/hopline/certs/extra-roots.pem` (jars for 1.16.5 and older only) holds public root certificates of Amazon,
 DigiCert, Google Trust Services, ISRG (Let's Encrypt) and USERTrust, because old Java 8 runtimes do
 not know them and could not connect to the relays.
 
