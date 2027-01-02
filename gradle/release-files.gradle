@@ -15,7 +15,11 @@ def describe = { platform ->
         releaseType      : platform.type.get().name(),
         modLoaders       : platform.modLoaders.get(),
         minecraftVersions: platform.minecraftVersions.get(),
-        dependencies     : platform.dependencies.get().collect { [slug: it.slug.get(), type: it.type.get().name()] },
+        // The version only when one is asked for; CurseForge has no such thing
+        dependencies     : platform.dependencies.get().collect {
+            def wanted = it.hasProperty('version') ? it.version.orNull : null
+            [slug: it.slug.get(), type: it.type.get().name()] + (wanted ? [version: wanted] : [:])
+        },
     ]
     if (options.type == 'curseforge') {
         options.javaVersions = platform.javaVersions.get().collect { it.name() }

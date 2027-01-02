@@ -2,6 +2,7 @@ import groovy.json.JsonSlurper
 import me.modmuss50.mpp.PlatformDependency.DependencyType
 import me.modmuss50.mpp.PublishModTask
 import me.modmuss50.mpp.ReleaseType
+import me.modmuss50.mpp.platforms.modrinth.ModrinthDependency
 
 // Uploads what gradle/release-files.gradle left for each variant in -Pfiles=<folder>:
 //   bash gradlew -p gradle/release publishModrinth publishCurseforge -Pfiles=build/release -Pupload
@@ -51,7 +52,13 @@ for (json in variants) {
                 accessToken = modrinthToken
                 projectId = options.getValue("projectId") as String
                 minecraftVersions = options.strings("minecraftVersions")
-                for ((slug, type) in dependencies) addInternal(type, arrayOf(slug))
+                for (dependency in options.getValue("dependencies") as List<Map<String, String>>) {
+                    val wanted = objects.newInstance(ModrinthDependency::class.java)
+                    wanted.slug = dependency.getValue("slug")
+                    wanted.type = DependencyType.valueOf(dependency.getValue("type"))
+                    dependency["version"]?.let { wanted.version = it }
+                    this.dependencies.add(wanted)
+                }
                 // Only to try the uploads against a server of one's own
                 providers.gradleProperty("modrinthApi").orNull?.let { apiEndpoint = it }
             }
