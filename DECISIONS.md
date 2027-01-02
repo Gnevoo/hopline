@@ -290,6 +290,8 @@ Forge only, same functions, same wire protocol and same `hop1:` invites as 1.12.
 - **What they lack and Hopline brings**: notices in the corner (they came with 1.12), a disconnect text in the player's
   language (the host turns it into plain text) and, before 1.11, commands that only run on the player's side.
 - **Language files** end in capitals before 1.11 (`es_ES.lang`). With the wrong name the game shows the keys.
+- **Members only dedicated servers have** (`@SideOnly(Side.SERVER)`) are taken out of what the mod is compiled against.
+  Forge removes them while the game loads: code that used one compiled and closed 1.8.9 when inviting.
 - **No voice chat**: neither supported mod has a version for them.
 
 ## Minecraft 1.17.1, 1.19.4, 1.20.4, 1.20.6, 1.21.4, 1.21.5, 1.21.8 and 1.21.10 (2026-12-27)
