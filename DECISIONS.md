@@ -273,6 +273,27 @@ Forge only, same shared sources, same wire protocol and same `hop1:` invites.
   serialize unregistered packet", so the server thread waits until it is written.
 - **No Plasmo Voice.** Simple Voice Chat works as on newer versions.
 
+## Minecraft 1.8.9, 1.9.4, 1.10.2 and 1.11.2 (2027-01-02)
+
+Forge only, same functions, same wire protocol and same `hop1:` invites as 1.12.2, whose sources they reuse.
+
+- **A nested build of their own** (`forge-1.8/`). RetroFuturaGradle only knows 1.7.10 and 1.12.2, so the classes in
+  `forge-1.8/buildSrc` do the little that is needed: patch the client with Forge's own binary patches, rename it to MCP
+  names, apply Forge's access changes, and rename the finished jar back. Nothing is decompiled.
+- **Layers instead of copies.** Each version takes a file from the first place that has it: `src-<version>`, then the
+  ones of the newer versions up to `src-1.11.2`, then `forge-1.12/src`, then the shared sources. Plain renames go in
+  `names-<version>.txt` ("newer name", tab, "older name"), which also add up from 1.11.2 down.
+- **No lambdas or method references inside mixins.** Forge ships ASM 5.0.3 there, and Mixin stops the game when it has to
+  move one. They live in `MixinCalls`, also for 1.12.2, since the mixins are shared.
+- **MixinBooter 12.7, not 12.8.** 12.8 does not start on these versions even by itself (it needs a class that ASM 5.0.3
+  lacks). 10.7, 11.0 and 11.18 fail too. The store pages ask for 12.7. Try the next one before raising it.
+- **What they lack and Hopline brings**: notices in the corner (they came with 1.12), a disconnect text in the player's
+  language (the host turns it into plain text) and, before 1.11, commands that only run on the player's side.
+- **Language files** end in capitals before 1.11 (`es_ES.lang`). With the wrong name the game shows the keys.
+- **Members only dedicated servers have** (`@SideOnly(Side.SERVER)`) are taken out of what the mod is compiled against.
+  Forge removes them while the game loads: code that used one compiled and closed 1.8.9 when inviting.
+- **No voice chat**: neither supported mod has a version for them.
+
 ## Minecraft 1.17.1, 1.19.4, 1.20.4, 1.20.6, 1.21.4, 1.21.5, 1.21.8 and 1.21.10 (2026-12-27)
 
 The versions between the ones already covered, from the same sources: only `//? if` thresholds changed.
