@@ -19,9 +19,11 @@ import dev.hopline.mc.Screen
 import dev.hopline.mc.ServerPlayer
 import dev.hopline.mc.SystemToast
 import dev.hopline.mc.TextColor
+import dev.hopline.mc.ToastSink
 import dev.hopline.mc.contains
 import dev.hopline.mc.copy
 import dev.hopline.mc.string
+import dev.hopline.mc.toasts
 import dev.hopline.mc.withColor
 import dev.hopline.mc.withStyle
 import net.minecraft.client.Minecraft
@@ -29,7 +31,6 @@ import net.minecraft.client.gui.Gui
 import net.minecraft.client.gui.GuiButton
 import net.minecraft.client.gui.GuiMainMenu
 import net.minecraft.client.gui.ScaledResolution
-import net.minecraft.client.gui.toasts.GuiToast
 import net.minecraft.client.multiplayer.ServerAddress
 import net.minecraft.client.multiplayer.ServerData
 import net.minecraft.client.renderer.GlStateManager
@@ -114,8 +115,8 @@ typealias ToastId = SystemToast.SystemToastIds
 val TOAST_PERIODIC: ToastId = SystemToast.SystemToastIds.TUTORIAL_HINT
 val TOAST_UNSECURE: ToastId = SystemToast.SystemToastIds.TUTORIAL_HINT
 
-val Minecraft.toastSink: GuiToast get() = toastGui
-fun Minecraft.longToast(id: ToastId, title: Component, body: Component) = SystemToast.add(toastGui, id, title, body)
+val Minecraft.toastSink: ToastSink get() = toasts
+fun Minecraft.longToast(id: ToastId, title: Component, body: Component) = SystemToast.add(toasts, id, title, body)
 fun closeGame(mc: Minecraft) = mc.shutdown()
 fun Minecraft.show(screen: Screen?) = displayGuiScreen(screen)
 /** The shared sources import this one; on 1.12.2 the game has a field of the same name. */

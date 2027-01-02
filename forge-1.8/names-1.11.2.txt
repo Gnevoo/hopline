@@ -1,0 +1,7 @@
+# What changes from the next newer version to 1.11.2: its name there<TAB>its name here. Also applied to the older ones.
+get() = gameDir	get() = mcDataDir
+it.namespace	it.resourceDomain
+override fun drawButton(mc: Minecraft, mouseX: Int, mouseY: Int, partialTicks: Float)	override fun drawButton(mc: Minecraft, mouseX: Int, mouseY: Int)
+widget.drawButton(mc, mouseX, mouseY, partialTick)	widget.drawButton(mc, mouseX, mouseY)
+screen.drawHoveringText(font.listFormattedStringToWidth(text.formattedText, TOOLTIP_WIDTH), x, y)	net.minecraftforge.fml.client.config.GuiUtils.drawHoveringText(font.listFormattedStringToWidth(text.formattedText, TOOLTIP_WIDTH), x, y, screen.width, screen.height, TOOLTIP_WIDTH, font)
+val ServerPlayer.hostServer: MinecraftServer get() = server	val ServerPlayer.hostServer: MinecraftServer get() = server!!

@@ -1,0 +1,18 @@
+# What changes from the next newer version to 1.10.2: its name there<TAB>its name here. Also applied to the older ones.
+fontRenderer	fontRendererObj
+FontRenderer fontRenderer;	FontRenderer fontRendererInstance;
+fontRenderer == null	fontRendererInstance == null
+fontRenderer.trimStringToWidth(text.substring	fontRendererInstance.trimStringToWidth(text.substring
+box.x	box.xPosition
+box.y	box.yPosition
+input.x	input.xPosition
+input.y	input.yPosition
+mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + height	mouseX < xPosition || mouseX >= xPosition + width || mouseY < yPosition || mouseY >= yPosition + height
+drawStringWithShadow(text, x + 4f, y +	drawStringWithShadow(text, xPosition + 4f, yPosition +
+getWorld(0)	worldServerForDimension(0)
+listOf(ForgeRegistries.BLOCKS, ForgeRegistries.ITEMS, ForgeRegistries.ENTITIES)	listOf(ForgeRegistries.BLOCKS, ForgeRegistries.ITEMS)
+net.minecraftforge.client.IClientCommand	dev.hopline.forge.IClientCommand
+EntityPlayerMP player;	EntityPlayerMP playerEntity;
+isPending(player)	isPending(playerEntity)
+hold(player, data	hold(playerEntity, data
+getServerHandler().player	getServerHandler().playerEntity

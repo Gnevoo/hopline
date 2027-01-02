@@ -92,7 +92,7 @@ public final class HoplineForgeAuth {
         AuthChallengePayload challenge = AuthHost.INSTANCE.challengeFor(server, profile, player.connection.netManager.isLocalChannel());
         if (challenge == null) return;
         if (!HoplineForgeNet.isPresent(player)) {
-            player.connection.disconnect(Compat.authRequired("Forge"));
+            Kick.with(player, Compat.authRequired("Forge"));
             return;
         }
         UUID uuid = player.getUniqueID();
@@ -101,7 +101,7 @@ public final class HoplineForgeAuth {
             if (!PENDING.remove(uuid, self[0])) return;
             server.addScheduledTask(() -> {
                 EntityPlayerMP pending = server.getPlayerList().getPlayerByUUID(uuid);
-                if (pending != null) pending.connection.disconnect(Texts.translatable("hopline.auth.timeout"));
+                if (pending != null) Kick.with(pending, Texts.translatable("hopline.auth.timeout"));
             });
         }, TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
         clear(uuid);
@@ -138,7 +138,7 @@ public final class HoplineForgeAuth {
         server.addScheduledTask(() -> {
             HeldPackets held = clear(sender.getUniqueID());
             ITextComponent reason = AuthHost.INSTANCE.onAnswer(server, sender.getGameProfile(), answer);
-            if (reason != null) sender.connection.disconnect(reason);
+            if (reason != null) Kick.with(sender, reason);
             else if (held != null) held.deliver();
         });
     }

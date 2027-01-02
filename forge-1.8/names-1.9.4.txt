@@ -1,0 +1,1 @@
+# What changes from the next newer version to 1.9.4: its name there<TAB>its name here. Also applied to the older ones.
